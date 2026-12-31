@@ -19,20 +19,25 @@ public sealed record UpdateCheckResult(
 
 public static partial class UpdateService
 {
-    public const string CurrentVersion = "0.9.0-alpha";
+    public const string CurrentVersion = "0.9.1-alpha";
+    public const string DefaultUpdateRepo = "dzpsy/MaseUtility";
 
     public const string CurrentChangelog =
-        "Mase Utility v0.9.0-alpha (Testphase)\n" +
+        "Mase Utility v0.9.1-alpha (Testphase)\n" +
         "──────────────────────────────────────────────\n" +
+        "• Neu in v0.9.1-alpha: GitHub-Repo dzpsy/MaseUtility ist fest als Standard-\n" +
+        "  Auto-Update-Quelle hinterlegt (auch für bestehende Installationen)\n" +
         "• 42 sichere & umkehrbare Windows-11-Gaming-Tweaks (3-stufiges Safety-Badge)\n" +
-        "• 6 Hardware-Profile: Desktop PC vs. Laptop × Low-End / Mid-Tier / High-End\n" +
+        "• 6 Hardware-Profile & profilabhängiger Optimization Score (Tweaks/750 + Hardware/250)\n" +
         "• RAM-Optimierung Tab: Live-Kernel-Breakdown, nativer ISLC-Standby-Cleaner,\n" +
         "  SYNEZ 6-Punkte-Check, Top-Verbraucher & Autostart-Manager\n" +
         "• Windows Powerplan-Manager: Alle Pläne verwalten, .pow Import/Export,\n" +
         "  eigener Gaming-Plan (Hybrid/X3D-bewusst)\n" +
-        "• Eingebettetes new_global.nip, NVCleanstall 1.19.0 & 2026 Treiber-Ranking\n" +
-        "• Paragon Bento-UI mit 4 Live-Themes, Vollbild-Fix & farbigen Hover-Übergängen\n" +
-        "• GitHub-Releases Auto-Update-Grundlage mit Changelog-Ansicht & SHA-256-Prüfung\n" +
+        "• Eingebettetes new_global.nip (Mase Preset), NVCleanstall 1.19.0 & Treiber-Empfehlungen\n" +
+        "• Portable Profile (.maseprofile) exportieren & importieren inkl. Sicherheitswarnungen\n" +
+        "• Schnellstart-Cache (kein wiederholter Vollscan bis zum nächsten Windows-Neustart)\n" +
+        "• Stealth Dark & White Mode mit benutzerdefiniertem M-Logo & glatten Hover-Übergängen\n" +
+        "• GitHub-Releases Auto-Update (Standard-Repo: dzpsy/MaseUtility) mit SHA-256-Prüfung\n" +
         "• Bloatware- & Defender-Listen: 'Alle auswählen' / 'Alle abwählen'\n" +
         "• Alpha-Hinweis beim Start ('Nicht mehr anzeigen')";
 

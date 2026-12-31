@@ -127,7 +127,7 @@ public partial class MainWindow : Window
 
     private async Task InitializeAsync()
     {
-        _logger.Log("Starte Mase Utility v0.9.0-alpha…");
+        _logger.Log("Starte Mase Utility v0.9.1-alpha…");
 
         if (_preloaded != null)
         {

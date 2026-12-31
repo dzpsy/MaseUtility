@@ -490,9 +490,11 @@ public partial class App : Application
                             && UpdateService.IsTrustedDownloadUrl("https://objects.githubusercontent.com/abc")
                             && !UpdateService.IsTrustedDownloadUrl("http://github.com/owner/repo/app.exe")
                             && !UpdateService.IsTrustedDownloadUrl("https://evil.example/app.exe");
-            Check(repoCheck && verCheck && urlCheck,
+            bool defaultRepoCheck = UpdateService.DefaultUpdateRepo == "dzpsy/MaseUtility"
+                                    && UpdateService.IsValidRepoSlug(UpdateService.DefaultUpdateRepo);
+            Check(repoCheck && verCheck && urlCheck && defaultRepoCheck,
                 "UpdateService validation helpers verified (offline)",
-                $"repo={repoCheck}, ver={verCheck}, url={urlCheck}, current=v{UpdateService.CurrentVersion}");
+                $"repo={repoCheck}, ver={verCheck}, url={urlCheck}, defaultRepo={UpdateService.DefaultUpdateRepo}, current=v{UpdateService.CurrentVersion}");
 
             // 14. ProfileExportService (.maseprofile) & StartupScanCacheService round-trip checks (temp files only!)
             var tempProfilePath = Path.Combine(Path.GetTempPath(), "MaseUtility_SelfTest_Profile.maseprofile");

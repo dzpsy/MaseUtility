@@ -44,7 +44,7 @@
                 </Border>
 
                 <TextBlock Text="Mase Utility" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" />
-                <TextBlock Text="Stealth Gaming &amp; Stability · v0.9.0-alpha" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" HorizontalAlignment="Center" Margin="0,3,0,22" />
+                <TextBlock Text="Stealth Gaming &amp; Stability · v0.9.1-alpha" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" HorizontalAlignment="Center" Margin="0,3,0,22" />
 
                 <!-- Progress Track -->
                 <Border Height="6" Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="3" Margin="0,0,0,10" ClipToBounds="True">

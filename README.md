@@ -1,4 +1,4 @@
-# Mase Utility (`v0.9.0-alpha`)
+# Mase Utility (`v0.9.1-alpha`)
 
 > **Hinweis / Alpha:** Dieses Tool befindet sich aktuell in der Testphase. Erstelle vor größeren Systemänderungen einen Windows-Wiederherstellungspunkt oder ein Registry-Backup direkt im Dashboard.
 
@@ -47,7 +47,8 @@ Beide Tests nehmen **keine** Systemänderungen vor und speichern ihre Reports un
    $h = (Get-FileHash ".\publish\MaseUtility.exe" -Algorithm SHA256).Hash.ToLower()
    "$h  MaseUtility.exe" | Set-Content ".\publish\SHA256SUMS.txt" -Encoding ascii
    ```
-2. Auf GitHub unter **Releases → Create a new release** ein Tag anlegen (z. B. `v0.9.0-alpha`).
+2. Auf GitHub unter **Releases → Create a new release** ein Tag anlegen (z. B. `v0.9.1-alpha`).
 3. `publish\MaseUtility.exe` und `publish\SHA256SUMS.txt` als Assets hochladen.
 4. **„Set as the latest release“** aktiviert lassen (**nicht** als *Pre-release* markieren, da der Auto-Updater `/releases/latest` abfragt).
 5. In **Mase Utility → Protokoll, Backup & Updates** das Repo als `owner/repo` eintragen und speichern.
+
