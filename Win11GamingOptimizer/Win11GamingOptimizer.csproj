@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\mase_logo.ico</ApplicationIcon>
+    <AssemblyName>MaseUtility</AssemblyName>
+    <RootNamespace>Win11GamingOptimizer</RootNamespace>
+    <Version>0.9.0</Version>
+    <Product>Mase Utility</Product>
+    <Description>Mase Utility — Windows 11 24H2/25H2 Gaming &amp; Stability Utility</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\mase_logo.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Management" Version="8.0.0" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\new_global.nip" LogicalName="Win11GamingOptimizer.Assets.new_global.nip" />
+    <EmbeddedResource Include="Assets\npi\nvidiaProfileInspector.exe" LogicalName="Win11GamingOptimizer.Assets.npi.nvidiaProfileInspector.exe" />
+    <EmbeddedResource Include="Assets\npi\nvidiaProfileInspector.exe.config" LogicalName="Win11GamingOptimizer.Assets.npi.nvidiaProfileInspector.exe.config" />
+    <EmbeddedResource Include="Assets\npi\Reference.xml" LogicalName="Win11GamingOptimizer.Assets.npi.Reference.xml" />
+    <EmbeddedResource Include="Assets\tools\NVCleanstall_1.19.0.exe" LogicalName="Win11GamingOptimizer.Assets.tools.NVCleanstall_1.19.0.exe" />
+  </ItemGroup>
+
+</Project>
+

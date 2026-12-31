@@ -1,0 +1,66 @@
+<Window x:Class="Win11GamingOptimizer.SplashWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Mase Utility"
+        Icon="pack://application:,,,/Assets/mase_logo.ico"
+        Width="440" Height="304"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize"
+        ShowInTaskbar="True"
+        Topmost="True"
+        Foreground="{DynamicResource TextPrimaryBrush}">
+    <Border Background="{DynamicResource CardBrush}"
+            BorderBrush="{DynamicResource BorderBrushStrong}"
+            BorderThickness="1"
+            CornerRadius="16"
+            ClipToBounds="True"
+            Margin="10">
+        <Border.Effect>
+            <DropShadowEffect Color="#000000" BlurRadius="22" ShadowDepth="6" Opacity="0.48" />
+        </Border.Effect>
+        <Grid>
+            <Rectangle Fill="{DynamicResource CardBottomGlowBrush}" Opacity="0.40" IsHitTestVisible="False" />
+            <Rectangle Fill="{DynamicResource HalftoneDotsBrush}" OpacityMask="{DynamicResource CardBottomFadeMask}" Opacity="0.52" IsHitTestVisible="False" />
+
+            <StackPanel Margin="30,28,30,24" VerticalAlignment="Center">
+                <!-- Stealth M Monogram -->
+                <Border Width="58" Height="58" CornerRadius="14"
+                        BorderBrush="{DynamicResource AccentBrush}"
+                        BorderThickness="1.5"
+                        Background="{DynamicResource AccentSoftBrush}"
+                        HorizontalAlignment="Center"
+                        Margin="0,0,0,14">
+                    <Viewbox Width="32" Height="32" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Canvas Width="24" Height="24">
+                            <Path Data="M 4.0,18.8 L 4.0,5.4 L 7.8,5.4 L 12.0,11.7 L 16.2,5.4 L 20.0,5.4 L 20.0,18.8 L 16.6,18.8 L 16.6,10.6 L 12.0,17.3 L 7.4,10.6 L 7.4,18.8 Z"
+                                  Fill="{DynamicResource TextPrimaryBrush}" />
+                            <Path Data="M 10.3,5.4 L 13.7,5.4 L 12.0,8.2 Z"
+                                  Fill="{DynamicResource TextMutedBrush}" />
+                        </Canvas>
+                    </Viewbox>
+                </Border>
+
+                <TextBlock Text="Mase Utility" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" />
+                <TextBlock Text="Stealth Gaming &amp; Stability · v0.9.0-alpha" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" HorizontalAlignment="Center" Margin="0,3,0,22" />
+
+                <!-- Progress Track -->
+                <Border Height="6" Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="3" Margin="0,0,0,10" ClipToBounds="True">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition x:Name="SplashFillCol" Width="10*" />
+                            <ColumnDefinition x:Name="SplashEmptyCol" Width="90*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Background="{DynamicResource AccentBrush}" CornerRadius="2" />
+                    </Grid>
+                </Border>
+
+                <TextBlock x:Name="TxtSplashStatus" Text="Looking for updates…" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                <TextBlock x:Name="TxtSplashDetail" Text="Prüfe GitHub-Releases &amp; bereite Module vor" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" HorizontalAlignment="Center" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>
+
