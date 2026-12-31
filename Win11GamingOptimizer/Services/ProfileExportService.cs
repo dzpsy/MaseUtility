@@ -92,13 +92,17 @@ public static class ProfileExportService
 
         var cpuShort = string.IsNullOrWhiteSpace(hw.CpuName) ? "CPU" : hw.CpuName.Trim();
         var gpuShort = string.IsNullOrWhiteSpace(hw.GpuName) ? "GPU" : hw.GpuName.Trim();
-        var ramShort = hw.RamTotalGb > 0 ? $"{hw.RamTotalGb:0.#} GB RAM" : "RAM unbekannt";
+        var ramShort = hw.RamTotalGb > 0
+            ? $"{hw.RamTotalGb:0.#} GB RAM"
+            : Localizer.T("RAM unbekannt", "RAM unknown");
         var formShort = formFactor == DeviceFormFactor.Laptop ? "Laptop" : "Desktop";
 
         return new MaseUserProfile
         {
             FormatVersion = CurrentFormatVersion,
-            ProfileName = string.IsNullOrWhiteSpace(profileName) ? $"Mase Profil ({Environment.MachineName})" : profileName.Trim(),
+            ProfileName = string.IsNullOrWhiteSpace(profileName)
+                ? Localizer.T($"Mase Profil ({Environment.MachineName})", $"Mase Profile ({Environment.MachineName})")
+                : profileName.Trim(),
             ExportedAtUtc = DateTime.UtcNow,
             AppVersion = UpdateService.CurrentVersion,
             SourceHardwareSummary = $"{formShort} · {cpuShort} · {gpuShort} · {ramShort}",
@@ -143,7 +147,9 @@ public static class ProfileExportService
             return new ProfileImportResult
             {
                 Success = false,
-                ErrorMessage = "Die ausgewählte Profil-Datei wurde nicht gefunden."
+                ErrorMessage = Localizer.T(
+                    "Die ausgewählte Profil-Datei wurde nicht gefunden.",
+                    "The selected profile file was not found.")
             };
         }
 
@@ -155,7 +161,9 @@ public static class ProfileExportService
                 return new ProfileImportResult
                 {
                     Success = false,
-                    ErrorMessage = "Die Profil-Datei ist leer."
+                    ErrorMessage = Localizer.T(
+                        "Die Profil-Datei ist leer.",
+                        "The profile file is empty.")
                 };
             }
 
@@ -164,7 +172,9 @@ public static class ProfileExportService
                 return new ProfileImportResult
                 {
                     Success = false,
-                    ErrorMessage = $"Die Datei ist zu groß ({info.Length / 1024} KB). Erlaubt sind maximal {MaxProfileFileBytes / 1024} KB."
+                    ErrorMessage = Localizer.T(
+                        $"Die Datei ist zu groß ({info.Length / 1024} KB). Erlaubt sind maximal {MaxProfileFileBytes / 1024} KB.",
+                        $"The file is too large ({info.Length / 1024} KB). Max allowed size is {MaxProfileFileBytes / 1024} KB.")
                 };
             }
 
@@ -175,7 +185,9 @@ public static class ProfileExportService
                 return new ProfileImportResult
                 {
                     Success = false,
-                    ErrorMessage = "Die Profil-Datei konnte nicht gelesen werden (ungültiges JSON)."
+                    ErrorMessage = Localizer.T(
+                        "Die Profil-Datei konnte nicht gelesen werden (ungültiges JSON).",
+                        "Could not read the profile file (invalid JSON).")
                 };
             }
 
@@ -184,7 +196,9 @@ public static class ProfileExportService
                 return new ProfileImportResult
                 {
                     Success = false,
-                    ErrorMessage = $"Nicht unterstützte Profil-Formatversion ({profile.FormatVersion}). Erwartet wird Version {CurrentFormatVersion}."
+                    ErrorMessage = Localizer.T(
+                        $"Nicht unterstützte Profil-Formatversion ({profile.FormatVersion}). Erwartet wird Version {CurrentFormatVersion}.",
+                        $"Unsupported profile format version ({profile.FormatVersion}). Expected version {CurrentFormatVersion}.")
                 };
             }
 
@@ -193,7 +207,9 @@ public static class ProfileExportService
                 return new ProfileImportResult
                 {
                     Success = false,
-                    ErrorMessage = "Das Profil enthält keine Tweak-Einstellungen."
+                    ErrorMessage = Localizer.T(
+                        "Das Profil enthält keine Tweak-Einstellungen.",
+                        "This profile contains no tweak settings.")
                 };
             }
 
@@ -228,7 +244,9 @@ public static class ProfileExportService
                 return new ProfileImportResult
                 {
                     Success = false,
-                    ErrorMessage = "Keine bekannten Mase-Utility-Tweaks in dieser Datei gefunden."
+                    ErrorMessage = Localizer.T(
+                        "Keine bekannten Mase-Utility-Tweaks in dieser Datei gefunden.",
+                        "No known Mase Utility tweaks found in this file.")
                 };
             }
 
@@ -242,7 +260,9 @@ public static class ProfileExportService
                     .ToList();
                 if (flagged.Count > 0)
                 {
-                    warnings.Add($"Wenig RAM ({targetHw.RamTotalGb:0.#} GB < 16 GB): Aktiviert {string.Join(", ", flagged)} — kann unter Last zu Rucklern oder Abstürzen führen.");
+                    warnings.Add(Localizer.T(
+                        $"Wenig RAM ({targetHw.RamTotalGb:0.#} GB < 16 GB): Aktiviert {string.Join(", ", flagged)} — kann unter Last zu Rucklern oder Abstürzen führen.",
+                        $"Low RAM ({targetHw.RamTotalGb:0.#} GB < 16 GB): enables {string.Join(", ", flagged)} — may cause stutters or crashes under load."));
                 }
             }
 
@@ -254,7 +274,9 @@ public static class ProfileExportService
                     .ToList();
                 if (flagged.Count > 0)
                 {
-                    warnings.Add($"Laptop erkannt: Aktiviert {string.Join(", ", flagged)} — kann Akku-Laufzeit, Temperaturen oder Standby deutlich verschlechtern.");
+                    warnings.Add(Localizer.T(
+                        $"Laptop erkannt: Aktiviert {string.Join(", ", flagged)} — kann Akku-Laufzeit, Temperaturen oder Standby deutlich verschlechtern.",
+                        $"Laptop detected: enables {string.Join(", ", flagged)} — may hurt battery life, thermals, or sleep."));
                 }
             }
 
@@ -265,13 +287,17 @@ public static class ProfileExportService
                 .ToList();
             if (expertEnabled.Count > 0)
             {
-                warnings.Add($"Experten-/Anti-Cheat-Risiko: Aktiviert {string.Join(", ", expertEnabled)}.");
+                warnings.Add(Localizer.T(
+                    $"Experten-/Anti-Cheat-Risiko: Aktiviert {string.Join(", ", expertEnabled)}.",
+                    $"Expert / anti-cheat risk: enables {string.Join(", ", expertEnabled)}."));
             }
 
             // Non-NVIDIA target note
             if (!targetHw.IsNvidia)
             {
-                warnings.Add("Keine NVIDIA-GPU erkannt: Die gespeicherten NVIDIA-.nip-Einstellungen werden auf diesem PC übersprungen.");
+                warnings.Add(Localizer.T(
+                    "Keine NVIDIA-GPU erkannt: Die gespeicherten NVIDIA-.nip-Einstellungen werden auf diesem PC übersprungen.",
+                    "No NVIDIA GPU detected: saved NVIDIA .nip settings will be skipped on this PC."));
             }
 
             return new ProfileImportResult
@@ -290,7 +316,9 @@ public static class ProfileExportService
             return new ProfileImportResult
             {
                 Success = false,
-                ErrorMessage = $"Ungültiges JSON-Format: {ex.Message}"
+                ErrorMessage = Localizer.T(
+                    $"Ungültiges JSON-Format: {ex.Message}",
+                    $"Invalid JSON format: {ex.Message}")
             };
         }
         catch (Exception ex)
@@ -298,7 +326,9 @@ public static class ProfileExportService
             return new ProfileImportResult
             {
                 Success = false,
-                ErrorMessage = $"Fehler beim Laden der Datei: {ex.Message}"
+                ErrorMessage = Localizer.T(
+                    $"Fehler beim Laden der Datei: {ex.Message}",
+                    $"Failed to load file: {ex.Message}")
             };
         }
     }

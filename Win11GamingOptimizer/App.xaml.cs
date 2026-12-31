@@ -23,6 +23,7 @@ public partial class App : Application
         if (e.Args.Any(a => a.Equals("--self-test", StringComparison.OrdinalIgnoreCase)))
         {
             AttachConsole(-1);
+            Localizer.SetCurrent(Localizer.ResolveStartupLanguage());
             int code = RunSelfTest();
             Environment.Exit(code);
             return;
@@ -39,6 +40,7 @@ public partial class App : Application
 
         base.OnStartup(e);
         ThemeManagerService.ApplyTheme(ThemeManagerService.LoadSavedTheme(), persist: false);
+        Localizer.Apply(Localizer.ResolveStartupLanguage());
 
         if (_isUiSmokeTest)
         {
@@ -528,7 +530,17 @@ public partial class App : Application
                     RamTotalGb = 8.0,
                     IsNvidia = false
                 };
-                var imported = ProfileExportService.ImportFromFile(tempProfilePath, tweaks, syntheticLaptopLowRam);
+                var origLangForProfile = Localizer.Current;
+                Localizer.SetCurrent(AppLanguage.German);
+                ProfileImportResult imported;
+                try
+                {
+                    imported = ProfileExportService.ImportFromFile(tempProfilePath, tweaks, syntheticLaptopLowRam);
+                }
+                finally
+                {
+                    Localizer.SetCurrent(origLangForProfile);
+                }
                 bool profileOk = imported.Success
                                  && imported.MatchedTweaks.Count == 42
                                  && imported.Profile != null
@@ -563,6 +575,68 @@ public partial class App : Application
                 try { if (File.Exists(tempProfilePath)) File.Delete(tempProfilePath); } catch { }
                 try { if (File.Exists(tempCachePath)) File.Delete(tempCachePath); } catch { }
             }
+
+            // 15. Localization checks: DE/EN ResourceDictionaries, 42 tweaks & presets, zero umlauts in English
+            var origLang = Localizer.Current;
+            try
+            {
+                var deDict = new ResourceDictionary { Source = new Uri(Localizer.GetDictionaryUri(AppLanguage.German), UriKind.Absolute) };
+                var enDict = new ResourceDictionary { Source = new Uri(Localizer.GetDictionaryUri(AppLanguage.English), UriKind.Absolute) };
+                var deKeys = deDict.Keys.Cast<object>().Select(k => k.ToString() ?? "").OrderBy(k => k, StringComparer.Ordinal).ToList();
+                var enKeys = enDict.Keys.Cast<object>().Select(k => k.ToString() ?? "").OrderBy(k => k, StringComparer.Ordinal).ToList();
+                bool keySetsMatch = deKeys.Count >= 150 && deKeys.SequenceEqual(enKeys, StringComparer.Ordinal);
+                bool allNonEmpty = deKeys.All(k => !string.IsNullOrWhiteSpace(deDict[k] as string))
+                                   && enKeys.All(k => !string.IsNullOrWhiteSpace(enDict[k] as string));
+                char[] umlauts = ['ä', 'ö', 'ü', 'ß', 'Ä', 'Ö', 'Ü'];
+                var enDictUmlauts = enKeys
+                    .Where(k => (enDict[k] as string ?? "").IndexOfAny(umlauts) >= 0)
+                    .ToList();
+
+                Localizer.SetCurrent(AppLanguage.German);
+                var deTweaks = TweakCatalogService.BuildCatalog(hw);
+                Localizer.SetCurrent(AppLanguage.English);
+                var enTweaks = TweakCatalogService.BuildCatalog(hw);
+                var enPreset = HardwarePresetService.BuildPreset(DeviceFormFactor.Desktop, PerformanceTier.MidTier, hw, enTweaks);
+
+                bool tweakCountOk = deTweaks.Count == 42 && enTweaks.Count == 42;
+                int sameTitles = deTweaks.Zip(enTweaks, (d, en) => string.Equals(d.Title, en.Title, StringComparison.Ordinal)).Count(x => x);
+                var enCodeUmlauts = enTweaks
+                    .Where(t => (t.Title + t.ShortDescription + t.WhyOn + t.WhyOff).IndexOfAny(umlauts) >= 0)
+                    .Select(t => t.Id)
+                    .ToList();
+                bool enPresetClean = (enPreset.Tagline + enPreset.WhyThisProfile + enPreset.RecommendedOnHighlights + enPreset.KeptOffHighlights + enPreset.ManualReviewAdvice)
+                    .IndexOfAny(umlauts) < 0;
+
+                Check(keySetsMatch && allNonEmpty && enDictUmlauts.Count == 0 && tweakCountOk && sameTitles <= 6 && enCodeUmlauts.Count == 0 && enPresetClean,
+                    "Localization DE/EN dictionaries, tweak catalog & preset checks verified",
+                    $"keys={deKeys.Count}, match={keySetsMatch}, nonEmpty={allNonEmpty}, enDictUmlauts={enDictUmlauts.Count}, enTweakUmlauts={enCodeUmlauts.Count}, enPresetClean={enPresetClean}, sameTitles={sameTitles}");
+            }
+            finally
+            {
+                Localizer.SetCurrent(origLang);
+            }
+
+            // 16. Installer-aware UpdateService asset selection & SHA-256 matching (offline)
+            var releaseAssets = new List<(string Name, string Url)>
+            {
+                ("MaseUtility.exe", "https://github.com/dzpsy/MaseUtility/releases/download/v0.10.0-alpha/MaseUtility.exe"),
+                ("MaseUtility-Setup-0.10.0-alpha.exe", "https://github.com/dzpsy/MaseUtility/releases/download/v0.10.0-alpha/MaseUtility-Setup-0.10.0-alpha.exe")
+            };
+            var pickSetup = UpdateService.SelectReleaseAsset(releaseAssets, isInstalledBuild: true);
+            var pickPortable = UpdateService.SelectReleaseAsset(releaseAssets, isInstalledBuild: false);
+            var sampleSums =
+                "1111111111111111111111111111111111111111111111111111111111111111  MaseUtility.exe\n" +
+                "2222222222222222222222222222222222222222222222222222222222222222  MaseUtility-Setup-0.10.0-alpha.exe\n";
+            bool shaSetupOk = UpdateService.ExtractSha256ForAsset(sampleSums, "MaseUtility-Setup-0.10.0-alpha.exe")
+                              == "2222222222222222222222222222222222222222222222222222222222222222";
+            bool shaPortableOk = UpdateService.ExtractSha256ForAsset(sampleSums, "MaseUtility.exe")
+                                 == "1111111111111111111111111111111111111111111111111111111111111111";
+            bool bumpCheck = UpdateService.IsNewerVersion("0.9.1-alpha", "0.10.0-alpha");
+            Check(pickSetup.IsSetupAsset && pickSetup.AssetName == "MaseUtility-Setup-0.10.0-alpha.exe"
+                  && !pickPortable.IsSetupAsset && pickPortable.AssetName == "MaseUtility.exe"
+                  && shaSetupOk && shaPortableOk && bumpCheck,
+                "Installer-aware UpdateService asset & SHA-256 selection verified (offline)",
+                $"setup={pickSetup.AssetName}, portable={pickPortable.AssetName}, shaOk={shaSetupOk && shaPortableOk}, bump={bumpCheck}");
 
             // Cleanup temp NPI folder
             try { Directory.Delete(tempNpi, true); } catch { }

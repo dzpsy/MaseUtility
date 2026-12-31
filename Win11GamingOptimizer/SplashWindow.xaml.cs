@@ -42,7 +42,7 @@ public partial class SplashWindow : Window
         void Log(string msg) => logs.Add(msg);
 
         // Step 1: Looking for updates…
-        SetProgress(15, "Looking for updates…", "Prüfe Version & Release-Informationen");
+        SetProgress(15, Localizer.T("Suche nach Updates…", "Looking for updates…"), Localizer.T("Prüfe Version & Release-Informationen", "Checking version and release info"));
         UpdateCheckResult? updateRes = null;
         bool fastCacheEnabled = !skipNetwork && ThemeManagerService.LoadFastStartCacheEnabled();
 
@@ -55,11 +55,11 @@ public partial class SplashWindow : Window
                 {
                     using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(4));
                     updateRes = await UpdateService.CheckForUpdateAsync(repo, cts.Token);
-                    Log($"Auto-Update Check: {updateRes.StatusMessage}");
+                    Log(Localizer.T($"Auto-Update Check: {updateRes.StatusMessage}", $"Update check: {updateRes.StatusMessage}"));
                 }
                 catch (Exception ex)
                 {
-                    Log($"Auto-Update Check übersprungen: {ex.Message}");
+                    Log(Localizer.T($"Auto-Update Check übersprungen: {ex.Message}", $"Update check skipped: {ex.Message}"));
                 }
             }
             else
@@ -68,14 +68,21 @@ public partial class SplashWindow : Window
                 {
                     await Task.Delay(180);
                 }
-                Log($"Version v{UpdateService.CurrentVersion} aktiv (kein GitHub-Repo für Auto-Update hinterlegt).");
+                Log(Localizer.T(
+                    $"Version v{UpdateService.CurrentVersion} aktiv (kein GitHub-Repo für Auto-Update hinterlegt).",
+                    $"Running v{UpdateService.CurrentVersion} (no GitHub repo set for auto-updates)."));
             }
         }
 
         // Fast Boot-Session Cache HIT: skip heavy WMI / PowerShell / 42 CheckState() calls
         if (fastCacheEnabled && StartupScanCacheService.TryLoadValidCache(out var cached) && cached != null)
         {
-            SetProgress(55, "Schnellstart aktiv — lade Sitzungs-Cache…", $"Gescannt um {cached.CachedAtUtc.ToLocalTime():HH:mm} Uhr (gleiche Windows-Sitzung)");
+            SetProgress(
+                55,
+                Localizer.T("Schnellstart aktiv — lade Sitzungs-Cache…", "Fast start active — loading session cache…"),
+                Localizer.T(
+                    $"Gescannt um {cached.CachedAtUtc.ToLocalTime():HH:mm} Uhr (gleiche Windows-Sitzung)",
+                    $"Scanned at {cached.CachedAtUtc.ToLocalTime():HH:mm} (same Windows session)"));
             var cachedTweaks = TweakCatalogService.BuildCatalog(cached.Hardware);
             foreach (var t in cachedTweaks)
             {
@@ -90,8 +97,13 @@ public partial class SplashWindow : Window
             var fastProcsTask = Task.Run(() => RamOptimizerService.GetTopRamProcesses(12));
             await Task.WhenAll(fastRamTask, fastProcsTask);
 
-            Log($"Schnellstart-Cache geladen ({cached.CachedAtUtc.ToLocalTime():HH:mm} Uhr, {cachedTweaks.Count} Tweaks, {cached.PowerPlans.Count} Energiepläne — kein Vollscan nötig).");
-            SetProgress(100, "Fertig — starte Mase Utility…", "Sitzungs-Cache aktiv (für Vollscan 'Status neu scannen')");
+            Log(Localizer.T(
+                $"Schnellstart-Cache geladen ({cached.CachedAtUtc.ToLocalTime():HH:mm} Uhr, {cachedTweaks.Count} Tweaks, {cached.PowerPlans.Count} Energiepläne — kein Vollscan nötig).",
+                $"Loaded session cache ({cached.CachedAtUtc.ToLocalTime():HH:mm}, {cachedTweaks.Count} tweaks, {cached.PowerPlans.Count} power plans — full scan skipped)."));
+            SetProgress(
+                100,
+                Localizer.T("Fertig — starte Mase Utility…", "Ready — starting Mase Utility…"),
+                Localizer.T("Sitzungs-Cache aktiv (für Vollscan 'Status neu scannen')", "Session cache active (click 'Rescan status' for a full scan)"));
 
             return new PreloadedAppData
             {
@@ -111,11 +123,17 @@ public partial class SplashWindow : Window
         }
 
         // Step 2: Hardware Scan
-        SetProgress(38, "Scanne Hardware…", "CPU, GPU, RAM, Monitor, SSD, BitLocker");
+        SetProgress(
+            38,
+            Localizer.T("Scanne Hardware…", "Scanning hardware…"),
+            Localizer.T("CPU, GPU, RAM, Monitor, SSD, BitLocker", "CPU, GPU, RAM, monitor, SSD, BitLocker"));
         var hw = await Task.Run(() => HardwareScannerService.Scan(Log));
 
         // Step 3: Load all 42 tweaks + check live states
-        SetProgress(68, "Lade alle Tweaks…", "Prüfe 42 Windows-11-, NVIDIA-, RAM- & Netzwerk-Schalter");
+        SetProgress(
+            68,
+            Localizer.T("Lade alle Tweaks…", "Loading all tweaks…"),
+            Localizer.T("Prüfe 42 Windows-11-, NVIDIA-, RAM- & Netzwerk-Schalter", "Checking 42 Windows 11, NVIDIA, RAM, and network tweaks"));
         var tweaks = await Task.Run(() =>
         {
             var list = TweakCatalogService.BuildCatalog(hw);
@@ -127,7 +145,10 @@ public partial class SplashWindow : Window
         });
 
         // Step 4: Load Power Plans, RAM breakdown, SYNEZ score, Processes, Startup, Bloat
-        SetProgress(90, "Lade Powerpläne & RAM-Analyse…", "Energiepläne, Kernel-RAM-Status, SYNEZ-Check & Autostart");
+        SetProgress(
+            90,
+            Localizer.T("Lade Powerpläne & RAM-Analyse…", "Loading power plans & RAM analysis…"),
+            Localizer.T("Energiepläne, Kernel-RAM-Status, SYNEZ-Check & Autostart", "Power plans, kernel RAM status, SYNEZ check, and startup"));
         var bloat = DebloatAndMaintenanceService.GetDefaultBloatCatalog();
         var plansTask = Task.Run(PowerPlanManagerService.GetInstalledPlans);
         var ramDetailTask = Task.Run(RamOptimizerService.GetDetailedSnapshot);
@@ -139,10 +160,17 @@ public partial class SplashWindow : Window
         if (fastCacheEnabled)
         {
             StartupScanCacheService.SaveCache(hw, tweaks, synezTask.Result, plansTask.Result, startupTask.Result);
-            Log("Sitzungs-Cache gespeichert — nächster Start in dieser Windows-Sitzung lädt sofort.");
+            Log(Localizer.T(
+                "Sitzungs-Cache gespeichert — nächster Start in dieser Windows-Sitzung lädt sofort.",
+                "Session cache saved — next launch in this Windows session will load immediately."));
         }
 
-        SetProgress(100, "Fertig — starte Mase Utility…", $"{tweaks.Count} Tweaks · {plansTask.Result.Count} Energiepläne geladen");
+        SetProgress(
+            100,
+            Localizer.T("Fertig — starte Mase Utility…", "Ready — starting Mase Utility…"),
+            Localizer.T(
+                $"{tweaks.Count} Tweaks · {plansTask.Result.Count} Energiepläne geladen",
+                $"{tweaks.Count} tweaks · {plansTask.Result.Count} power plans loaded"));
         if (!skipNetwork)
         {
             await Task.Delay(120);

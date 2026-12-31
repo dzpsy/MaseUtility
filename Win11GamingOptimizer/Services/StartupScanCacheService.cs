@@ -10,6 +10,7 @@ public sealed class ScanCachePayload
 {
     public int CacheVersion { get; set; } = StartupScanCacheService.CurrentCacheVersion;
     public string AppVersion { get; set; } = string.Empty;
+    public string Language { get; set; } = string.Empty;
     public DateTime BootTimeUtc { get; set; }
     public DateTime CachedAtUtc { get; set; }
     public HardwareInfo Hardware { get; set; } = new();
@@ -21,7 +22,7 @@ public sealed class ScanCachePayload
 
 public static class StartupScanCacheService
 {
-    public const int CurrentCacheVersion = 2;
+    public const int CurrentCacheVersion = 3;
     public const int ExpectedTweakCount = 42;
     public const double MaxCacheAgeHours = 12.0;
     public const double BootTimeToleranceMinutes = 5.0;
@@ -64,6 +65,7 @@ public static class StartupScanCacheService
             if (parsed == null) return false;
             if (parsed.CacheVersion != CurrentCacheVersion) return false;
             if (!string.Equals(parsed.AppVersion, UpdateService.CurrentVersion, StringComparison.Ordinal)) return false;
+            if (!string.Equals(parsed.Language, Localizer.Code, StringComparison.OrdinalIgnoreCase)) return false;
             if (!IsBootSessionMatch(parsed.BootTimeUtc, GetCurrentBootTimeUtc())) return false;
 
             var ageHours = (DateTime.UtcNow - parsed.CachedAtUtc).TotalHours;
@@ -104,6 +106,7 @@ public static class StartupScanCacheService
             {
                 CacheVersion = CurrentCacheVersion,
                 AppVersion = UpdateService.CurrentVersion,
+                Language = Localizer.Code,
                 BootTimeUtc = GetCurrentBootTimeUtc(),
                 CachedAtUtc = DateTime.UtcNow,
                 Hardware = hw,

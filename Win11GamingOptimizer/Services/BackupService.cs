@@ -20,7 +20,9 @@ public static class BackupService
 
     public static bool CreateRestorePoint(Action<string> log)
     {
-        log("Erstelle Windows-Wiederherstellungspunkt...");
+        log(Localizer.T(
+            "Erstelle Windows-Wiederherstellungspunkt...",
+            "Creating Windows restore point..."));
         try
         {
             RegistryHelper.WriteDword(
@@ -31,7 +33,9 @@ public static class BackupService
         }
         catch (Exception ex)
         {
-            log($"Warnung: SystemRestorePointCreationFrequency konnte nicht gesetzt werden: {ex.Message}");
+            log(Localizer.T(
+                $"Warnung: SystemRestorePointCreationFrequency konnte nicht gesetzt werden: {ex.Message}",
+                $"Warning: could not set SystemRestorePointCreationFrequency: {ex.Message}"));
         }
 
         var result = CommandRunner.RunPowerShell(
@@ -41,11 +45,15 @@ public static class BackupService
 
         if (result.Success)
         {
-            log("Wiederherstellungspunkt 'Mase Utility' erfolgreich erstellt.");
+            log(Localizer.T(
+                "Wiederherstellungspunkt 'Mase Utility' erfolgreich erstellt.",
+                "Restore point 'Mase Utility' created."));
             return true;
         }
 
-        log($"Fehler beim Erstellen des Wiederherstellungspunkts: {result.StdErr} {result.StdOut}".Trim());
+        log(Localizer.T(
+            $"Fehler beim Erstellen des Wiederherstellungspunkts: {result.StdErr} {result.StdOut}".Trim(),
+            $"Failed to create restore point: {result.StdErr} {result.StdOut}".Trim()));
         return false;
     }
 
@@ -53,7 +61,9 @@ public static class BackupService
     {
         var folder = Path.Combine(BackupsRootDirectory, $"Backup_{DateTime.Now:yyyyMMdd_HHmmss}");
         Directory.CreateDirectory(folder);
-        log($"Erstelle Registry-Backup in: {folder}");
+        log(Localizer.T(
+            $"Erstelle Registry-Backup in: {folder}",
+            $"Creating registry backup in: {folder}"));
 
         var keys = new (string Name, string Path)[]
         {
@@ -93,7 +103,9 @@ public static class BackupService
             }
         }
 
-        log($"Registry-Backup abgeschlossen ({exported}/{keys.Length} Schlüssel gesichert).");
+        log(Localizer.T(
+            $"Registry-Backup abgeschlossen ({exported}/{keys.Length} Schlüssel gesichert).",
+            $"Registry backup finished ({exported}/{keys.Length} keys exported)."));
         return folder;
     }
 }

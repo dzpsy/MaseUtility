@@ -165,10 +165,10 @@ public sealed class LiveTelemetryService : IDisposable
         int score = Math.Clamp(tweakScore + hwScore, 0, 1000);
         string tier = score switch
         {
-            >= 920 => "Apex",
-            >= 780 => "Pro",
-            >= 550 => "Optimiert",
-            _ => "Basis"
+            >= 920 => Localizer.T("Apex", "Apex"),
+            >= 780 => Localizer.T("Pro", "Pro"),
+            >= 550 => Localizer.T("Optimiert", "Optimized"),
+            _ => Localizer.T("Basis", "Basic")
         };
 
         return new OptimizationScoreResult(

@@ -7,18 +7,18 @@ public static class DebloatAndMaintenanceService
 {
     public static List<BloatAppItem> GetDefaultBloatCatalog() =>
     [
-        new() { Name = "Clipchamp", PackagePattern = "*Clipchamp.Clipchamp*", Description = "Microsoft Video-Editor", IsSelected = true },
-        new() { Name = "Microsoft Teams (Consumer)", PackagePattern = "*MSTeams*", Description = "Autostart-Messenger / WebView2", IsSelected = true },
-        new() { Name = "Microsoft Copilot", PackagePattern = "*Microsoft.Copilot*", Description = "Windows AI-App / WebView2", IsSelected = true },
-        new() { Name = "Bing News", PackagePattern = "*Microsoft.BingNews*", Description = "Nachrichten-App", IsSelected = true },
-        new() { Name = "Bing Weather", PackagePattern = "*Microsoft.BingWeather*", Description = "Wetter-App", IsSelected = false },
-        new() { Name = "Bing Search", PackagePattern = "*Microsoft.BingSearch*", Description = "Bing-Integration", IsSelected = true },
-        new() { Name = "New Outlook", PackagePattern = "*Microsoft.OutlookForWindows*", Description = "Web-basiertes Outlook", IsSelected = false },
-        new() { Name = "Power Automate Desktop", PackagePattern = "*Microsoft.PowerAutomateDesktop*", Description = "Automatisierungs-Tool", IsSelected = true },
-        new() { Name = "Microsoft To Do", PackagePattern = "*Microsoft.Todos*", Description = "Aufgaben-App", IsSelected = false },
-        new() { Name = "Phone Link (Smartphone-Link)", PackagePattern = "*Microsoft.YourPhone*", Description = "Hintergrund-Handy-Sync", IsSelected = false },
-        new() { Name = "Feedback Hub", PackagePattern = "*Microsoft.WindowsFeedbackHub*", Description = "Telemetrie-/Feedback-App", IsSelected = true },
-        new() { Name = "Quick Assist", PackagePattern = "*MicrosoftCorporationII.QuickAssist*", Description = "Remotehilfe", IsSelected = true }
+        new() { Name = "Clipchamp", PackagePattern = "*Clipchamp.Clipchamp*", Description = Localizer.T("Microsoft Video-Editor", "Microsoft video editor"), IsSelected = true },
+        new() { Name = "Microsoft Teams (Consumer)", PackagePattern = "*MSTeams*", Description = Localizer.T("Autostart-Messenger / WebView2", "Startup messenger / WebView2"), IsSelected = true },
+        new() { Name = "Microsoft Copilot", PackagePattern = "*Microsoft.Copilot*", Description = Localizer.T("Windows AI-App / WebView2", "Windows AI app / WebView2"), IsSelected = true },
+        new() { Name = "Bing News", PackagePattern = "*Microsoft.BingNews*", Description = Localizer.T("Nachrichten-App", "News app"), IsSelected = true },
+        new() { Name = "Bing Weather", PackagePattern = "*Microsoft.BingWeather*", Description = Localizer.T("Wetter-App", "Weather app"), IsSelected = false },
+        new() { Name = "Bing Search", PackagePattern = "*Microsoft.BingSearch*", Description = Localizer.T("Bing-Integration", "Bing integration"), IsSelected = true },
+        new() { Name = "New Outlook", PackagePattern = "*Microsoft.OutlookForWindows*", Description = Localizer.T("Web-basiertes Outlook", "Web-based Outlook"), IsSelected = false },
+        new() { Name = "Power Automate Desktop", PackagePattern = "*Microsoft.PowerAutomateDesktop*", Description = Localizer.T("Automatisierungs-Tool", "Automation tool"), IsSelected = true },
+        new() { Name = "Microsoft To Do", PackagePattern = "*Microsoft.Todos*", Description = Localizer.T("Aufgaben-App", "Task app"), IsSelected = false },
+        new() { Name = Localizer.T("Phone Link (Smartphone-Link)", "Phone Link"), PackagePattern = "*Microsoft.YourPhone*", Description = Localizer.T("Hintergrund-Handy-Sync", "Background phone sync"), IsSelected = false },
+        new() { Name = "Feedback Hub", PackagePattern = "*Microsoft.WindowsFeedbackHub*", Description = Localizer.T("Telemetrie-/Feedback-App", "Telemetry / feedback app"), IsSelected = true },
+        new() { Name = "Quick Assist", PackagePattern = "*MicrosoftCorporationII.QuickAssist*", Description = Localizer.T("Remotehilfe", "Remote assistance"), IsSelected = true }
     ];
 
     public static void ScanInstalledBloatApps(List<BloatAppItem> items, Action<string>? log = null)
@@ -36,7 +36,9 @@ public static class DebloatAndMaintenanceService
             var token = item.PackagePattern.Trim('*');
             item.IsInstalled = installedNames.Any(n => n.Contains(token, StringComparison.OrdinalIgnoreCase));
         }
-        log?.Invoke($"Bloatware-Scan abgeschlossen: {items.Count(i => i.IsInstalled)} von {items.Count} Apps installiert.");
+        log?.Invoke(Localizer.T(
+            $"Bloatware-Scan abgeschlossen: {items.Count(i => i.IsInstalled)} von {items.Count} Apps installiert.",
+            $"Bloatware scan finished: {items.Count(i => i.IsInstalled)} of {items.Count} apps installed."));
     }
 
     public static int RemoveSelectedBloatApps(IEnumerable<BloatAppItem> items, Action<string> log)
@@ -45,7 +47,9 @@ public static class DebloatAndMaintenanceService
         foreach (var item in items.Where(i => i.IsSelected))
         {
             var pattern = item.PackagePattern.Replace("'", "''");
-            log($"Entferne AppX + Provisioned: {item.Name} ({item.PackagePattern})");
+            log(Localizer.T(
+                $"Entferne AppX + Provisioned: {item.Name} ({item.PackagePattern})",
+                $"Removing AppX + provisioned: {item.Name} ({item.PackagePattern})"));
             var script = $@"
                 $pkgs = Get-AppxPackage -AllUsers -Name '{pattern}' -ErrorAction SilentlyContinue
                 foreach ($p in $pkgs) {{ Remove-AppxPackage -Package $p.PackageFullName -AllUsers -ErrorAction SilentlyContinue }}
@@ -60,10 +64,14 @@ public static class DebloatAndMaintenanceService
             }
             else
             {
-                log($"Warnung bei {item.Name}: {res.StdErr}".Trim());
+                log(Localizer.T(
+                    $"Warnung bei {item.Name}: {res.StdErr}".Trim(),
+                    $"Warning for {item.Name}: {res.StdErr}".Trim()));
             }
         }
-        log($"AppX-Entfernung abgeschlossen ({removedCount} verarbeitet).");
+        log(Localizer.T(
+            $"AppX-Entfernung abgeschlossen ({removedCount} verarbeitet).",
+            $"AppX removal finished ({removedCount} processed)."));
         return removedCount;
     }
 
@@ -81,13 +89,15 @@ public static class DebloatAndMaintenanceService
         foreach (var dir in dirs.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             if (!Directory.Exists(dir)) continue;
-            log($"Bereinige Temp-Ordner: {dir}");
+            log(Localizer.T($"Bereinige Temp-Ordner: {dir}", $"Cleaning temp folder: {dir}"));
             var (d, f) = DeleteFilesInDirectorySafe(dir);
             totalFiles += d;
             totalBytes += f;
         }
 
-        log($"Temp-Bereinigung abgeschlossen: {totalFiles} Dateien entfernt ({totalBytes / (1024d * 1024d):0.0} MB frei).");
+        log(Localizer.T(
+            $"Temp-Bereinigung abgeschlossen: {totalFiles} Dateien entfernt ({totalBytes / (1024d * 1024d):0.0} MB frei).",
+            $"Temp cleanup finished: {totalFiles} files removed ({totalBytes / (1024d * 1024d):0.0} MB freed)."));
         return (totalFiles, totalBytes);
     }
 
@@ -171,15 +181,19 @@ public static class DebloatAndMaintenanceService
             _ => throw new ArgumentOutOfRangeException(nameof(preset))
         };
 
-        log($"Setze DNS-Preset: {preset}");
+        log(Localizer.T($"Setze DNS-Preset: {preset}", $"Applying DNS preset: {preset}"));
         var res = CommandRunner.RunPowerShell(script, 25000);
         var flush = CommandRunner.Run("ipconfig.exe", "/flushdns", 10000);
         if (res.Success)
         {
-            log($"DNS-Preset {preset} angewendet & DNS-Cache geleert ({flush.ExitCode}).");
+            log(Localizer.T(
+                $"DNS-Preset {preset} angewendet & DNS-Cache geleert ({flush.ExitCode}).",
+                $"DNS preset {preset} applied and DNS cache flushed ({flush.ExitCode})."));
             return true;
         }
-        log($"Fehler beim Setzen von DNS ({preset}): {res.StdErr}".Trim());
+        log(Localizer.T(
+            $"Fehler beim Setzen von DNS ({preset}): {res.StdErr}".Trim(),
+            $"Failed to set DNS ({preset}): {res.StdErr}".Trim()));
         return false;
     }
 
@@ -187,7 +201,7 @@ public static class DebloatAndMaintenanceService
     {
         if (string.IsNullOrWhiteSpace(path))
         {
-            reason = "Pfad ist leer.";
+            reason = Localizer.T("Pfad ist leer.", "Path is empty.");
             return false;
         }
 
@@ -198,20 +212,22 @@ public static class DebloatAndMaintenanceService
         }
         catch
         {
-            reason = "Ungültiges Pfadformat.";
+            reason = Localizer.T("Ungültiges Pfadformat.", "Invalid path format.");
             return false;
         }
 
         var root = Path.GetPathRoot(normalized)?.TrimEnd('\\');
         if (string.IsNullOrEmpty(root) || string.Equals(normalized, root, StringComparison.OrdinalIgnoreCase))
         {
-            reason = "Laufwerks-Stammverzeichnisse (z. B. C:\\) dürfen nicht vom Defender ausgeschlossen werden.";
+            reason = Localizer.T(
+                "Laufwerks-Stammverzeichnisse (z. B. C:\\) dürfen nicht vom Defender ausgeschlossen werden.",
+                "Drive roots (for example C:\\) cannot be excluded from Defender.");
             return false;
         }
 
         if (!Directory.Exists(normalized))
         {
-            reason = "Der Ordner existiert nicht.";
+            reason = Localizer.T("Der Ordner existiert nicht.", "Folder does not exist.");
             return false;
         }
 
@@ -238,7 +254,9 @@ public static class DebloatAndMaintenanceService
         {
             if (string.Equals(normalized, blocked, StringComparison.OrdinalIgnoreCase))
             {
-                reason = $"System- oder Benutzerordner darf nicht ausgeschlossen werden: {blocked}";
+                reason = Localizer.T(
+                    $"System- oder Benutzerordner darf nicht ausgeschlossen werden: {blocked}",
+                    $"System or user folder cannot be excluded: {blocked}");
                 return false;
             }
         }
@@ -247,7 +265,9 @@ public static class DebloatAndMaintenanceService
         var winDir = Path.GetFullPath(Environment.GetFolderPath(Environment.SpecialFolder.Windows)).TrimEnd('\\');
         if (normalized.StartsWith(winDir + "\\", StringComparison.OrdinalIgnoreCase))
         {
-            reason = "Unterordner von Windows dürfen nicht vom Defender ausgeschlossen werden.";
+            reason = Localizer.T(
+                "Unterordner von Windows dürfen nicht vom Defender ausgeschlossen werden.",
+                "Subfolders inside Windows cannot be excluded from Defender.");
             return false;
         }
 
@@ -265,18 +285,24 @@ public static class DebloatAndMaintenanceService
             {
                 if (!IsSafeGameExclusionPath(item.Path, out var reason))
                 {
-                    log($"SICHERHEITSSTOPP: Defender-Ausschluss blockiert ({item.Path}): {reason}");
+                    log(Localizer.T(
+                        $"SICHERHEITSSTOPP: Defender-Ausschluss blockiert ({item.Path}): {reason}",
+                        $"SAFETY STOP: Defender exclusion blocked ({item.Path}): {reason}"));
                     continue;
                 }
                 var res = CommandRunner.RunPowerShellPlain($"Add-MpPreference -ExclusionPath '{escaped}' -ErrorAction Stop", 20000);
                 if (res.Success)
                 {
                     item.IsExcluded = true;
-                    log($"Defender-Ausschluss hinzugefügt: {item.Path}");
+                    log(Localizer.T(
+                        $"Defender-Ausschluss hinzugefügt: {item.Path}",
+                        $"Defender exclusion added: {item.Path}"));
                 }
                 else
                 {
-                    log($"Warnung bei Defender-Ausschluss '{item.Path}': {res.StdErr}".Trim());
+                    log(Localizer.T(
+                        $"Warnung bei Defender-Ausschluss '{item.Path}': {res.StdErr}".Trim(),
+                        $"Defender exclusion warning for '{item.Path}': {res.StdErr}".Trim()));
                 }
             }
             else if (!item.IsSelected && current.Contains(item.Path))
@@ -285,11 +311,15 @@ public static class DebloatAndMaintenanceService
                 if (res.Success)
                 {
                     item.IsExcluded = false;
-                    log($"Defender-Ausschluss entfernt: {item.Path}");
+                    log(Localizer.T(
+                        $"Defender-Ausschluss entfernt: {item.Path}",
+                        $"Defender exclusion removed: {item.Path}"));
                 }
                 else
                 {
-                    log($"Warnung beim Entfernen '{item.Path}': {res.StdErr}".Trim());
+                    log(Localizer.T(
+                        $"Warnung beim Entfernen '{item.Path}': {res.StdErr}".Trim(),
+                        $"Warning removing '{item.Path}': {res.StdErr}".Trim()));
                 }
             }
         }

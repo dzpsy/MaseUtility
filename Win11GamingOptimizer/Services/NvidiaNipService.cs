@@ -89,7 +89,9 @@ public static class NvidiaNipService
     {
         var asm = Assembly.GetExecutingAssembly();
         using var stream = asm.GetManifestResourceStream(resourceName)
-            ?? throw new InvalidOperationException($"Embedded Resource fehlt: {resourceName}");
+            ?? throw new InvalidOperationException(Localizer.T(
+                $"Embedded Resource fehlt: {resourceName}",
+                $"Missing embedded resource: {resourceName}"));
         using var ms = new MemoryStream();
         stream.CopyTo(ms);
         return ms.ToArray();
@@ -129,7 +131,9 @@ public static class NvidiaNipService
     {
         var asm = Assembly.GetExecutingAssembly();
         using var stream = asm.GetManifestResourceStream(ResNip)
-            ?? throw new InvalidOperationException($"Embedded Resource fehlt: {ResNip}");
+            ?? throw new InvalidOperationException(Localizer.T(
+                $"Embedded Resource fehlt: {ResNip}",
+                $"Missing embedded resource: {ResNip}"));
         byte[] rawBytes;
         using (var ms = new MemoryStream())
         {
@@ -159,7 +163,9 @@ public static class NvidiaNipService
         var doc = XDocument.Parse(xmlText);
 
         var settingsEl = doc.Descendants("Settings").FirstOrDefault()
-            ?? throw new InvalidOperationException("Ungültiges .nip-XML: <Settings> fehlt.");
+            ?? throw new InvalidOperationException(Localizer.T(
+                "Ungültiges .nip-XML: <Settings> fehlt.",
+                "Invalid .nip XML: <Settings> is missing."));
 
         // 1. Sync mode (G-Sync + VSync)
         switch (options.SyncMode)
@@ -265,20 +271,38 @@ public static class NvidiaNipService
     {
         var syncText = options.SyncMode switch
         {
-            NipSyncMode.OriginalNip => "G-SYNC AN (Vollbild+Fenster) + VSync AUS (Original-NIP)",
-            NipSyncMode.GSyncReflexOptimal => "G-SYNC AN + Treiber-VSync AN (Optimal für Reflex & 0 Tearing)",
-            NipSyncMode.CompetitiveUncapped => "G-SYNC AUS + VSync AUS (Esports / Uncapped)",
-            _ => "Unbekannt"
+            NipSyncMode.OriginalNip => Localizer.T(
+                "G-SYNC AN (Vollbild+Fenster) + VSync AUS (Original-NIP)",
+                "G-SYNC ON (Fullscreen+Windowed) + VSync OFF (Original NIP)"),
+            NipSyncMode.GSyncReflexOptimal => Localizer.T(
+                "G-SYNC AN + Treiber-VSync AN (Optimal für Reflex & 0 Tearing)",
+                "G-SYNC ON + Driver VSync ON (Recommended for Reflex, no tearing)"),
+            NipSyncMode.CompetitiveUncapped => Localizer.T(
+                "G-SYNC AUS + VSync AUS (Esports / Uncapped)",
+                "G-SYNC OFF + VSync OFF (Esports / Uncapped)"),
+            _ => Localizer.T("Unbekannt", "Unknown")
         };
 
         var cap = ResolveEffectiveFpsCap(options, monitorHz);
-        var capText = cap.HasValue ? $"{cap.Value} FPS Limit" : "Kein FPS-Limit (Uncapped)";
-        var rebarText = options.GlobalReBarEnabled ? "Global ReBAR: AN" : "Global ReBAR: Standard (Pro-Spiel)";
-        var lodText = options.DlssLodClamp ? "Neg. LOD Bias: Clamp (DLSS-sauber)" : "Neg. LOD Bias: Allow (Original)";
-        var texText = options.TextureQualityBalanced ? "Texturfilterung: Qualität" : "Texturfilterung: Hohe Leistung (Original)";
-        var pwrText = options.PowerMaxPerf ? "Energie: Max. Leistung" : "Energie: Normal / Adaptiv";
+        var capText = cap.HasValue
+            ? Localizer.T($"{cap.Value} FPS Limit", $"{cap.Value} FPS limit")
+            : Localizer.T("Kein FPS-Limit (Uncapped)", "No FPS limit (uncapped)");
+        var rebarText = options.GlobalReBarEnabled
+            ? Localizer.T("Global ReBAR: AN", "Global ReBAR: ON")
+            : Localizer.T("Global ReBAR: Standard (Pro-Spiel)", "Global ReBAR: Default (per game)");
+        var lodText = options.DlssLodClamp
+            ? Localizer.T("Neg. LOD Bias: Clamp (DLSS-sauber)", "Neg. LOD Bias: Clamp (DLSS-safe)")
+            : Localizer.T("Neg. LOD Bias: Allow (Original)", "Neg. LOD Bias: Allow (Original)");
+        var texText = options.TextureQualityBalanced
+            ? Localizer.T("Texturfilterung: Qualität", "Texture filtering: Quality")
+            : Localizer.T("Texturfilterung: Hohe Leistung (Original)", "Texture filtering: High Performance (Original)");
+        var pwrText = options.PowerMaxPerf
+            ? Localizer.T("Energie: Max. Leistung", "Power: Max performance")
+            : Localizer.T("Energie: Normal / Adaptiv", "Power: Normal / Adaptive");
 
-        return $"• {syncText}\n• {capText}  |  Shader-Cache: 10 GB  |  Max Pre-Rendered Frames: 1\n• {rebarText}  |  {lodText}\n• {texText}  |  {pwrText}";
+        return Localizer.T(
+            $"• {syncText}\n• {capText}  |  Shader-Cache: 10 GB  |  Max Pre-Rendered Frames: 1\n• {rebarText}  |  {lodText}\n• {texText}  |  {pwrText}",
+            $"• {syncText}\n• {capText}  |  Shader Cache: 10 GB  |  Max Pre-Rendered Frames: 1\n• {rebarText}  |  {lodText}\n• {texText}  |  {pwrText}");
     }
 
     public static bool ApplyProfile(NvidiaProfileOptions options, int monitorHz, Action<string> log)
@@ -288,27 +312,37 @@ public static class NvidiaNipService
             var (exePath, _) = EnsureExtracted();
             if (!VerifyExtractedExecutableIntegrity(exePath))
             {
-                log("SICHERHEITSSTOPP: Integritätsprüfung (SHA-256) für nvidiaProfileInspector.exe fehlgeschlagen!");
+                log(Localizer.T(
+                    "SICHERHEITSSTOPP: Integritätsprüfung (SHA-256) für nvidiaProfileInspector.exe fehlgeschlagen!",
+                    "SAFETY STOP: SHA-256 integrity check failed for nvidiaProfileInspector.exe."));
                 return false;
             }
             var patchedXml = BuildPatchedNipXml(options, monitorHz);
             var activeNipPath = Path.Combine(NpiDirectory, "active_profile.nip");
             File.WriteAllText(activeNipPath, patchedXml, Encoding.Unicode);
 
-            log($"Importiere NVIDIA-Profil via NVIDIA Profile Inspector: {activeNipPath}");
+            log(Localizer.T(
+                $"Importiere NVIDIA-Profil via NVIDIA Profile Inspector: {activeNipPath}",
+                $"Importing NVIDIA profile via NVIDIA Profile Inspector: {activeNipPath}"));
             var res = CommandRunner.Run(exePath, $"-silentImport \"{activeNipPath}\"", 45000);
             if (res.Success)
             {
-                log("NVIDIA .nip-Profil erfolgreich lautlos importiert.");
+                log(Localizer.T(
+                    "NVIDIA .nip-Profil erfolgreich lautlos importiert.",
+                    "NVIDIA .nip profile imported silently."));
                 return true;
             }
 
-            log($"Fehler beim Import des NVIDIA-Profils (Exit {res.ExitCode}): {res.StdErr} {res.StdOut}".Trim());
+            log(Localizer.T(
+                $"Fehler beim Import des NVIDIA-Profils (Exit {res.ExitCode}): {res.StdErr} {res.StdOut}".Trim(),
+                $"Failed to import NVIDIA profile (exit {res.ExitCode}): {res.StdErr} {res.StdOut}".Trim()));
             return false;
         }
         catch (Exception ex)
         {
-            log($"Ausnahme beim NVIDIA-.nip-Import: {ex.Message}");
+            log(Localizer.T(
+                $"Ausnahme beim NVIDIA-.nip-Import: {ex.Message}",
+                $"Exception during NVIDIA .nip import: {ex.Message}"));
             return false;
         }
     }
@@ -329,13 +363,15 @@ public static class NvidiaNipService
         foreach (var dir in dirs)
         {
             if (!Directory.Exists(dir)) continue;
-            log($"Bereinige Shader-Cache: {dir}");
+            log(Localizer.T($"Bereinige Shader-Cache: {dir}", $"Cleaning shader cache: {dir}"));
             var (d, f) = DebloatAndMaintenanceService.DeleteFilesInDirectorySafe(dir);
             deleted += d;
             freed += f;
         }
 
-        log($"Shader-Cache bereinigt: {deleted} Dateien gelöscht ({freed / (1024d * 1024d):0.0} MB frei).");
+        log(Localizer.T(
+            $"Shader-Cache bereinigt: {deleted} Dateien gelöscht ({freed / (1024d * 1024d):0.0} MB frei).",
+            $"Shader cache cleared: {deleted} files deleted ({freed / (1024d * 1024d):0.0} MB freed)."));
         return (deleted, freed);
     }
 
@@ -375,28 +411,40 @@ public static class NvidiaNipService
             var (exePath, _) = EnsureExtracted();
             if (!VerifyExtractedExecutableIntegrity(exePath))
             {
-                log("SICHERHEITSSTOPP: Integritätsprüfung (SHA-256) für nvidiaProfileInspector.exe fehlgeschlagen!");
+                log(Localizer.T(
+                    "SICHERHEITSSTOPP: Integritätsprüfung (SHA-256) für nvidiaProfileInspector.exe fehlgeschlagen!",
+                    "SAFETY STOP: SHA-256 integrity check failed for nvidiaProfileInspector.exe."));
                 return false;
             }
             var xml = BuildPowerModeOnlyNipXml(preferMaxPerformance);
             var outPath = Path.Combine(NpiDirectory, "power_mode_only.nip");
             File.WriteAllText(outPath, xml, Encoding.Unicode);
 
-            var modeText = preferMaxPerformance ? "Maximale Leistung (1)" : "Normal / Adaptiv (0)";
-            log($"Setze NVIDIA Power Management Mode auf: {modeText}");
+            var modeText = preferMaxPerformance
+                ? Localizer.T("Maximale Leistung (1)", "Prefer max performance (1)")
+                : Localizer.T("Normal / Adaptiv (0)", "Normal / Adaptive (0)");
+            log(Localizer.T(
+                $"Setze NVIDIA Power Management Mode auf: {modeText}",
+                $"Setting NVIDIA Power Management Mode to: {modeText}"));
             var res = CommandRunner.Run(exePath, $"-silentImport \"{outPath}\"", 45000);
             if (res.Success)
             {
-                log($"NVIDIA Power Management Mode erfolgreich aktualisiert ({modeText}).");
+                log(Localizer.T(
+                    $"NVIDIA Power Management Mode erfolgreich aktualisiert ({modeText}).",
+                    $"NVIDIA Power Management Mode updated ({modeText})."));
                 return true;
             }
 
-            log($"Warnung beim Setzen des NVIDIA Power Management Mode (Exit {res.ExitCode}): {res.StdErr} {res.StdOut}".Trim());
+            log(Localizer.T(
+                $"Warnung beim Setzen des NVIDIA Power Management Mode (Exit {res.ExitCode}): {res.StdErr} {res.StdOut}".Trim(),
+                $"Warning setting NVIDIA Power Management Mode (exit {res.ExitCode}): {res.StdErr} {res.StdOut}".Trim()));
             return false;
         }
         catch (Exception ex)
         {
-            log($"Fehler beim Setzen des NVIDIA Power Management Mode: {ex.Message}");
+            log(Localizer.T(
+                $"Fehler beim Setzen des NVIDIA Power Management Mode: {ex.Message}",
+                $"Failed to set NVIDIA Power Management Mode: {ex.Message}"));
             return false;
         }
     }
@@ -408,7 +456,9 @@ public static class NvidiaNipService
             var (exePath, _) = EnsureExtracted();
             if (!VerifyExtractedExecutableIntegrity(exePath))
             {
-                log("SICHERHEITSSTOPP: Integritätsprüfung (SHA-256) für nvidiaProfileInspector.exe fehlgeschlagen!");
+                log(Localizer.T(
+                    "SICHERHEITSSTOPP: Integritätsprüfung (SHA-256) für nvidiaProfileInspector.exe fehlgeschlagen!",
+                    "SAFETY STOP: SHA-256 integrity check failed for nvidiaProfileInspector.exe."));
                 return false;
             }
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exePath)
@@ -416,12 +466,14 @@ public static class NvidiaNipService
                 UseShellExecute = true,
                 WorkingDirectory = NpiDirectory
             });
-            log("NVIDIA Profile Inspector GUI gestartet.");
+            log(Localizer.T("NVIDIA Profile Inspector GUI gestartet.", "NVIDIA Profile Inspector GUI started."));
             return true;
         }
         catch (Exception ex)
         {
-            log($"Fehler beim Starten von NVIDIA Profile Inspector: {ex.Message}");
+            log(Localizer.T(
+                $"Fehler beim Starten von NVIDIA Profile Inspector: {ex.Message}",
+                $"Failed to launch NVIDIA Profile Inspector: {ex.Message}"));
             return false;
         }
     }
@@ -435,12 +487,16 @@ public static class NvidiaNipService
                 @"SOFTWARE\Microsoft\DirectX\UserGpuPreferences",
                 exePath,
                 "GpuPreference=2;");
-            log($"Spiel-EXE auf Hohe Leistung (dGPU) gesetzt: {exePath}");
+            log(Localizer.T(
+                $"Spiel-EXE auf Hohe Leistung (dGPU) gesetzt: {exePath}",
+                $"Game EXE set to High Performance (dGPU): {exePath}"));
             return true;
         }
         catch (Exception ex)
         {
-            log($"Fehler beim Setzen der GPU-Präferenz: {ex.Message}");
+            log(Localizer.T(
+                $"Fehler beim Setzen der GPU-Präferenz: {ex.Message}",
+                $"Failed to set GPU preference: {ex.Message}"));
             return false;
         }
     }

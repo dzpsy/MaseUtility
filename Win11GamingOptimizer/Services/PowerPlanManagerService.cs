@@ -19,7 +19,7 @@ public static partial class PowerPlanManagerService
     private const string SubUsb = "2a737441-1930-4402-8d77-b2bebba308a3";
     private const string SubDisk = "0012ee47-9041-4b5d-9b77-535fba8b1442";
 
-    [GeneratedRegex(@"([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\s*\(([^)]+)\)\s*(\*)?")]
+    [GeneratedRegex(@"([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\s*\((.+)\)\s*(\*)?\s*$")]
     private static partial Regex PowerPlanLineRegex();
 
     [GeneratedRegex(@"([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})")]
@@ -70,29 +70,39 @@ public static partial class PowerPlanManagerService
         if (string.IsNullOrWhiteSpace(guid)) return false;
         var res = CommandRunner.Run("powercfg.exe", $"/setactive {guid}", 10000);
         if (res.Success)
-            log?.Invoke($"Energieplan aktiviert: {guid}");
+            log?.Invoke(Localizer.T($"Energieplan aktiviert: {guid}", $"Power plan activated: {guid}"));
         else
-            log?.Invoke($"Energieplan-Aktivierung fehlgeschlagen ({guid}): {res.StdErr} {res.StdOut}".Trim());
+            log?.Invoke(Localizer.T(
+                $"Energieplan-Aktivierung fehlgeschlagen ({guid}): {res.StdErr} {res.StdOut}".Trim(),
+                $"Failed to activate power plan ({guid}): {res.StdErr} {res.StdOut}".Trim()));
         return res.Success;
     }
 
     public static (bool Success, string Message) DeletePlan(PowerPlanItem plan, Action<string>? log = null)
     {
         if (plan.IsActive)
-            return (false, "Der aktuell aktive Energieplan kann nicht gelöscht werden. Aktiviere zuerst einen anderen Plan.");
+            return (false, Localizer.T(
+                "Der aktuell aktive Energieplan kann nicht gelöscht werden. Aktiviere zuerst einen anderen Plan.",
+                "Cannot delete the active power plan. Activate another plan first."));
 
         if (plan.IsBuiltInProtected || BuiltInProtectedGuids.Contains(plan.Guid))
-            return (false, "Standard-Energiepläne von Windows sind geschützt und können nicht gelöscht werden.");
+            return (false, Localizer.T(
+                "Standard-Energiepläne von Windows sind geschützt und können nicht gelöscht werden.",
+                "Built-in Windows power plans are protected and cannot be deleted."));
 
         var res = CommandRunner.Run("powercfg.exe", $"/delete {plan.Guid}", 10000);
         if (res.Success)
         {
-            var msg = $"Energieplan gelöscht: {plan.Name} ({plan.Guid})";
+            var msg = Localizer.T(
+                $"Energieplan gelöscht: {plan.Name} ({plan.Guid})",
+                $"Power plan deleted: {plan.Name} ({plan.Guid})");
             log?.Invoke(msg);
             return (true, msg);
         }
 
-        var err = $"Fehler beim Löschen von '{plan.Name}': {res.StdErr} {res.StdOut}".Trim();
+        var err = Localizer.T(
+            $"Fehler beim Löschen von '{plan.Name}': {res.StdErr} {res.StdOut}".Trim(),
+            $"Failed to delete '{plan.Name}': {res.StdErr} {res.StdOut}".Trim());
         log?.Invoke(err);
         return (false, err);
     }
@@ -100,7 +110,9 @@ public static partial class PowerPlanManagerService
     public static (bool Success, string? ImportedGuid, string Message) ImportPowFile(string powFilePath, Action<string>? log = null)
     {
         if (string.IsNullOrWhiteSpace(powFilePath) || !File.Exists(powFilePath))
-            return (false, null, "Die ausgewählte .pow-Datei existiert nicht.");
+            return (false, null, Localizer.T(
+                "Die ausgewählte .pow-Datei existiert nicht.",
+                "The selected .pow file does not exist."));
 
         var res = CommandRunner.Run("powercfg.exe", $"/import \"{powFilePath}\"", 15000);
         var combined = $"{res.StdOut} {res.StdErr}".Trim();
@@ -108,12 +120,16 @@ public static partial class PowerPlanManagerService
         {
             var m = GuidRegex().Match(combined);
             var guid = m.Success ? m.Groups[1].Value.ToLowerInvariant() : null;
-            var msg = $"Energieplan importiert: {Path.GetFileName(powFilePath)}{(guid != null ? $" ({guid})" : "")}";
+            var msg = Localizer.T(
+                $"Energieplan importiert: {Path.GetFileName(powFilePath)}{(guid != null ? $" ({guid})" : "")}",
+                $"Power plan imported: {Path.GetFileName(powFilePath)}{(guid != null ? $" ({guid})" : "")}");
             log?.Invoke(msg);
             return (true, guid, msg);
         }
 
-        var err = $".pow-Import fehlgeschlagen: {combined}";
+        var err = Localizer.T(
+            $".pow-Import fehlgeschlagen: {combined}",
+            $".pow import failed: {combined}");
         log?.Invoke(err);
         return (false, null, err);
     }
@@ -123,12 +139,16 @@ public static partial class PowerPlanManagerService
         var res = CommandRunner.Run("powercfg.exe", $"/export \"{destFilePath}\" {plan.Guid}", 15000);
         if (res.Success && File.Exists(destFilePath))
         {
-            var msg = $"Energieplan exportiert nach: {destFilePath}";
+            var msg = Localizer.T(
+                $"Energieplan exportiert nach: {destFilePath}",
+                $"Power plan exported to: {destFilePath}");
             log?.Invoke(msg);
             return (true, msg);
         }
 
-        var err = $"Export fehlgeschlagen: {res.StdErr} {res.StdOut}".Trim();
+        var err = Localizer.T(
+            $"Export fehlgeschlagen: {res.StdErr} {res.StdOut}".Trim(),
+            $"Export failed: {res.StdErr} {res.StdOut}".Trim());
         log?.Invoke(err);
         return (false, err);
     }
@@ -141,7 +161,9 @@ public static partial class PowerPlanManagerService
         var m = GuidRegex().Match($"{dup.StdOut} {dup.StdErr}");
         if (!dup.Success || !m.Success)
         {
-            var err = $"Konnte Balanced-Basisplan nicht duplizieren: {dup.StdErr} {dup.StdOut}".Trim();
+            var err = Localizer.T(
+                $"Konnte Balanced-Basisplan nicht duplizieren: {dup.StdErr} {dup.StdOut}".Trim(),
+                $"Could not duplicate the Balanced base plan: {dup.StdErr} {dup.StdOut}".Trim());
             log?.Invoke(err);
             return (false, null, string.Empty, err);
         }
@@ -154,10 +176,16 @@ public static partial class PowerPlanManagerService
                 : "Mase Utility Gaming";
 
         string desc = hw.IsIntelHybrid
-            ? "Optimiert fuer Intel P-/E-Cores (Thread Director aktiv, 5% Min / 15ms / P-Core Hetero=2 / ASPM=0 / NVMe=0)"
+            ? Localizer.T(
+                "Optimiert fuer Intel P-/E-Cores (Thread Director aktiv, 5% Min / 15ms / P-Core Hetero=2 / ASPM=0 / NVMe=0)",
+                "Tuned for Intel P-/E-cores (Thread Director on, 5% min / 15ms / P-core hetero=2 / ASPM=0 / NVMe=0)")
             : hw.IsAmdX3D
-                ? "Optimiert fuer AMD 3D V-Cache (Core Parking unangetastet, 5% Min / 15ms / ASPM=0 / NVMe=0)"
-                : "Balanced-Basis mit 5% Min / 15ms / Core Parking 100% / ASPM=0 / USB=0 / NVMe=0";
+                ? Localizer.T(
+                    "Optimiert fuer AMD 3D V-Cache (Core Parking unangetastet, 5% Min / 15ms / ASPM=0 / NVMe=0)",
+                    "Tuned for AMD 3D V-Cache (core parking untouched, 5% min / 15ms / ASPM=0 / NVMe=0)")
+                : Localizer.T(
+                    "Balanced-Basis mit 5% Min / 15ms / Core Parking 100% / ASPM=0 / USB=0 / NVMe=0",
+                    "Balanced base with 5% min / 15ms / core parking 100% / ASPM=0 / USB=0 / NVMe=0");
 
         CommandRunner.Run("powercfg.exe", $"/changename {newGuid} \"{planName}\" \"{desc}\"", 10000);
 
@@ -191,8 +219,12 @@ public static partial class PowerPlanManagerService
 
         bool activated = ActivatePlan(newGuid, log);
         var msg = activated
-            ? $"Eigener Gaming-Plan '{planName}' erstellt & aktiviert ({newGuid})."
-            : $"Plan '{planName}' erstellt ({newGuid}), konnte aber nicht aktiviert werden.";
+            ? Localizer.T(
+                $"Eigener Gaming-Plan '{planName}' erstellt & aktiviert ({newGuid}).",
+                $"Custom gaming plan '{planName}' created and activated ({newGuid}).")
+            : Localizer.T(
+                $"Plan '{planName}' erstellt ({newGuid}), konnte aber nicht aktiviert werden.",
+                $"Plan '{planName}' created ({newGuid}), but could not be activated.");
         log?.Invoke(msg);
         return (activated, newGuid, planName, msg);
     }

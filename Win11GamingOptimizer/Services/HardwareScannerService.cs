@@ -41,7 +41,7 @@ public static class HardwareScannerService
         }
         catch (Exception ex)
         {
-            log?.Invoke($"OS-Scan Warnung: {ex.Message}");
+            log?.Invoke(Localizer.T($"OS-Scan Warnung: {ex.Message}", $"OS scan warning: {ex.Message}"));
         }
 
         // CPU Info
@@ -50,7 +50,7 @@ public static class HardwareScannerService
             using var searcher = new ManagementObjectSearcher("SELECT Name, NumberOfCores FROM Win32_Processor");
             foreach (ManagementObject obj in searcher.Get())
             {
-                info.CpuName = obj["Name"]?.ToString()?.Trim() ?? "Unbekannt";
+                info.CpuName = obj["Name"]?.ToString()?.Trim() ?? Localizer.T("Unbekannt", "Unknown");
                 info.CpuCores = Convert.ToInt32(obj["NumberOfCores"] ?? 0);
                 break;
             }
@@ -72,7 +72,7 @@ public static class HardwareScannerService
         }
         catch (Exception ex)
         {
-            log?.Invoke($"CPU-Scan Warnung: {ex.Message}");
+            log?.Invoke(Localizer.T($"CPU-Scan Warnung: {ex.Message}", $"CPU scan warning: {ex.Message}"));
         }
 
         // AMD 3D V-Cache Service
@@ -119,14 +119,14 @@ public static class HardwareScannerService
             }
             if (string.IsNullOrWhiteSpace(info.GpuName) || info.GpuName == "Unbekannt")
             {
-                info.GpuName = gpus.FirstOrDefault() ?? "Unbekannt";
-                info.GpuDriverVersion = string.IsNullOrWhiteSpace(firstDriverVer) ? "Unbekannt" : firstDriverVer;
+                info.GpuName = gpus.FirstOrDefault() ?? Localizer.T("Unbekannt", "Unknown");
+                info.GpuDriverVersion = string.IsNullOrWhiteSpace(firstDriverVer) ? Localizer.T("Unbekannt", "Unknown") : firstDriverVer;
                 info.GpuDriverDate = FormatWmiDate(firstDriverDate);
             }
         }
         catch (Exception ex)
         {
-            log?.Invoke($"GPU-Scan Warnung: {ex.Message}");
+            log?.Invoke(Localizer.T($"GPU-Scan Warnung: {ex.Message}", $"GPU scan warning: {ex.Message}"));
         }
 
         // Mainboard & BIOS Info
@@ -143,7 +143,7 @@ public static class HardwareScannerService
         }
         catch (Exception ex)
         {
-            log?.Invoke($"Mainboard-Scan Warnung: {ex.Message}");
+            log?.Invoke(Localizer.T($"Mainboard-Scan Warnung: {ex.Message}", $"Motherboard scan warning: {ex.Message}"));
         }
 
         try
@@ -151,13 +151,13 @@ public static class HardwareScannerService
             using var bios = new ManagementObjectSearcher("SELECT SMBIOSBIOSVersion FROM Win32_BIOS");
             foreach (ManagementObject obj in bios.Get())
             {
-                info.BiosVersion = obj["SMBIOSBIOSVersion"]?.ToString()?.Trim() ?? "Unbekannt";
+                info.BiosVersion = obj["SMBIOSBIOSVersion"]?.ToString()?.Trim() ?? Localizer.T("Unbekannt", "Unknown");
                 break;
             }
         }
         catch (Exception ex)
         {
-            log?.Invoke($"BIOS-Scan Warnung: {ex.Message}");
+            log?.Invoke(Localizer.T($"BIOS-Scan Warnung: {ex.Message}", $"BIOS scan warning: {ex.Message}"));
         }
 
         // RAM Info
@@ -205,7 +205,7 @@ public static class HardwareScannerService
         }
         catch (Exception ex)
         {
-            log?.Invoke($"RAM-Scan Warnung: {ex.Message}");
+            log?.Invoke(Localizer.T($"RAM-Scan Warnung: {ex.Message}", $"RAM scan warning: {ex.Message}"));
         }
 
         // Monitor Hz
@@ -230,7 +230,7 @@ public static class HardwareScannerService
         }
         catch (Exception ex)
         {
-            log?.Invoke($"SSD-Scan Warnung: {ex.Message}");
+            log?.Invoke(Localizer.T($"SSD-Scan Warnung: {ex.Message}", $"SSD scan warning: {ex.Message}"));
         }
 
         // Battery / Laptop detection
@@ -298,7 +298,7 @@ public static class HardwareScannerService
 
     private static string FormatNvidiaDriverVersion(string rawVersion)
     {
-        if (string.IsNullOrWhiteSpace(rawVersion)) return "Unbekannt";
+        if (string.IsNullOrWhiteSpace(rawVersion)) return Localizer.T("Unbekannt", "Unknown");
         var parts = rawVersion.Split('.');
         if (parts.Length == 4 && parts[2].Length >= 1 && parts[3].Length == 4 &&
             parts[2].All(char.IsDigit) && parts[3].All(char.IsDigit))
@@ -338,13 +338,15 @@ public static class HardwareScannerService
                 var conv = Convert.ToInt32(obj["ConversionStatus"] ?? 0);
                 bool encrypted = prot == 1 || conv == 1;
                 info.BitLockerEnabled = encrypted;
-                info.BitLockerStatusText = encrypted ? "Aktiviert (Verschlüsselt)" : "Deaktiviert";
+                info.BitLockerStatusText = encrypted
+                    ? Localizer.T("Aktiviert (Verschlüsselt)", "Enabled (Encrypted)")
+                    : Localizer.T("Deaktiviert", "Disabled");
                 return;
             }
         }
         catch (Exception ex)
         {
-            log?.Invoke($"BitLocker WMI-Check Hinweis: {ex.Message}");
+            log?.Invoke(Localizer.T($"BitLocker WMI-Check Hinweis: {ex.Message}", $"BitLocker WMI check note: {ex.Message}"));
         }
 
         try
@@ -358,34 +360,44 @@ public static class HardwareScannerService
                               || res.StdOut.Contains("Fully Encrypted", StringComparison.OrdinalIgnoreCase)
                               || res.StdOut.Contains("Vollständig verschlüsselt", StringComparison.OrdinalIgnoreCase);
                 info.BitLockerEnabled = encrypted;
-                info.BitLockerStatusText = encrypted ? "Aktiviert (Verschlüsselt)" : "Deaktiviert";
+                info.BitLockerStatusText = encrypted
+                    ? Localizer.T("Aktiviert (Verschlüsselt)", "Enabled (Encrypted)")
+                    : Localizer.T("Deaktiviert", "Disabled");
                 return;
             }
         }
         catch { }
 
         info.BitLockerEnabled = null;
-        info.BitLockerStatusText = "Unbekannt / Home";
+        info.BitLockerStatusText = Localizer.T("Unbekannt / Home", "Unknown / Home");
     }
 
     private static string BuildDlssPresetAdvice(HardwareInfo info)
     {
         if (!info.IsNvidia)
-            return "Keine NVIDIA-GPU erkannt — DLSS-Overrides gelten nur für RTX-Karten.";
+            return Localizer.T(
+                "Keine NVIDIA-GPU erkannt — DLSS-Overrides gelten nur für RTX-Karten.",
+                "No NVIDIA GPU detected -- DLSS overrides only apply to RTX cards.");
 
         if (info.GpuName.Contains("RTX 20", StringComparison.OrdinalIgnoreCase) ||
             info.GpuName.Contains("RTX 30", StringComparison.OrdinalIgnoreCase))
         {
-            return "RTX 20/30 erkannt: DLSS Preset K empfohlen (neuere Transformer-Modelle kosten dort teils zu viele FPS).";
+            return Localizer.T(
+                "RTX 20/30 erkannt: DLSS Preset K empfohlen (neuere Transformer-Modelle kosten dort teils zu viele FPS).",
+                "RTX 20/30 detected: DLSS Preset K recommended (newer transformer models can cost too many FPS).");
         }
 
         if (info.GpuName.Contains("RTX 40", StringComparison.OrdinalIgnoreCase) ||
             info.GpuName.Contains("RTX 50", StringComparison.OrdinalIgnoreCase))
         {
-            return "RTX 40/50 erkannt: Neueste DLSS-Super-Resolution- & Frame-Gen-Modelle empfohlen.";
+            return Localizer.T(
+                "RTX 40/50 erkannt: Neueste DLSS-Super-Resolution- & Frame-Gen-Modelle empfohlen.",
+                "RTX 40/50 detected: latest DLSS Super Resolution & Frame Gen models recommended.");
         }
 
-        return "NVIDIA-GPU erkannt: In-Game DLSS/Reflex bevorzugen; Preset nach Generation wählen.";
+        return Localizer.T(
+            "NVIDIA-GPU erkannt: In-Game DLSS/Reflex bevorzugen; Preset nach Generation wählen.",
+            "NVIDIA GPU detected: prefer in-game DLSS/Reflex and pick a preset for your generation.");
     }
 
     private static bool DetectReBarHint()
@@ -490,56 +502,84 @@ public static class HardwareScannerService
 
         checks.Add(new HealthCheckItem
         {
-            Title = "Betriebssystem",
+            Title = Localizer.T("Betriebssystem", "Operating System"),
             Value = $"{info.OsCaption} (Build {info.OsBuild})",
             Detail = info.IsWindows11
-                ? "Kompatibel mit allen Windows-11-Gaming-Optimierungen."
-                : "Kein Windows 11 erkannt — einige 24H2/25H2-Tweaks sind speziell für Windows 11 gedacht.",
+                ? Localizer.T(
+                    "Kompatibel mit allen Windows-11-Gaming-Optimierungen.",
+                    "Compatible with all Windows 11 gaming optimizations.")
+                : Localizer.T(
+                    "Kein Windows 11 erkannt — einige 24H2/25H2-Tweaks sind speziell für Windows 11 gedacht.",
+                    "Not running Windows 11 -- some 24H2/25H2 tweaks target Windows 11 only."),
             Severity = info.IsWindows11 ? HealthSeverity.Ok : HealthSeverity.Warning
         });
 
         checks.Add(new HealthCheckItem
         {
-            Title = "RAM-Takt (XMP / EXPO)",
+            Title = Localizer.T("RAM-Takt (XMP / EXPO)", "RAM Speed (XMP / EXPO)"),
             Value = info.RamSpeedMt > 0 ? $"{info.RamTotalGb:0.#} GB {info.RamTypeHint} @ {info.RamSpeedMt} MT/s" : $"{info.RamTotalGb:0.#} GB RAM",
             Detail = info.IsRamSpeedLowWarning
-                ? $"Achtung: {info.RamTypeHint} läuft nur mit {info.RamSpeedMt} MT/s! Im BIOS XMP/EXPO aktivieren kann 15–25 % mehr FPS bringen."
+                ? Localizer.T(
+                    $"Achtung: {info.RamTypeHint} läuft nur mit {info.RamSpeedMt} MT/s! Im BIOS XMP/EXPO aktivieren kann 15–25 % mehr FPS bringen.",
+                    $"Warning: {info.RamTypeHint} is running at only {info.RamSpeedMt} MT/s. Enabling XMP/EXPO in BIOS can add 15-25% FPS.")
                 : info.RamTotalGb >= 32
-                    ? "RAM-Takt OK. Mit ≥32 GB ist Memory-Compression optional abschaltbar."
-                    : "RAM-Takt OK. Bei <32 GB RAM sollte Memory-Compression aktiv bleiben.",
+                    ? Localizer.T(
+                        "RAM-Takt OK. Mit ≥32 GB ist Memory-Compression optional abschaltbar.",
+                        "RAM speed OK. With >=32 GB, Memory Compression can optionally be turned off.")
+                    : Localizer.T(
+                        "RAM-Takt OK. Bei <32 GB RAM sollte Memory-Compression aktiv bleiben.",
+                        "RAM speed OK. Under 32 GB RAM, keep Memory Compression enabled."),
             Severity = info.IsRamSpeedLowWarning ? HealthSeverity.Warning : HealthSeverity.Ok
         });
 
         checks.Add(new HealthCheckItem
         {
-            Title = "Monitor-Bildwiederholrate",
+            Title = Localizer.T("Monitor-Bildwiederholrate", "Monitor Refresh Rate"),
             Value = $"{info.MonitorWidth}×{info.MonitorHeight} @ {info.MonitorRefreshHz} Hz",
             Detail = info.Is60HzWarning
-                ? "Monitor läuft auf ≤60 Hz! Falls dein Monitor 144/240/280 Hz kann, unter Anzeige → Erweiterte Anzeige hochstellen."
-                : $"Optimal erkannt. Auto-FPS-Limit für G-Sync+Reflex wäre {Math.Max(60, info.MonitorRefreshHz - 3)} FPS.",
+                ? Localizer.T(
+                    "Monitor läuft auf ≤60 Hz! Falls dein Monitor 144/240/280 Hz kann, unter Anzeige → Erweiterte Anzeige hochstellen.",
+                    "Monitor is set to <=60 Hz. If it supports 144/240/280 Hz, raise it in Display -> Advanced display.")
+                : Localizer.T(
+                    $"Optimal erkannt. Auto-FPS-Limit für G-Sync+Reflex wäre {Math.Max(60, info.MonitorRefreshHz - 3)} FPS.",
+                    $"Looks good. Auto FPS cap for G-Sync + Reflex would be {Math.Max(60, info.MonitorRefreshHz - 3)} FPS."),
             Severity = info.Is60HzWarning ? HealthSeverity.Warning : HealthSeverity.Ok
         });
 
         checks.Add(new HealthCheckItem
         {
-            Title = "Systemlaufwerk (SSD-Puffer)",
-            Value = $"{info.SystemDriveFreeGb:0.#} GB frei ({info.SystemDriveFreePercent:0.#}%)",
+            Title = Localizer.T("Systemlaufwerk (SSD-Puffer)", "System Drive (SSD Headroom)"),
+            Value = Localizer.T(
+                $"{info.SystemDriveFreeGb:0.#} GB frei ({info.SystemDriveFreePercent:0.#}%)",
+                $"{info.SystemDriveFreeGb:0.#} GB free ({info.SystemDriveFreePercent:0.#}%)"),
             Detail = info.IsSsdFullWarning
-                ? "Unter 15 % frei! Volle NVMe-SSDs verlieren SLC-Cache-Leistung und erzeugen Nachladeruckler."
-                : "Genügend freier Speicher für stabilen NVMe-SLC-Cache.",
+                ? Localizer.T(
+                    "Unter 15 % frei! Volle NVMe-SSDs verlieren SLC-Cache-Leistung und erzeugen Nachladeruckler.",
+                    "Under 15% free. Full NVMe SSDs lose SLC cache speed and can cause loading stutters.")
+                : Localizer.T(
+                    "Genügend freier Speicher für stabilen NVMe-SLC-Cache.",
+                    "Enough free space for steady NVMe SLC cache performance."),
             Severity = info.IsSsdFullWarning ? HealthSeverity.Warning : HealthSeverity.Ok
         });
 
         var cpuDetail = info.IsAmdX3D
-            ? $"AMD X3D erkannt{(info.Amd3dVCacheServiceRunning ? " (3D V-Cache Dienst aktiv)" : " (3D V-Cache Dienst prüfen!)")}. Unbedingt Balanced-Powerplan behalten!"
+            ? Localizer.T(
+                $"AMD X3D erkannt{(info.Amd3dVCacheServiceRunning ? " (3D V-Cache Dienst aktiv)" : " (3D V-Cache Dienst prüfen!)")}. Unbedingt Balanced-Powerplan behalten!",
+                $"AMD X3D detected{(info.Amd3dVCacheServiceRunning ? " (3D V-Cache service running)" : " (check 3D V-Cache service!)")}. Keep the Balanced power plan.")
             : info.IsIntelHybrid
-                ? "Intel Hybrid-CPU erkannt (P-/E-Cores). Balanced-Powerplan empfohlen für Thread Director."
+                ? Localizer.T(
+                    "Intel Hybrid-CPU erkannt (P-/E-Cores). Balanced-Powerplan empfohlen für Thread Director.",
+                    "Intel hybrid CPU detected (P/E cores). Balanced power plan recommended for Thread Director.")
                 : info.IsLaptop
-                    ? "Mobilgerät erkannt — Energiespar-Tweaks wie GlobalTimerResolution & PowerThrottling optional halten."
-                    : "Desktop-CPU erkannt.";
+                    ? Localizer.T(
+                        "Mobilgerät erkannt — Energiespar-Tweaks wie GlobalTimerResolution & PowerThrottling optional halten.",
+                        "Laptop detected -- keep tweaks like GlobalTimerResolution and PowerThrottling optional.")
+                    : Localizer.T(
+                        "Desktop-CPU erkannt.",
+                        "Desktop CPU detected.");
         checks.Add(new HealthCheckItem
         {
-            Title = "CPU & Energieplan",
+            Title = Localizer.T("CPU & Energieplan", "CPU & Power Plan"),
             Value = info.ActivePowerPlanName,
             Detail = cpuDetail,
             Severity = (info.IsAmdX3D && !info.ActivePowerPlanName.Contains("Balanced", StringComparison.OrdinalIgnoreCase) && !info.ActivePowerPlanName.Contains("Ausbalanciert", StringComparison.OrdinalIgnoreCase))
@@ -549,33 +589,51 @@ public static class HardwareScannerService
 
         checks.Add(new HealthCheckItem
         {
-            Title = "HAGS & HVCI (Speicher-Integrität)",
-            Value = $"HAGS: {(info.HagsEnabled ? "AN" : "AUS")} | HVCI: {(info.HvciEnabled ? "AN" : "AUS")}",
+            Title = Localizer.T("HAGS & HVCI (Speicher-Integrität)", "HAGS & HVCI (Memory Integrity)"),
+            Value = Localizer.T(
+                $"HAGS: {(info.HagsEnabled ? "AN" : "AUS")} | HVCI: {(info.HvciEnabled ? "AN" : "AUS")}",
+                $"HAGS: {(info.HagsEnabled ? "ON" : "OFF")} | HVCI: {(info.HvciEnabled ? "ON" : "OFF")}"),
             Detail = info.HvciEnabled
-                ? "HVCI ist aktiv (gut für Anti-Cheats wie FACEIT/Vanguard, kostet ggf. 3–10 % CPU-FPS)."
-                : "HVCI ist aus (maximale Gaming-FPS; manche Anti-Cheats verlangen jedoch HVCI AN).",
+                ? Localizer.T(
+                    "HVCI ist aktiv (gut für Anti-Cheats wie FACEIT/Vanguard, kostet ggf. 3–10 % CPU-FPS).",
+                    "HVCI is ON (good for anti-cheats like FACEIT/Vanguard, can cost 3-10% CPU FPS).")
+                : Localizer.T(
+                    "HVCI ist aus (maximale Gaming-FPS; manche Anti-Cheats verlangen jedoch HVCI AN).",
+                    "HVCI is OFF (higher gaming FPS; some anti-cheats require HVCI ON)."),
             Severity = info.HagsEnabled ? HealthSeverity.Ok : HealthSeverity.Info
         });
 
         checks.Add(new HealthCheckItem
         {
-            Title = "NVIDIA GPU & Resizable BAR",
-            Value = info.IsNvidia ? $"{info.GpuName} (Treiber {info.GpuDriverVersion})" : info.GpuName,
+            Title = Localizer.T("NVIDIA GPU & Resizable BAR", "NVIDIA GPU & Resizable BAR"),
+            Value = info.IsNvidia
+                ? Localizer.T($"{info.GpuName} (Treiber {info.GpuDriverVersion})", $"{info.GpuName} (driver {info.GpuDriverVersion})")
+                : info.GpuName,
             Detail = info.IsNvidia
-                ? "Eingebettetes new_global.nip + NVCleanstall 1.19.0 sind bereit. ReBAR möglichst pro Spiel statt blind global testen."
-                : "Keine NVIDIA-GPU erkannt — NVIDIA-.nip-Import ist deaktiviert.",
+                ? Localizer.T(
+                    "Eingebettetes new_global.nip + NVCleanstall 1.19.0 sind bereit. ReBAR möglichst pro Spiel statt blind global testen.",
+                    "Bundled new_global.nip + NVCleanstall 1.19.0 are ready. Test ReBAR per game rather than globally.")
+                : Localizer.T(
+                    "Keine NVIDIA-GPU erkannt — NVIDIA-.nip-Import ist deaktiviert.",
+                    "No NVIDIA GPU detected -- NVIDIA .nip import is disabled."),
             Severity = info.IsNvidia ? HealthSeverity.Ok : HealthSeverity.Info
         });
 
         checks.Add(new HealthCheckItem
         {
-            Title = "BitLocker / Geräteverschlüsselung (C:)",
+            Title = Localizer.T("BitLocker / Geräteverschlüsselung (C:)", "BitLocker / Device Encryption (C:)"),
             Value = info.BitLockerStatusText,
             Detail = info.BitLockerEnabled == true
-                ? "Nur Hinweis (wird nicht automatisch geändert): Verschlüsselung schützt deine Daten, kann aber leichten SSD-I/O-Overhead verursachen."
+                ? Localizer.T(
+                    "Nur Hinweis (wird nicht automatisch geändert): Verschlüsselung schützt deine Daten, kann aber leichten SSD-I/O-Overhead verursachen.",
+                    "Info only (not changed automatically): encryption protects data but can add minor SSD I/O overhead.")
                 : info.BitLockerEnabled == false
-                    ? "Kein Verschlüsselungs-Overhead auf dem Systemlaufwerk."
-                    : "Status konnte auf dieser Edition nicht eindeutig ermittelt werden.",
+                    ? Localizer.T(
+                        "Kein Verschlüsselungs-Overhead auf dem Systemlaufwerk.",
+                        "No encryption overhead on the system drive.")
+                    : Localizer.T(
+                        "Status konnte auf dieser Edition nicht eindeutig ermittelt werden.",
+                        "Could not determine status on this Windows edition."),
             Severity = info.BitLockerEnabled == false ? HealthSeverity.Ok : HealthSeverity.Info
         });
 
@@ -583,9 +641,11 @@ public static class HardwareScannerService
         {
             checks.Add(new HealthCheckItem
             {
-                Title = "DLSS & Bild-Check (NVIDIA)",
-                Value = "Dynamic Range → Voll (0–255)",
-                Detail = $"{info.DlssPresetAdvice} Außerdem im Control Panel Ausgabedynamikbereich auf 'Voll' stellen & Auto-Spieloptimierung AUS lassen.",
+                Title = Localizer.T("DLSS & Bild-Check (NVIDIA)", "DLSS & Display Check (NVIDIA)"),
+                Value = Localizer.T("Dynamic Range → Voll (0–255)", "Dynamic Range -> Full (0-255)"),
+                Detail = Localizer.T(
+                    $"{info.DlssPresetAdvice} Außerdem im Control Panel Ausgabedynamikbereich auf 'Voll' stellen & Auto-Spieloptimierung AUS lassen.",
+                    $"{info.DlssPresetAdvice} Also set Output Dynamic Range to 'Full' in Control Panel and keep auto game optimization OFF."),
                 Severity = HealthSeverity.Info
             });
         }

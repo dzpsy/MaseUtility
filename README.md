@@ -1,23 +1,51 @@
-# Mase Utility (`v0.9.1-alpha`)
+# Mase Utility
 
-> **Hinweis / Alpha:** Dieses Tool befindet sich aktuell in der Testphase. Erstelle vor größeren Systemänderungen einen Windows-Wiederherstellungspunkt oder ein Registry-Backup direkt im Dashboard.
+Mase Utility is a Windows 11 (24H2 / 25H2) desktop app for gaming and stability tuning, built with C# and .NET 8 (WPF). It runs in German and English and supports both a normal installer and a portable single-file build.
 
-**Mase Utility** ist eine eigenständige **Windows 11 (24H2 / 25H2)** Gaming- & Stabilitäts-Optimierungs-App in **C# / .NET 8 (WPF)** mit Stealth-Design (**Dark & White Mode**).
+> Alpha status: back up your registry or create a restore point before applying changes.
 
-## Features
+## What it does
 
-- **42 umkehrbare Windows-11-Tweaks** in 8 Kategorien — jeder Schalter mit 3-stufiger Sicherheitsbewertung (`SICHER`, `BEDINGT SICHER`, `UNSICHER / RISIKO`), Erklärung „Warum EIN / AUS?“ und direkter Zurücksetzung auf Windows-Standard.
-- **6 Hardware-Profile & profilabhängiger Optimization Score:** Automatische Erkennung von **Desktop PC vs. Laptop** sowie **Low-End / Mid-Tier / High-End** inkl. Live-Diff-Vorschau und transparenter Punkte-Aufschlüsselung (`Tweaks: X/750 · Hardware: Y/250`).
-- **NVIDIA GPU & Treiber:** Eingebettetes `new_global.nip` (`Mase Preset`) mit offenen Modus-Buttons (inkl. *Monitor FPS - 3 (only for G-Sync monitors)*), automatischer Persistenz, **NVIDIA Profile Inspector**, **NVCleanstall 1.19.0** und Treiber-Empfehlungen.
-- **RAM-Optimierung:** Live-Kernel-Speicheraufteilung, nativer **ISLC Standby-List-Cleaner** (ohne riskantes Working-Set-Leeren), **SYNEZ 6-Punkte-RAM-Check**, Top-RAM-Verbraucher (mit Prozessschutz) und Task-Manager-kompatibler **Autostart-Manager**.
-- **Windows Powerplan-Manager:** Alle installierten Pläne anzeigen, aktivieren, als `.pow` exportieren/importieren, eigene Pläne sicher löschen und einen maßgeschneiderten Gaming-Plan (Intel Hybrid / AMD X3D-bewusst) erstellen.
-- **Portable Profile (`.maseprofile`):** Alle 42 Tweak-Schalter, NVIDIA-`.nip`-Optionen, Hardware-Basis, ISLC-Werte und Stealth-Darstellung exportieren, teilen und auf anderen PCs mit automatischen Sicherheitswarnungen (`< 16 GB RAM`, `Laptop`, `Experten-Risiko`) importieren.
-- **Schnellstart-Cache:** Sitzungsbasierter Boot-Session-Cache für sofortiges erneutes Öffnen ohne wiederholten Vollscan (aktualisiert sich automatisch nach Neustart, Änderungen oder über *Status neu scannen*).
-- **GitHub Releases Auto-Update:** Prüft `/releases/latest`, zeigt das Changelog im Modal an und verifiziert Downloads über `SHA256SUMS.txt`.
+- **42 reversible tweaks** grouped into Gaming & Display, NVIDIA GPU, CPU/Power/Storage, RAM, Input & Audio, Network, Debloat, and Expert. Each switch shows a safety label (`Safe`, `Conditional`, `Risk`), explains why to turn it on or off, and reverts back to Windows defaults.
+- **Hardware profiles and score:** detects Desktop vs. Laptop and Low-End / Mid-Tier / High-End hardware. The optimization score (0-1000) measures the tweaks recommended for the selected profile (750 points) plus four basic checks (250 points: Windows 11, RAM speed, refresh rate > 60 Hz, SSD free space >= 15%).
+- **NVIDIA tools:** embedded `new_global.nip` preset with open mode buttons (including `Monitor FPS - 3 (only for G-Sync monitors)`), saved selections, NVIDIA Profile Inspector, NVCleanstall 1.19.0, and driver notes.
+- **RAM tools:** live kernel memory breakdown, native standby list cleaner (`MemoryPurgeStandbyList` — does not empty working sets), 6-point RAM check, top RAM processes with protected-process guards, and a Task-Manager-compatible startup manager.
+- **Power plan manager:** lists installed plans, switches plans, imports/exports `.pow` files, deletes custom plans, and creates a custom gaming plan tuned for Intel Hybrid or AMD X3D CPUs.
+- **Portable profiles (`.maseprofile`):** export all tweak states, NVIDIA options, RAM cleaner thresholds, and appearance mode as plain JSON and import them on another PC with safety warnings for low RAM, laptops, and expert tweaks.
+- **Boot-session scan cache:** caches the initial hardware/tweak scan for the current Windows session so reopening the app skips full rescans until you reboot, change settings, or click **Rescan**.
+- **Themes and language:** Stealth Dark and Stealth White modes, plus German and English UI (switchable in the installer and inside the app).
 
-## Selbst bauen (Standalone Single-File `.exe`)
+## Install
 
-Voraussetzung: **.NET 8 SDK** (Windows x64).
+Download the latest build from [Releases](https://github.com/dzpsy/MaseUtility/releases/latest):
+
+- **Installer (recommended):** `MaseUtility-Setup-<version>.exe`  
+  Installs to `Program Files\Mase Utility`, lets you pick German or English during setup, adds a Start menu entry (optional desktop shortcut), and registers a normal uninstaller in Windows Settings. In-app updates download the new setup file, verify its SHA-256 against `SHA256SUMS.txt`, and run it silently. User settings under `%LOCALAPPDATA%\Win11GamingOptimizer` are kept when uninstalling.
+- **Portable:** `MaseUtility.exe`  
+  Single self-contained executable (no .NET runtime needed). In-app updates replace the file in place after checking `SHA256SUMS.txt`.
+
+### SmartScreen warning
+
+Builds are not code-signed yet, so Windows SmartScreen will show "Windows protected your PC" / "Unknown publisher" on first run. Check the file hash against `SHA256SUMS.txt`, then click **More info -> Run anyway**.
+
+## Safety notes
+
+- The app asks for administrator rights because Windows power, registry, and driver settings require them.
+- Expert tweaks (such as disabling HVCI/VBS or GPU dynamic P-states) are off by default and show a confirmation prompt because they can break anti-cheat software (FACEIT, Riot Vanguard) or hurt power draw.
+- A registry backup is created before tweaks are applied.
+- Read-only diagnostics (`--self-test` and `--ui-smoke-test`) never modify system settings or make network requests.
+
+## Build from source
+
+Requirements: Windows 10/11 x64, [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), and [Inno Setup 6](https://jrsoftware.org/isinfo.php) (only needed to build the installer).
+
+Build both the portable EXE, the setup EXE, and `SHA256SUMS.txt`:
+
+```powershell
+.\build\build-release.ps1 -Version "0.10.0-alpha"
+```
+
+Portable EXE only:
 
 ```powershell
 dotnet publish "Win11GamingOptimizer\Win11GamingOptimizer.csproj" `
@@ -29,26 +57,21 @@ dotnet publish "Win11GamingOptimizer\Win11GamingOptimizer.csproj" `
   -o "publish"
 ```
 
-Die fertige Datei liegt danach unter `publish\MaseUtility.exe`.
-
-### Read-only Selbsttests
+Run the read-only checks:
 
 ```powershell
 .\publish\MaseUtility.exe --self-test
 .\publish\MaseUtility.exe --ui-smoke-test
 ```
 
-Beide Tests nehmen **keine** Systemänderungen vor und speichern ihre Reports unter `%LOCALAPPDATA%\Win11GamingOptimizer\`.
+Reports are written to `%LOCALAPPDATA%\Win11GamingOptimizer\`.
 
-## GitHub Release & Auto-Update Checkliste
+## Publishing a release
 
-1. **SHA-256-Prüfsumme erzeugen:**
-   ```powershell
-   $h = (Get-FileHash ".\publish\MaseUtility.exe" -Algorithm SHA256).Hash.ToLower()
-   "$h  MaseUtility.exe" | Set-Content ".\publish\SHA256SUMS.txt" -Encoding ascii
-   ```
-2. Auf GitHub unter **Releases → Create a new release** ein Tag anlegen (z. B. `v0.9.1-alpha`).
-3. `publish\MaseUtility.exe` und `publish\SHA256SUMS.txt` als Assets hochladen.
-4. **„Set as the latest release“** aktiviert lassen (**nicht** als *Pre-release* markieren, da der Auto-Updater `/releases/latest` abfragt).
-5. In **Mase Utility → Protokoll, Backup & Updates** das Repo als `owner/repo` eintragen und speichern.
+Upload the assets in this order so older `v0.9.x` portable updaters keep working:
 
+1. `MaseUtility.exe`
+2. `MaseUtility-Setup-<version>.exe`
+3. `SHA256SUMS.txt`
+
+Keep **Set as the latest release** enabled (do not mark as pre-release), since the updater queries `/releases/latest`.

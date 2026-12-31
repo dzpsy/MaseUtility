@@ -44,7 +44,7 @@
                 </Border>
 
                 <TextBlock Text="Mase Utility" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" />
-                <TextBlock Text="Stealth Gaming &amp; Stability · v0.9.1-alpha" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" HorizontalAlignment="Center" Margin="0,3,0,22" />
+                <TextBlock Text="{DynamicResource S.Splash.Subtitle}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" HorizontalAlignment="Center" Margin="0,3,0,22" />
 
                 <!-- Progress Track -->
                 <Border Height="6" Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="3" Margin="0,0,0,10" ClipToBounds="True">
@@ -57,8 +57,8 @@
                     </Grid>
                 </Border>
 
-                <TextBlock x:Name="TxtSplashStatus" Text="Looking for updates…" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                <TextBlock x:Name="TxtSplashDetail" Text="Prüfe GitHub-Releases &amp; bereite Module vor" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" HorizontalAlignment="Center" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="TxtSplashStatus" Text="{DynamicResource S.Splash.Status}" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                <TextBlock x:Name="TxtSplashDetail" Text="{DynamicResource S.Splash.Detail}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" HorizontalAlignment="Center" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
             </StackPanel>
         </Grid>
     </Border>

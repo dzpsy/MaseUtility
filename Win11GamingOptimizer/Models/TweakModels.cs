@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using Win11GamingOptimizer.Services;
 
 namespace Win11GamingOptimizer.Models;
 
@@ -187,25 +188,27 @@ public class TweakItem : INotifyPropertyChanged
     public bool IsDirty => SystemState.HasValue ? IsEnabled != SystemState.Value : IsEnabled;
 
     public string PendingLabel => IsDirty
-        ? (IsEnabled ? "Wird aktiviert" : "Wird zurückgesetzt")
+        ? (IsEnabled ? Localizer.T("Wird aktiviert", "Will enable") : Localizer.T("Wird zurückgesetzt", "Will revert"))
         : string.Empty;
 
-    public string ExpandButtonText => IsDetailsExpanded ? "Details ausblenden" : "Warum EIN / AUS?";
+    public string ExpandButtonText => IsDetailsExpanded
+        ? Localizer.T("Details ausblenden", "Hide details")
+        : Localizer.T("Warum EIN / AUS?", "Why ON / OFF?");
 
     public string RecommendationBadge => Recommendation switch
     {
-        RecommendationLevel.RecommendedOn => "EMPFOHLEN EIN",
-        RecommendationLevel.Optional => "OPTIONAL",
-        RecommendationLevel.RecommendedOff => "STANDARD AUS",
-        RecommendationLevel.ExpertWarning => "ANTI-CHEAT RISIKO",
+        RecommendationLevel.RecommendedOn => Localizer.T("EMPFOHLEN EIN", "RECOMMENDED ON"),
+        RecommendationLevel.Optional => Localizer.T("OPTIONAL", "OPTIONAL"),
+        RecommendationLevel.RecommendedOff => Localizer.T("STANDARD AUS", "DEFAULT OFF"),
+        RecommendationLevel.ExpertWarning => Localizer.T("ANTI-CHEAT RISIKO", "ANTI-CHEAT RISK"),
         _ => "INFO"
     };
 
     public string SafetyBadgeText => Safety switch
     {
-        SafetyLevel.Safe => "🛡 SICHER",
-        SafetyLevel.Conditional => "⚠ BEDINGT SICHER",
-        SafetyLevel.UnsafeRisk => "⛔ UNSICHER / RISIKO",
+        SafetyLevel.Safe => Localizer.T("🛡 SICHER", "🛡 SAFE"),
+        SafetyLevel.Conditional => Localizer.T("⚠ BEDINGT SICHER", "⚠ CONDITIONAL"),
+        SafetyLevel.UnsafeRisk => Localizer.T("⛔ UNSICHER / RISIKO", "⛔ UNSAFE / RISK"),
         _ => "INFO"
     };
 
@@ -245,16 +248,16 @@ public class TweakItem : INotifyPropertyChanged
 
     public string StatusBadgeText => SystemState switch
     {
-        true => "Aktiv",
-        false => "Standard / Aus",
-        null => "Unbekannt"
+        true => Localizer.T("Aktiv", "Active"),
+        false => Localizer.T("Standard / Aus", "Default / Off"),
+        null => Localizer.T("Unbekannt", "Unknown")
     };
 
     public string StatusDotText => SystemState switch
     {
-        true => "● Aktiv",
-        false => "○ Standard",
-        null => "◌ Unbekannt"
+        true => Localizer.T("● Aktiv", "● Active"),
+        false => Localizer.T("○ Standard", "○ Default"),
+        null => Localizer.T("◌ Unbekannt", "◌ Unknown")
     };
 
     public string MetaLineText
@@ -263,13 +266,13 @@ public class TweakItem : INotifyPropertyChanged
         {
             var rec = Recommendation switch
             {
-                RecommendationLevel.RecommendedOn => "Empfohlen",
-                RecommendationLevel.Optional => "Optional",
-                RecommendationLevel.RecommendedOff => "Standard aus",
-                RecommendationLevel.ExpertWarning => "Anti-Cheat / Risiko",
+                RecommendationLevel.RecommendedOn => Localizer.T("Empfohlen", "Recommended"),
+                RecommendationLevel.Optional => Localizer.T("Optional", "Optional"),
+                RecommendationLevel.RecommendedOff => Localizer.T("Standard aus", "Default off"),
+                RecommendationLevel.ExpertWarning => Localizer.T("Anti-Cheat / Risiko", "Anti-cheat / Risk"),
                 _ => string.Empty
             };
-            return RequiresReboot ? $"{rec} · Neustart nötig" : rec;
+            return RequiresReboot ? $"{rec} · {Localizer.T("Neustart nötig", "Reboot required")}" : rec;
         }
     }
 
@@ -338,7 +341,7 @@ public class HealthCheckItem
     public string SeverityLabel => Severity switch
     {
         HealthSeverity.Ok => "OK",
-        HealthSeverity.Warning => "PRÜFEN",
+        HealthSeverity.Warning => Localizer.T("PRÜFEN", "CHECK"),
         HealthSeverity.Info => "INFO",
         _ => "INFO"
     };
@@ -380,7 +383,9 @@ public class DefenderExclusionItem : INotifyPropertyChanged
         }
     }
 
-    public string StatusText => IsExcluded ? "Ausgeschlossen" : "Nicht ausgeschlossen";
+    public string StatusText => IsExcluded
+        ? Localizer.T("Ausgeschlossen", "Excluded")
+        : Localizer.T("Nicht ausgeschlossen", "Not excluded");
     public string StatusColorHex => IsExcluded ? "#34D399" : "#94A3B8";
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -426,7 +431,9 @@ public class BloatAppItem : INotifyPropertyChanged
         }
     }
 
-    public string StatusText => IsInstalled ? "Installiert" : "Nicht vorhanden";
+    public string StatusText => IsInstalled
+        ? Localizer.T("Installiert", "Installed")
+        : Localizer.T("Nicht vorhanden", "Not installed");
     public string StatusColorHex => IsInstalled ? "#F59E0B" : "#34D399";
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -548,7 +555,7 @@ public class DriverRecommendationItem
     public required string InstallNotes { get; init; }
     public string? DownloadUrl { get; init; }
     public bool HasDownloadUrl => !string.IsNullOrWhiteSpace(DownloadUrl);
-    public string SafetyBadge { get; init; } = "🛡 SICHER";
+    public string SafetyBadge { get; init; } = Localizer.T("🛡 SICHER", "🛡 SAFE");
 }
 
 public class ToolItem
@@ -596,7 +603,7 @@ public class RamProcessGroupItem
         ? $"{TotalMemoryMb / 1024.0:0.00} GB"
         : $"{TotalMemoryMb:0} MB";
     public string SubtitleText => InstanceCount > 1
-        ? $"{InstanceCount} Instanzen · {ProcessName}"
+        ? Localizer.T($"{InstanceCount} Instanzen · {ProcessName}", $"{InstanceCount} instances · {ProcessName}")
         : ProcessName;
     public bool CanClose => !IsProtected;
 }
@@ -627,7 +634,9 @@ public class StartupAppItem : INotifyPropertyChanged
         }
     }
 
-    public string StatusText => IsEnabled ? "Aktiv" : "Deaktiviert";
+    public string StatusText => IsEnabled
+        ? Localizer.T("Aktiv", "Active")
+        : Localizer.T("Deaktiviert", "Disabled");
     public string StatusColorHex => IsEnabled ? "#4ADE80" : "#94A3B8";
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -642,7 +651,7 @@ public class SynezRamCheckItem
     public required string StatusText { get; init; }
     public required string Detail { get; init; }
     public required bool Passed { get; init; }
-    public string BadgeText => Passed ? "OK" : "OFFEN";
+    public string BadgeText => Passed ? "OK" : Localizer.T("OFFEN", "OPEN");
     public string ColorHex => Passed ? "#4ADE80" : "#FBBF24";
     public string BgHex => Passed ? "#0D261B" : "#2B1F0A";
 }
@@ -657,7 +666,9 @@ public class SynezRamScoreSnapshot
     public bool HasRamWarning => !string.IsNullOrWhiteSpace(RamWarningNote);
     public List<SynezRamCheckItem> Checks { get; init; } = [];
     public string ScoreBadgeText => $"Score: {PassedCount} / {TotalCount}";
-    public string MetaText => $"Uptime: {UptimeDays} Tage · hiberfil.sys: {HiberfilGb:0.0} GB";
+    public string MetaText => Localizer.T(
+        $"Uptime: {UptimeDays} Tage · hiberfil.sys: {HiberfilGb:0.0} GB",
+        $"Uptime: {UptimeDays} days · hiberfil.sys: {HiberfilGb:0.0} GB");
 }
 
 public class PowerPlanItem
@@ -666,7 +677,9 @@ public class PowerPlanItem
     public required string Name { get; init; }
     public required bool IsActive { get; init; }
     public required bool IsBuiltInProtected { get; init; }
-    public string StatusBadgeText => IsActive ? "● AKTIV" : "Bereit";
+    public string StatusBadgeText => IsActive
+        ? Localizer.T("● AKTIV", "● ACTIVE")
+        : Localizer.T("Bereit", "Ready");
     public string StatusColorHex => IsActive ? "#4ADE80" : "#94A3B8";
     public string StatusBgHex => IsActive ? "#0D261B" : "#1E293B";
     public bool CanActivate => !IsActive;

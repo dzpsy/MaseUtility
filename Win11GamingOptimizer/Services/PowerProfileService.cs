@@ -38,13 +38,17 @@ public static class PowerProfileService
     public static bool ApplyEcoPowerMode(HardwareInfo hw, Action<string> log)
     {
         bool allOk = true;
-        log("=== Aktiviere Energiespar-Modus (Alltag / Office) ===");
+        log(Localizer.T(
+            "=== Aktiviere Energiespar-Modus (Alltag / Office) ===",
+            "=== Enabling Power Saver Mode (Daily / Office) ==="));
 
         // 1. Activate Power Saver scheme (duplicate if missing, fallback to Balanced)
         var activate = CommandRunner.Run("powercfg.exe", $"/setactive {PowerSaverGuid}", 10000);
         if (!activate.Success)
         {
-            log("Energiesparmodus-Plan nicht gefunden — versuche Wiederherstellung...");
+            log(Localizer.T(
+                "Energiesparmodus-Plan nicht gefunden — versuche Wiederherstellung...",
+                "Power Saver plan not found — attempting to restore..."));
             var dup = CommandRunner.Run("powercfg.exe", $"/duplicatescheme {PowerSaverGuid}", 10000);
             if (dup.Success)
             {
@@ -57,14 +61,18 @@ public static class PowerProfileService
             }
             if (!activate.Success)
             {
-                log("Fallback auf Ausbalanciert (Balanced), da Energiesparmodus nicht aktiviert werden konnte.");
+                log(Localizer.T(
+                    "Fallback auf Ausbalanciert (Balanced), da Energiesparmodus nicht aktiviert werden konnte.",
+                    "Falling back to Balanced because Power Saver could not be activated."));
                 CommandRunner.Run("powercfg.exe", $"/setactive {BalancedGuid}", 10000);
                 allOk = false;
             }
         }
         else
         {
-            log("Windows-Energieplan auf 'Energiesparmodus' umgestellt.");
+            log(Localizer.T(
+                "Windows-Energieplan auf 'Energiesparmodus' umgestellt.",
+                "Windows power plan switched to 'Power Saver'."));
         }
 
         // 2. AC power-saving sub-settings
@@ -75,7 +83,9 @@ public static class PowerProfileService
         CommandRunner.Run("powercfg.exe", $"/setacvalueindex SCHEME_CURRENT {SubProcessor} {GuidProcMin} 5", 10000);
         CommandRunner.Run("powercfg.exe", $"/setacvalueindex SCHEME_CURRENT {SubProcessor} {GuidProcMax} 100", 10000);
         CommandRunner.Run("powercfg.exe", "/setactive SCHEME_CURRENT", 10000);
-        log("Power-Subsettings: PCIe ASPM=Max, USB-Suspend=AN, NVMe Idle=100ms, Disk-Sleep=10min, CPU Min=5%.");
+        log(Localizer.T(
+            "Power-Subsettings: PCIe ASPM=Max, USB-Suspend=AN, NVMe Idle=100ms, Disk-Sleep=10min, CPU Min=5%.",
+            "Power sub-settings: PCIe ASPM=Max, USB suspend=ON, NVMe idle=100ms, disk sleep=10m, CPU min=5%."));
 
         // 3. Enable Power Throttling
         try
@@ -85,11 +95,13 @@ public static class PowerProfileService
                 @"SYSTEM\CurrentControlSet\Control\Power\PowerThrottling",
                 "PowerThrottlingOff",
                 0);
-            log("Windows Power Throttling aktiviert (Hintergrundprozesse sparen Strom / nutzen E-Cores).");
+            log(Localizer.T(
+                "Windows Power Throttling aktiviert (Hintergrundprozesse sparen Strom / nutzen E-Cores).",
+                "Windows Power Throttling enabled (background processes save power and use E-cores)."));
         }
         catch (Exception ex)
         {
-            log($"Warnung bei PowerThrottling: {ex.Message}");
+            log(Localizer.T($"Warnung bei PowerThrottling: {ex.Message}", $"PowerThrottling warning: {ex.Message}"));
             allOk = false;
         }
 
@@ -100,11 +112,15 @@ public static class PowerProfileService
                 RegistryHive.LocalMachine,
                 @"SYSTEM\CurrentControlSet\Control\Session Manager\kernel",
                 "GlobalTimerResolutionRequests");
-            log("GlobalTimerResolutionRequests entfernt (tiefe CPU-C-States möglich, Neustart empfohlen).");
+            log(Localizer.T(
+                "GlobalTimerResolutionRequests entfernt (tiefe CPU-C-States möglich, Neustart empfohlen).",
+                "GlobalTimerResolutionRequests removed (deep CPU C-states allowed, reboot recommended)."));
         }
         catch (Exception ex)
         {
-            log($"Warnung bei GlobalTimerResolutionRequests: {ex.Message}");
+            log(Localizer.T(
+                $"Warnung bei GlobalTimerResolutionRequests: {ex.Message}",
+                $"GlobalTimerResolutionRequests warning: {ex.Message}"));
             allOk = false;
         }
 
@@ -117,7 +133,9 @@ public static class PowerProfileService
                 }
             }";
         var usbRes = CommandRunner.RunPowerShell(usbScript, 25000);
-        log(usbRes.Success ? "USB-Controller-Energiesparen wieder aktiviert." : $"USB-Warnung: {usbRes.StdErr}".Trim());
+        log(usbRes.Success
+            ? Localizer.T("USB-Controller-Energiesparen wieder aktiviert.", "USB controller power saving re-enabled.")
+            : Localizer.T($"USB-Warnung: {usbRes.StdErr}".Trim(), $"USB warning: {usbRes.StdErr}".Trim()));
         if (!usbRes.Success) allOk = false;
 
         // 6. Re-enable NIC Power Saving
@@ -129,7 +147,11 @@ public static class PowerProfileService
                 }
             }";
         var nicRes = CommandRunner.RunPowerShell(nicScript, 20000);
-        log(nicRes.Success ? "NIC-Energiesparfunktionen (EEE/Green Ethernet) wieder aktiviert." : $"NIC-Warnung: {nicRes.StdErr}".Trim());
+        log(nicRes.Success
+            ? Localizer.T(
+                "NIC-Energiesparfunktionen (EEE/Green Ethernet) wieder aktiviert.",
+                "NIC power-saving features (EEE/Green Ethernet) re-enabled.")
+            : Localizer.T($"NIC-Warnung: {nicRes.StdErr}".Trim(), $"NIC warning: {nicRes.StdErr}".Trim()));
         if (!nicRes.Success) allOk = false;
 
         // 7. NVIDIA GPU: remove DisableDynamicPstate + set Power Management Mode = Normal/Adaptive (0)
@@ -147,25 +169,33 @@ public static class PowerProfileService
         }
 
         log(allOk
-            ? "=== Energiespar-Modus vollständig aktiviert ==="
-            : "=== Energiespar-Modus mit Warnungen aktiviert (siehe oben) ===");
+            ? Localizer.T(
+                "=== Energiespar-Modus vollständig aktiviert ===",
+                "=== Power Saver mode enabled ===")
+            : Localizer.T(
+                "=== Energiespar-Modus mit Warnungen aktiviert (siehe oben) ===",
+                "=== Power Saver mode enabled with warnings (see above) ==="));
         return allOk;
     }
 
     public static bool ApplyGamingPowerMode(HardwareInfo hw, Action<string> log)
     {
         bool allOk = true;
-        log("=== Aktiviere Gaming-Power-Modus ===");
+        log(Localizer.T("=== Aktiviere Gaming-Power-Modus ===", "=== Enabling Gaming Power Mode ==="));
 
         // 1. Activate Balanced scheme (optimal for AMD X3D & Intel Hybrid!)
         var activate = CommandRunner.Run("powercfg.exe", $"/setactive {BalancedGuid}", 10000);
         if (activate.Success)
         {
-            log("Windows-Energieplan auf 'Ausbalanciert (Balanced)' umgestellt (optimal für X3D & Intel Hybrid).");
+            log(Localizer.T(
+                "Windows-Energieplan auf 'Ausbalanciert (Balanced)' umgestellt (optimal für X3D & Intel Hybrid).",
+                "Windows power plan switched to 'Balanced' (recommended for X3D and Intel Hybrid)."));
         }
         else
         {
-            log($"Warnung: Balanced-Plan konnte nicht aktiviert werden ({activate.StdErr}).");
+            log(Localizer.T(
+                $"Warnung: Balanced-Plan konnte nicht aktiviert werden ({activate.StdErr}).",
+                $"Warning: could not activate Balanced plan ({activate.StdErr})."));
             allOk = false;
         }
 
@@ -175,7 +205,9 @@ public static class PowerProfileService
         CommandRunner.Run("powercfg.exe", $"/setacvalueindex SCHEME_CURRENT {SubDisk} {GuidNvmeIdle} 0", 10000);
         CommandRunner.Run("powercfg.exe", $"/setacvalueindex SCHEME_CURRENT {SubDisk} {GuidDiskIdle} 0", 10000);
         CommandRunner.Run("powercfg.exe", "/setactive SCHEME_CURRENT", 10000);
-        log("Gaming-Subsettings: PCIe ASPM=0, USB-Suspend=0, NVMe Idle=0, Disk-Sleep=0.");
+        log(Localizer.T(
+            "Gaming-Subsettings: PCIe ASPM=0, USB-Suspend=0, NVMe Idle=0, Disk-Sleep=0.",
+            "Gaming sub-settings: PCIe ASPM=0, USB suspend=0, NVMe idle=0, disk sleep=0."));
 
         // 3. Desktop-aware Registry power settings
         try
@@ -187,11 +219,15 @@ public static class PowerProfileService
                     @"SYSTEM\CurrentControlSet\Control\Session Manager\kernel",
                     "GlobalTimerResolutionRequests",
                     1);
-                log("GlobalTimerResolutionRequests=1 gesetzt (Desktop, Neustart empfohlen).");
+                log(Localizer.T(
+                    "GlobalTimerResolutionRequests=1 gesetzt (Desktop, Neustart empfohlen).",
+                    "GlobalTimerResolutionRequests=1 set (desktop, reboot recommended)."));
             }
             else
             {
-                log("Laptop erkannt: GlobalTimerResolutionRequests unverändert belassen.");
+                log(Localizer.T(
+                    "Laptop erkannt: GlobalTimerResolutionRequests unverändert belassen.",
+                    "Laptop detected: GlobalTimerResolutionRequests left unchanged."));
             }
 
             if (!hw.IsLaptop && !hw.IsIntelHybrid)
@@ -201,7 +237,9 @@ public static class PowerProfileService
                     @"SYSTEM\CurrentControlSet\Control\Power\PowerThrottling",
                     "PowerThrottlingOff",
                     1);
-                log("PowerThrottlingOff=1 gesetzt (Neustart empfohlen).");
+                log(Localizer.T(
+                    "PowerThrottlingOff=1 gesetzt (Neustart empfohlen).",
+                    "PowerThrottlingOff=1 set (reboot recommended)."));
             }
             else
             {
@@ -210,12 +248,16 @@ public static class PowerProfileService
                     @"SYSTEM\CurrentControlSet\Control\Power\PowerThrottling",
                     "PowerThrottlingOff",
                     0);
-                log("Intel Hybrid / Laptop erkannt: Power Throttling bleibt aktiv (sauberes E-Core-/Akku-Verhalten).");
+                log(Localizer.T(
+                    "Intel Hybrid / Laptop erkannt: Power Throttling bleibt aktiv (sauberes E-Core-/Akku-Verhalten).",
+                    "Intel Hybrid / laptop detected: Power Throttling stays on (proper E-core and battery behavior)."));
             }
         }
         catch (Exception ex)
         {
-            log($"Warnung bei Registry-Power-Settings: {ex.Message}");
+            log(Localizer.T(
+                $"Warnung bei Registry-Power-Settings: {ex.Message}",
+                $"Registry power settings warning: {ex.Message}"));
             allOk = false;
         }
 
@@ -228,7 +270,9 @@ public static class PowerProfileService
                 }
             }";
         var usbRes = CommandRunner.RunPowerShell(usbScript, 25000);
-        log(usbRes.Success ? "USB-Controller-Energiesparen deaktiviert." : $"USB-Warnung: {usbRes.StdErr}".Trim());
+        log(usbRes.Success
+            ? Localizer.T("USB-Controller-Energiesparen deaktiviert.", "USB controller power saving disabled.")
+            : Localizer.T($"USB-Warnung: {usbRes.StdErr}".Trim(), $"USB warning: {usbRes.StdErr}".Trim()));
         if (!usbRes.Success) allOk = false;
 
         // 5. Disable NIC Power Saving
@@ -240,7 +284,9 @@ public static class PowerProfileService
                 }
             }";
         var nicRes = CommandRunner.RunPowerShell(nicScript, 20000);
-        log(nicRes.Success ? "NIC-Energiesparfunktionen deaktiviert." : $"NIC-Warnung: {nicRes.StdErr}".Trim());
+        log(nicRes.Success
+            ? Localizer.T("NIC-Energiesparfunktionen deaktiviert.", "NIC power-saving features disabled.")
+            : Localizer.T($"NIC-Warnung: {nicRes.StdErr}".Trim(), $"NIC warning: {nicRes.StdErr}".Trim()));
         if (!nicRes.Success) allOk = false;
 
         // 6. NVIDIA GPU: Power Management Mode = Prefer Max Performance (1)
@@ -253,8 +299,12 @@ public static class PowerProfileService
         }
 
         log(allOk
-            ? "=== Gaming-Power-Modus vollständig aktiviert ==="
-            : "=== Gaming-Power-Modus mit Warnungen aktiviert (siehe oben) ===");
+            ? Localizer.T(
+                "=== Gaming-Power-Modus vollständig aktiviert ===",
+                "=== Gaming power mode enabled ===")
+            : Localizer.T(
+                "=== Gaming-Power-Modus mit Warnungen aktiviert (siehe oben) ===",
+                "=== Gaming power mode enabled with warnings (see above) ==="));
         return allOk;
     }
 }

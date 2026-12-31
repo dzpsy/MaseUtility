@@ -27,12 +27,20 @@ public static class TweakCatalogService
                 Id = "windowed_vrr",
                 Category = TweakCategory.GamingCore,
                 Title = "Windowed Game Optimizations & VRR",
-                ShortDescription = "Upgradet DX10/11-Fensterspiele auf modernes Flip-Model und aktiviert VRR für ältere Spiele.",
+                ShortDescription = Localizer.T(
+                    "Upgradet DX10/11-Fensterspiele auf modernes Flip-Model und aktiviert VRR für ältere Spiele.",
+                    "Upgrades DX10/11 windowed games to flip model and enables VRR for older titles."),
                 Recommendation = RecommendationLevel.RecommendedOn,
                 Safety = SafetyLevel.Safe,
-                SafetyNote = "Offizielle Windows-11-Grafikeinstellung (System → Anzeige → Grafik), vollständig reversibel.",
-                WhyOn = "Wandelt ältere DX10/11-Spiele im rahmenlosen Fenster ins moderne Flip-Model um (ca. 1 Frame weniger Latenz gegenüber DWM-Composition) und aktiviert G-Sync/FreeSync-Optimierung (VRROptimizeEnable=1). Die alte Ancels-Batch hatte VRR fälschlich auf 0 gesetzt!",
-                WhyOff = "Nur deaktivieren, falls ein sehr altes DX10-Spiel im Fenstermodus Darstellungsfehler zeigt.",
+                SafetyNote = Localizer.T(
+                    "Offizielle Windows-11-Grafikeinstellung (System → Anzeige → Grafik), vollständig reversibel.",
+                    "Official Windows 11 graphics setting (System → Display → Graphics), fully reversible."),
+                WhyOn = Localizer.T(
+                    "Wandelt ältere DX10/11-Spiele im rahmenlosen Fenster ins moderne Flip-Model um (ca. 1 Frame weniger Latenz gegenüber DWM-Composition) und aktiviert G-Sync/FreeSync-Optimierung (VRROptimizeEnable=1). Die alte Ancels-Batch hatte VRR fälschlich auf 0 gesetzt!",
+                    "Upgrades older DX10/11 borderless windowed games to modern flip model (about 1 frame less latency vs. DWM composition) and enables G-Sync/FreeSync optimization (VRROptimizeEnable=1). The old Ancels batch wrongly set VRR to 0!"),
+                WhyOff = Localizer.T(
+                    "Nur deaktivieren, falls ein sehr altes DX10-Spiel im Fenstermodus Darstellungsfehler zeigt.",
+                    "Only disable if a very old DX10 game shows rendering glitches in windowed mode."),
                 TechnicalSummary = @"HKCU\SOFTWARE\Microsoft\DirectX\UserGpuPreferences → SwapEffectUpgradeEnable=1;VRROptimizeEnable=1;",
                 CheckState = () =>
                 {
@@ -40,37 +48,57 @@ public static class TweakCatalogService
                     return d.TryGetValue("SwapEffectUpgradeEnable", out var s) && s == "1"
                         && d.TryGetValue("VRROptimizeEnable", out var v) && v == "1";
                 },
-                Apply = log => { RegistryHelper.SetDirectXGlobalSettings(true, true); log("Windowed Game Opt + VRR aktiviert."); return true; },
-                Revert = log => { RegistryHelper.SetDirectXGlobalSettings(false, false); log("Windowed Game Opt + VRR deaktiviert."); return true; }
+                Apply = log => { RegistryHelper.SetDirectXGlobalSettings(true, true); log(Localizer.T("Windowed Game Opt + VRR aktiviert.", "Windowed Game Opt + VRR enabled.")); return true; },
+                Revert = log => { RegistryHelper.SetDirectXGlobalSettings(false, false); log(Localizer.T("Windowed Game Opt + VRR deaktiviert.", "Windowed Game Opt + VRR disabled.")); return true; }
             },
             new()
             {
                 Id = "hags",
                 Category = TweakCategory.GamingCore,
                 Title = "Hardware-Accelerated GPU Scheduling (HAGS)",
-                ShortDescription = "Lagert GPU-Scheduling von der CPU direkt auf den Grafikprozessor aus.",
+                ShortDescription = Localizer.T(
+                    "Lagert GPU-Scheduling von der CPU direkt auf den Grafikprozessor aus.",
+                    "Moves GPU scheduling from the CPU directly to the GPU."),
                 Recommendation = RecommendationLevel.RecommendedOn,
                 Safety = SafetyLevel.Safe,
-                SafetyNote = "Offizielle Windows-11-Grafikeinstellung; Standard auf modernen WDDM-3.x-Systemen.",
+                SafetyNote = Localizer.T(
+                    "Offizielle Windows-11-Grafikeinstellung; Standard auf modernen WDDM-3.x-Systemen.",
+                    "Official Windows 11 graphics setting; default on modern WDDM 3.x systems."),
                 RequiresReboot = true,
-                WhyOn = "Entlastet die CPU beim Scheduling und ist Voraussetzung für NVIDIA DLSS 3/4 Frame Generation sowie moderne WDDM-3.x-Features.",
-                WhyOff = "Nur ausschalten bei älteren GPUs (z. B. GTX-1000-Serie) oder falls OBS beim Streaming unter 99 % GPU-Last ruckelt.",
-                TechnicalSummary = @"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers → HwSchMode = 2 (AUS: 1)",
+                WhyOn = Localizer.T(
+                    "Entlastet die CPU beim Scheduling und ist Voraussetzung für NVIDIA DLSS 3/4 Frame Generation sowie moderne WDDM-3.x-Features.",
+                    "Reduces CPU scheduling overhead and is required for NVIDIA DLSS 3/4 Frame Generation and modern WDDM 3.x features."),
+                WhyOff = Localizer.T(
+                    "Nur ausschalten bei älteren GPUs (z. B. GTX-1000-Serie) oder falls OBS beim Streaming unter 99 % GPU-Last ruckelt.",
+                    "Only turn off on older GPUs (e.g. GTX 1000 series) or if OBS stutters when streaming at 99% GPU load."),
+                TechnicalSummary = Localizer.T(
+                    @"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers → HwSchMode = 2 (AUS: 1)",
+                    @"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers → HwSchMode = 2 (OFF: 1)"),
                 CheckState = () => RegistryHelper.ReadDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode") == 2,
-                Apply = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode", 2); log("HAGS aktiviert (Neustart nötig)."); return true; },
-                Revert = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode", 1); log("HAGS deaktiviert (Neustart nötig)."); return true; }
+                Apply = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode", 2); log(Localizer.T("HAGS aktiviert (Neustart nötig).", "HAGS enabled (reboot required).")); return true; },
+                Revert = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode", 1); log(Localizer.T("HAGS deaktiviert (Neustart nötig).", "HAGS disabled (reboot required).")); return true; }
             },
             new()
             {
                 Id = "gamemode_dvr",
                 Category = TweakCategory.GamingCore,
-                Title = "Game Mode AN + Game DVR Aufnahme AUS",
-                ShortDescription = "Stoppt Hintergrund-Recording, behält aber die Xbox Game Bar für AMD X3D bei.",
+                Title = Localizer.T(
+                    "Game Mode AN + Game DVR Aufnahme AUS",
+                    "Game Mode ON + Game DVR Recording OFF"),
+                ShortDescription = Localizer.T(
+                    "Stoppt Hintergrund-Recording, behält aber die Xbox Game Bar für AMD X3D bei.",
+                    "Stops background recording while keeping Xbox Game Bar for AMD X3D."),
                 Recommendation = RecommendationLevel.RecommendedOn,
                 Safety = SafetyLevel.Safe,
-                SafetyNote = "Nutzt ausschließlich offizielle GameBar/GameDVR-Benutzereinstellungen.",
-                WhyOn = "Game Mode blockiert Windows-Update-Treiberinstallationen während des Spielens. Game DVR AUS verhindert dauerhaftes Hintergrund-Encoding. Die Game Bar bleibt bewusst erhalten, damit AMD Ryzen X3D Spiele korrekt erkennt.",
-                WhyOff = "Nur deaktivieren, wenn du aktiv Clips mit der eingebauten Xbox Game Bar aufnimmst.",
+                SafetyNote = Localizer.T(
+                    "Nutzt ausschließlich offizielle GameBar/GameDVR-Benutzereinstellungen.",
+                    "Uses only official GameBar/GameDVR user settings."),
+                WhyOn = Localizer.T(
+                    "Game Mode blockiert Windows-Update-Treiberinstallationen während des Spielens. Game DVR AUS verhindert dauerhaftes Hintergrund-Encoding. Die Game Bar bleibt bewusst erhalten, damit AMD Ryzen X3D Spiele korrekt erkennt.",
+                    "Game Mode blocks Windows Update driver installs while gaming. Game DVR OFF stops constant background encoding. Game Bar stays intact so AMD Ryzen X3D detects games correctly."),
+                WhyOff = Localizer.T(
+                    "Nur deaktivieren, wenn du aktiv Clips mit der eingebauten Xbox Game Bar aufnimmst.",
+                    "Only disable if you actively record clips with the built-in Xbox Game Bar."),
                 TechnicalSummary = @"GameBar\AllowAutoGameMode=1, AutoGameModeEnabled=1; GameDVR\AppCaptureEnabled=0; GameConfigStore\GameDVR_Enabled=0",
                 CheckState = () =>
                     RegistryHelper.ReadDword(RegistryHive.CurrentUser, @"SOFTWARE\Microsoft\GameBar", "AutoGameModeEnabled") == 1 &&
@@ -82,14 +110,14 @@ public static class TweakCatalogService
                     RegistryHelper.WriteDword(RegistryHive.CurrentUser, @"SOFTWARE\Microsoft\GameBar", "AutoGameModeEnabled", 1);
                     RegistryHelper.WriteDword(RegistryHive.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled", 0);
                     RegistryHelper.WriteDword(RegistryHive.CurrentUser, @"System\GameConfigStore", "GameDVR_Enabled", 0);
-                    log("Game Mode aktiviert & Game DVR Hintergrundaufnahme deaktiviert.");
+                    log(Localizer.T("Game Mode aktiviert & Game DVR Hintergrundaufnahme deaktiviert.", "Game Mode enabled & Game DVR background recording disabled."));
                     return true;
                 },
                 Revert = log =>
                 {
                     RegistryHelper.WriteDword(RegistryHive.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled", 1);
                     RegistryHelper.WriteDword(RegistryHive.CurrentUser, @"System\GameConfigStore", "GameDVR_Enabled", 1);
-                    log("Game DVR Hintergrundaufnahme wieder aktiviert.");
+                    log(Localizer.T("Game DVR Hintergrundaufnahme wieder aktiviert.", "Game DVR background recording re-enabled."));
                     return true;
                 }
             },
@@ -97,13 +125,23 @@ public static class TweakCatalogService
             {
                 Id = "mmcss_games",
                 Category = TweakCategory.GamingCore,
-                Title = "MMCSS Gaming-Priorität & SystemResponsiveness",
-                ShortDescription = "Priorisiert Spiele im Windows-Multimedia-Scheduler und hebt Netzwerk-Drosselung auf.",
+                Title = Localizer.T(
+                    "MMCSS Gaming-Priorität & SystemResponsiveness",
+                    "MMCSS Gaming Priority & SystemResponsiveness"),
+                ShortDescription = Localizer.T(
+                    "Priorisiert Spiele im Windows-Multimedia-Scheduler und hebt Netzwerk-Drosselung auf.",
+                    "Prioritizes games in the Windows multimedia scheduler and removes network throttling."),
                 Recommendation = RecommendationLevel.RecommendedOn,
                 Safety = SafetyLevel.Safe,
-                SafetyNote = "Dokumentierter Windows-MMCSS-Parameter ohne Stabilitäts- oder Anti-Cheat-Risiko.",
-                WhyOn = "Senkt die reservierte Hintergrund-CPU von 20 % auf 10 %, deaktiviert MMCSS-NetworkThrottling und gibt Spielen hohe GPU-/I/O-Priorität — stabil und ohne Nebenwirkungen.",
-                WhyOff = "Nur auf reinen Workstations/Audio-Servern nötig, wenn Hintergrundprozesse maximale Bandbreite brauchen.",
+                SafetyNote = Localizer.T(
+                    "Dokumentierter Windows-MMCSS-Parameter ohne Stabilitäts- oder Anti-Cheat-Risiko.",
+                    "Documented Windows MMCSS parameter with no stability or anti-cheat risk."),
+                WhyOn = Localizer.T(
+                    "Senkt die reservierte Hintergrund-CPU von 20 % auf 10 %, deaktiviert MMCSS-NetworkThrottling und gibt Spielen hohe GPU-/I/O-Priorität — stabil und ohne Nebenwirkungen.",
+                    "Lowers reserved background CPU from 20% to 10%, disables MMCSS NetworkThrottling, and gives games high GPU/I/O priority — stable with no side effects."),
+                WhyOff = Localizer.T(
+                    "Nur auf reinen Workstations/Audio-Servern nötig, wenn Hintergrundprozesse maximale Bandbreite brauchen.",
+                    "Only needed on dedicated workstations or audio servers where background tasks need full bandwidth."),
                 TechnicalSummary = @"Multimedia\SystemProfile: SystemResponsiveness=10, NetworkThrottlingIndex=0xFFFFFFFF; Tasks\Games: Priority=6, High",
                 CheckState = () =>
                     RegistryHelper.ReadDword(RegistryHive.LocalMachine, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile", "SystemResponsiveness") == 10 &&
@@ -119,7 +157,7 @@ public static class TweakCatalogService
                     RegistryHelper.WriteDword(RegistryHive.LocalMachine, gamesPath, "Priority", 6);
                     RegistryHelper.WriteString(RegistryHive.LocalMachine, gamesPath, "Scheduling Category", "High");
                     RegistryHelper.WriteString(RegistryHive.LocalMachine, gamesPath, "SFIO Priority", "High");
-                    log("MMCSS Gaming-Priorität & NetworkThrottlingIndex gesetzt.");
+                    log(Localizer.T("MMCSS Gaming-Priorität & NetworkThrottlingIndex gesetzt.", "MMCSS gaming priority & NetworkThrottlingIndex applied."));
                     return true;
                 },
                 Revert = log =>
@@ -132,7 +170,7 @@ public static class TweakCatalogService
                     RegistryHelper.WriteDword(RegistryHive.LocalMachine, gamesPath, "Priority", 2);
                     RegistryHelper.WriteString(RegistryHive.LocalMachine, gamesPath, "Scheduling Category", "Medium");
                     RegistryHelper.WriteString(RegistryHive.LocalMachine, gamesPath, "SFIO Priority", "Normal");
-                    log("MMCSS auf Windows-Standard zurückgesetzt.");
+                    log(Localizer.T("MMCSS auf Windows-Standard zurückgesetzt.", "MMCSS reset to Windows defaults."));
                     return true;
                 }
             },
@@ -140,15 +178,25 @@ public static class TweakCatalogService
             {
                 Id = "bcdedit_clean",
                 Category = TweakCategory.GamingCore,
-                Title = "bcdedit Timer-Overrides bereinigen (Invariant TSC)",
-                ShortDescription = "Entfernt veraltete HPET-/Tick-Overrides aus dem Bootloader.",
+                Title = Localizer.T(
+                    "bcdedit Timer-Overrides bereinigen (Invariant TSC)",
+                    "Clean up bcdedit timer overrides (Invariant TSC)"),
+                ShortDescription = Localizer.T(
+                    "Entfernt veraltete HPET-/Tick-Overrides aus dem Bootloader.",
+                    "Removes outdated HPET/tick overrides from the bootloader."),
                 Recommendation = RecommendationLevel.RecommendedOn,
                 Safety = SafetyLevel.Safe,
                 WindowsDefaultState = true,
-                SafetyNote = "Stellt den sauberen Windows-11-Standard (Invariant TSC) wieder her; entfernt nur Fremd-Overrides.",
+                SafetyNote = Localizer.T(
+                    "Stellt den sauberen Windows-11-Standard (Invariant TSC) wieder her; entfernt nur Fremd-Overrides.",
+                    "Restores the clean Windows 11 default (Invariant TSC); only removes third-party overrides."),
                 RequiresReboot = true,
-                WhyOn = "Moderne CPUs nutzen den schnellen Hardware-TSC (Invariant TSC). Alte Tweaker erzwingen oft useplatformclock / useplatformtick / disabledynamictick, was auf Windows 11 DPC-Latenz und FPS verschlechtern kann.",
-                WhyOff = "Nur relevant, wenn du explizit für ein Diagnose-Setup einen synthetischen Timer erzwingen willst.",
+                WhyOn = Localizer.T(
+                    "Moderne CPUs nutzen den schnellen Hardware-TSC (Invariant TSC). Alte Tweaker erzwingen oft useplatformclock / useplatformtick / disabledynamictick, was auf Windows 11 DPC-Latenz und FPS verschlechtern kann.",
+                    "Modern CPUs use the fast hardware TSC (Invariant TSC). Old tweakers often force useplatformclock / useplatformtick / disabledynamictick, which can hurt DPC latency and FPS on Windows 11."),
+                WhyOff = Localizer.T(
+                    "Nur relevant, wenn du explizit für ein Diagnose-Setup einen synthetischen Timer erzwingen willst.",
+                    "Only relevant if you explicitly need to force a synthetic timer for diagnostics."),
                 TechnicalSummary = "bcdedit /deletevalue useplatformclock | useplatformtick | disabledynamictick",
                 CheckState = () =>
                 {
@@ -163,12 +211,12 @@ public static class TweakCatalogService
                 {
                     foreach (var v in new[] { "useplatformclock", "useplatformtick", "disabledynamictick" })
                         CommandRunner.Run("bcdedit.exe", $"/deletevalue {v}", 10000);
-                    log("bcdedit Timer-Overrides bereinigt (Windows 11 Standard / Invariant TSC).");
+                    log(Localizer.T("bcdedit Timer-Overrides bereinigt (Windows 11 Standard / Invariant TSC).", "bcdedit timer overrides removed (Windows 11 default / Invariant TSC)."));
                     return true;
                 },
                 Revert = log =>
                 {
-                    log("bcdedit ist bereits im sauberen Windows-Standard (kein Rollback nötig).");
+                    log(Localizer.T("bcdedit ist bereits im sauberen Windows-Standard (kein Rollback nötig).", "bcdedit is already at clean Windows defaults (no rollback needed)."));
                     return true;
                 }
             },
@@ -177,50 +225,80 @@ public static class TweakCatalogService
                 Id = "global_timer_res",
                 Category = TweakCategory.GamingCore,
                 Title = "Windows 11 Global Timer Resolution",
-                ShortDescription = "Stellt globale timeBeginPeriod-Auflösung (0,5 / 1 ms) wieder her.",
+                ShortDescription = Localizer.T(
+                    "Stellt globale timeBeginPeriod-Auflösung (0,5 / 1 ms) wieder her.",
+                    "Restores global timeBeginPeriod resolution (0.5 / 1 ms)."),
                 Recommendation = hw.IsLaptop ? RecommendationLevel.RecommendedOff : RecommendationLevel.Optional,
                 Safety = SafetyLevel.Conditional,
-                SafetyNote = "Stabil auf Desktop-PCs; auf Laptops erhöhter Akkuverbrauch durch weniger tiefe Idle-States.",
+                SafetyNote = Localizer.T(
+                    "Stabil auf Desktop-PCs; auf Laptops erhöhter Akkuverbrauch durch weniger tiefe Idle-States.",
+                    "Stable on desktops; higher battery drain on laptops due to fewer deep idle states."),
                 RequiresReboot = true,
-                WhyOn = "Seit Windows 11 drosselt Microsoft Timer-Anfragen pro Prozess (und fällt bei verdeckten Fenstern auf 15,6 ms zurück). Mit =1 gilt die feine Auflösung systemweit → ruhigeres Frame-Pacing.",
-                WhyOff = "Auf Laptops ausschalten: CPUs wachen öfter aus tiefen Idle-States auf (etwas höherer Akkuverbrauch).",
+                WhyOn = Localizer.T(
+                    "Seit Windows 11 drosselt Microsoft Timer-Anfragen pro Prozess (und fällt bei verdeckten Fenstern auf 15,6 ms zurück). Mit =1 gilt die feine Auflösung systemweit → ruhigeres Frame-Pacing.",
+                    "Since Windows 11, timer requests are scoped per process (falling back to 15.6 ms for occluded windows). Setting =1 applies the fine resolution system-wide for smoother frame pacing."),
+                WhyOff = Localizer.T(
+                    "Auf Laptops ausschalten: CPUs wachen öfter aus tiefen Idle-States auf (etwas höherer Akkuverbrauch).",
+                    "Disable on laptops: CPUs wake more often from deep idle states (slightly higher battery draw)."),
                 TechnicalSummary = @"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel → GlobalTimerResolutionRequests = 1",
                 CheckState = () => RegistryHelper.ReadDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\Session Manager\kernel", "GlobalTimerResolutionRequests") == 1,
-                Apply = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\Session Manager\kernel", "GlobalTimerResolutionRequests", 1); log("GlobalTimerResolutionRequests aktiviert (Neustart nötig)."); return true; },
-                Revert = log => { RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\Session Manager\kernel", "GlobalTimerResolutionRequests"); log("GlobalTimerResolutionRequests entfernt (Neustart nötig)."); return true; }
+                Apply = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\Session Manager\kernel", "GlobalTimerResolutionRequests", 1); log(Localizer.T("GlobalTimerResolutionRequests aktiviert (Neustart nötig).", "GlobalTimerResolutionRequests enabled (reboot required).")); return true; },
+                Revert = log => { RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\Session Manager\kernel", "GlobalTimerResolutionRequests"); log(Localizer.T("GlobalTimerResolutionRequests entfernt (Neustart nötig).", "GlobalTimerResolutionRequests removed (reboot required).")); return true; }
             },
             new()
             {
                 Id = "win32_priority",
                 Category = TweakCategory.GamingCore,
                 Title = "Win32PrioritySeparation (Gaming 0x26)",
-                ShortDescription = "Kurze, variable CPU-Zeitscheiben mit 3:1 Vordergrund-Boost.",
+                ShortDescription = Localizer.T(
+                    "Kurze, variable CPU-Zeitscheiben mit 3:1 Vordergrund-Boost.",
+                    "Short, variable CPU quanta with 3:1 foreground boost."),
                 Recommendation = RecommendationLevel.Optional,
                 Safety = SafetyLevel.Conditional,
-                SafetyNote = "Sicher, aber Wirkung ist je nach Spiel/Multitasking systemabhängig (Standard: 2).",
-                WhyOn = "Wert 38 (0x26) priorisiert das aktive Spiel mit schnellen Zeitscheiben und verbessert oft 1%-Lows sowie Maus-Direktheit.",
-                WhyOff = "Windows-Standard (2) ist für Multitasking/Rendering ausgewogener; bei Bedarf direkt vergleichbar.",
-                TechnicalSummary = @"HKLM\SYSTEM\CurrentControlSet\Control\PriorityControl → Win32PrioritySeparation = 38 (Standard: 2)",
+                SafetyNote = Localizer.T(
+                    "Sicher, aber Wirkung ist je nach Spiel/Multitasking systemabhängig (Standard: 2).",
+                    "Safe, though impact depends on the game and multitasking workload (default: 2)."),
+                WhyOn = Localizer.T(
+                    "Wert 38 (0x26) priorisiert das aktive Spiel mit schnellen Zeitscheiben und verbessert oft 1%-Lows sowie Maus-Direktheit.",
+                    "Value 38 (0x26) prioritizes the active game with short quanta and often improves 1% lows and mouse feel."),
+                WhyOff = Localizer.T(
+                    "Windows-Standard (2) ist für Multitasking/Rendering ausgewogener; bei Bedarf direkt vergleichbar.",
+                    "Windows default (2) is more balanced for multitasking and rendering; easy to compare."),
+                TechnicalSummary = Localizer.T(
+                    @"HKLM\SYSTEM\CurrentControlSet\Control\PriorityControl → Win32PrioritySeparation = 38 (Standard: 2)",
+                    @"HKLM\SYSTEM\CurrentControlSet\Control\PriorityControl → Win32PrioritySeparation = 38 (default: 2)"),
                 CheckState = () => RegistryHelper.ReadDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\PriorityControl", "Win32PrioritySeparation") == 38,
-                Apply = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\PriorityControl", "Win32PrioritySeparation", 38); log("Win32PrioritySeparation auf 38 (0x26) gesetzt."); return true; },
-                Revert = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\PriorityControl", "Win32PrioritySeparation", 2); log("Win32PrioritySeparation auf Standard (2) gesetzt."); return true; }
+                Apply = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\PriorityControl", "Win32PrioritySeparation", 38); log(Localizer.T("Win32PrioritySeparation auf 38 (0x26) gesetzt.", "Win32PrioritySeparation set to 38 (0x26).")); return true; },
+                Revert = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\PriorityControl", "Win32PrioritySeparation", 2); log(Localizer.T("Win32PrioritySeparation auf Standard (2) gesetzt.", "Win32PrioritySeparation reset to default (2).")); return true; }
             },
             new()
             {
                 Id = "disable_mpo",
                 Category = TweakCategory.GamingCore,
-                Title = "Multiplane Overlay (MPO) deaktivieren (Stutter-Fix)",
-                ShortDescription = "Nur einschalten bei Multi-Monitor-/Alt-Tab-Flackern unter 24H2/25H2.",
+                Title = Localizer.T(
+                    "Multiplane Overlay (MPO) deaktivieren (Stutter-Fix)",
+                    "Disable Multiplane Overlay (MPO) (stutter fix)"),
+                ShortDescription = Localizer.T(
+                    "Nur einschalten bei Multi-Monitor-/Alt-Tab-Flackern unter 24H2/25H2.",
+                    "Only enable for multi-monitor or Alt-Tab flicker on 24H2/25H2."),
                 Recommendation = RecommendationLevel.RecommendedOff,
                 Safety = SafetyLevel.UnsafeRisk,
-                SafetyNote = "Umgeht Hardware-Overlay-Pfad von DWM; kann Latenz erhöhen oder VRR-/HDR-Verhalten stören.",
+                SafetyNote = Localizer.T(
+                    "Umgeht Hardware-Overlay-Pfad von DWM; kann Latenz erhöhen oder VRR-/HDR-Verhalten stören.",
+                    "Bypasses DWM hardware overlays; can increase latency or affect VRR/HDR behavior."),
                 RequiresReboot = true,
-                WhyOn = "Kann auf Windows 11 24H2/25H2 bei Multi-Monitor + VRR + Discord/Chrome mit Hardwarebeschleunigung schwarzes Flackern oder Stutter beheben.",
-                WhyOff = "Standardmäßig AUS lassen (= MPO bleibt AN)! Aktives MPO senkt die Render-Latenz und spart GPU-Overhead im Fenstermodus.",
-                TechnicalSummary = @"HKLM\SOFTWARE\Microsoft\Windows\Dwm → OverlayTestMode = 5 (Standard: Wert fehlt)",
+                WhyOn = Localizer.T(
+                    "Kann auf Windows 11 24H2/25H2 bei Multi-Monitor + VRR + Discord/Chrome mit Hardwarebeschleunigung schwarzes Flackern oder Stutter beheben.",
+                    "Can fix black flicker or stutter on Windows 11 24H2/25H2 with multi-monitor + VRR + hardware-accelerated Discord/Chrome."),
+                WhyOff = Localizer.T(
+                    "Standardmäßig AUS lassen (= MPO bleibt AN)! Aktives MPO senkt die Render-Latenz und spart GPU-Overhead im Fenstermodus.",
+                    "Leave OFF by default (= MPO stays ON)! Active MPO lowers render latency and reduces GPU overhead in windowed mode."),
+                TechnicalSummary = Localizer.T(
+                    @"HKLM\SOFTWARE\Microsoft\Windows\Dwm → OverlayTestMode = 5 (Standard: Wert fehlt)",
+                    @"HKLM\SOFTWARE\Microsoft\Windows\Dwm → OverlayTestMode = 5 (default: value absent)"),
                 CheckState = () => RegistryHelper.ReadDword(RegistryHive.LocalMachine, @"SOFTWARE\Microsoft\Windows\Dwm", "OverlayTestMode") == 5,
-                Apply = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Microsoft\Windows\Dwm", "OverlayTestMode", 5); log("MPO deaktiviert (OverlayTestMode=5, Neustart nötig)."); return true; },
-                Revert = log => { RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Microsoft\Windows\Dwm", "OverlayTestMode"); log("MPO wieder aktiviert (Standard, Neustart nötig)."); return true; }
+                Apply = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Microsoft\Windows\Dwm", "OverlayTestMode", 5); log(Localizer.T("MPO deaktiviert (OverlayTestMode=5, Neustart nötig).", "MPO disabled (OverlayTestMode=5, reboot required).")); return true; },
+                Revert = log => { RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Microsoft\Windows\Dwm", "OverlayTestMode"); log(Localizer.T("MPO wieder aktiviert (Standard, Neustart nötig).", "MPO re-enabled (default, reboot required).")); return true; }
             },
 
             // ==================== 2. NVIDIA GPU (3) ====================
@@ -229,20 +307,30 @@ public static class TweakCatalogService
                 Id = "gpu_msi",
                 Category = TweakCategory.NvidiaGpu,
                 Title = "GPU MSI-Mode (Message Signaled Interrupts)",
-                ShortDescription = "Aktiviert latenzarme MSI-Interrupts für alle PCIe-GPUs (WMIC-frei).",
+                ShortDescription = Localizer.T(
+                    "Aktiviert latenzarme MSI-Interrupts für alle PCIe-GPUs (WMIC-frei).",
+                    "Enables low-latency MSI interrupts for all PCIe GPUs (no WMIC)."),
                 Recommendation = RecommendationLevel.RecommendedOn,
                 Safety = SafetyLevel.Safe,
                 WindowsDefaultState = true,
-                SafetyNote = "Windows-11-Standard für moderne PCIe-GPUs. Revert lässt MSISupported sicher auf 1 (kein Legacy-INTx-Downgrade!).",
+                SafetyNote = Localizer.T(
+                    "Windows-11-Standard für moderne PCIe-GPUs. Revert lässt MSISupported sicher auf 1 (kein Legacy-INTx-Downgrade!).",
+                    "Windows 11 default for modern PCIe GPUs. Revert safely keeps MSISupported at 1 (no legacy INTx downgrade!)."),
                 RequiresReboot = true,
-                WhyOn = "Ersetzt geteilte Legacy-IRQs durch moderne PCIe-MSI-Interrupts → geringere DPC-Latenz. Nutzt PowerShell/CIM statt entferntem wmic.exe.",
-                WhyOff = "Standardmäßig auf modernen GPUs ohnehin aktiv; kein Grund auszuschalten.",
+                WhyOn = Localizer.T(
+                    "Ersetzt geteilte Legacy-IRQs durch moderne PCIe-MSI-Interrupts → geringere DPC-Latenz. Nutzt PowerShell/CIM statt entferntem wmic.exe.",
+                    "Replaces shared legacy IRQs with modern PCIe MSI interrupts for lower DPC latency. Uses PowerShell/CIM instead of removed wmic.exe."),
+                WhyOff = Localizer.T(
+                    "Standardmäßig auf modernen GPUs ohnehin aktiv; kein Grund auszuschalten.",
+                    "Already enabled by default on modern GPUs; no reason to disable."),
                 TechnicalSummary = @"Win32_VideoController → HKLM\SYSTEM\CurrentControlSet\Enum\<PNPDeviceID>\...\MSISupported = 1",
                 CheckState = () => CheckPciMsiState("Win32_VideoController"),
                 Apply = log => SetPciMsiState("Win32_VideoController", 1, log),
                 Revert = log =>
                 {
-                    log("GPU MSI-Mode bleibt aus Sicherheitsgründen auf 1 (Windows-11-Standard für PCIe-GPUs; Legacy-INTx würde Instabilität riskieren).");
+                    log(Localizer.T(
+                        "GPU MSI-Mode bleibt aus Sicherheitsgründen auf 1 (Windows-11-Standard für PCIe-GPUs; Legacy-INTx würde Instabilität riskieren).",
+                        "GPU MSI mode kept at 1 for safety (Windows 11 default for PCIe GPUs; legacy INTx risks instability)."));
                     return true;
                 }
             },
@@ -250,27 +338,37 @@ public static class TweakCatalogService
             {
                 Id = "nvidia_telemetry",
                 Category = TweakCategory.NvidiaGpu,
-                Title = "NVIDIA Telemetrie-Tasks deaktivieren",
-                ShortDescription = "Stoppt NvTmRep/NvTmMon Crash- & Telemetrie-Aufgaben sicher.",
+                Title = Localizer.T(
+                    "NVIDIA Telemetrie-Tasks deaktivieren",
+                    "Disable NVIDIA telemetry tasks"),
+                ShortDescription = Localizer.T(
+                    "Stoppt NvTmRep/NvTmMon Crash- & Telemetrie-Aufgaben sicher.",
+                    "Safely stops NvTmRep/NvTmMon crash & telemetry tasks."),
                 Recommendation = RecommendationLevel.RecommendedOn,
                 Safety = SafetyLevel.Safe,
-                SafetyNote = "Deaktiviert nur Crash-/Telemetrie-Uploads; NVIDIA-Treiber, TDR & ShadowPlay bleiben unangetastet.",
-                WhyOn = "Verhindert Hintergrund-Telemetrie-Uploads, ohne Treiberstabilität (TDR), WriteCombining oder die NVIDIA App zu beschädigen.",
-                WhyOff = "Nur anlassen, wenn du automatische Crash-Berichte an NVIDIA senden möchtest.",
+                SafetyNote = Localizer.T(
+                    "Deaktiviert nur Crash-/Telemetrie-Uploads; NVIDIA-Treiber, TDR & ShadowPlay bleiben unangetastet.",
+                    "Only disables crash/telemetry uploads; NVIDIA driver, TDR & ShadowPlay stay untouched."),
+                WhyOn = Localizer.T(
+                    "Verhindert Hintergrund-Telemetrie-Uploads, ohne Treiberstabilität (TDR), WriteCombining oder die NVIDIA App zu beschädigen.",
+                    "Stops background telemetry uploads without affecting driver stability (TDR), WriteCombining, or the NVIDIA App."),
+                WhyOff = Localizer.T(
+                    "Nur anlassen, wenn du automatische Crash-Berichte an NVIDIA senden möchtest.",
+                    "Only leave on if you want to send automatic crash reports to NVIDIA."),
                 TechnicalSummary = "Disable-ScheduledTask NvTmRep*, NvTmMon* + NvControlPanel2 OptInOrOutPreference=0",
                 CheckState = () => RegistryHelper.ReadDword(RegistryHive.LocalMachine, @"SOFTWARE\NVIDIA Corporation\NvControlPanel2\Client", "OptInOrOutPreference") == 0,
                 Apply = log =>
                 {
                     RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\NVIDIA Corporation\NvControlPanel2\Client", "OptInOrOutPreference", 0);
                     CommandRunner.RunPowerShell("Get-ScheduledTask -TaskName 'NvTmRep*','NvTmMon*' -ErrorAction SilentlyContinue | Disable-ScheduledTask -ErrorAction SilentlyContinue | Out-Null", 20000);
-                    log("NVIDIA Telemetrie-Tasks & Opt-In deaktiviert.");
+                    log(Localizer.T("NVIDIA Telemetrie-Tasks & Opt-In deaktiviert.", "NVIDIA telemetry tasks & opt-in disabled."));
                     return true;
                 },
                 Revert = log =>
                 {
                     RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\NVIDIA Corporation\NvControlPanel2\Client", "OptInOrOutPreference", 1);
                     CommandRunner.RunPowerShell("Get-ScheduledTask -TaskName 'NvTmRep*','NvTmMon*' -ErrorAction SilentlyContinue | Enable-ScheduledTask -ErrorAction SilentlyContinue | Out-Null", 20000);
-                    log("NVIDIA Telemetrie-Tasks wieder aktiviert.");
+                    log(Localizer.T("NVIDIA Telemetrie-Tasks wieder aktiviert.", "NVIDIA telemetry tasks re-enabled."));
                     return true;
                 }
             },
@@ -278,14 +376,24 @@ public static class TweakCatalogService
             {
                 Id = "nvidia_disable_pstates",
                 Category = TweakCategory.NvidiaGpu,
-                Title = "NVIDIA Dynamic P-States deaktivieren (KBoost)",
-                ShortDescription = "Zwingt die GPU permanent in den höchsten Taktzustand (dynamische Suche statt \\0000).",
+                Title = Localizer.T(
+                    "NVIDIA Dynamic P-States deaktivieren (KBoost)",
+                    "Disable NVIDIA Dynamic P-States (KBoost)"),
+                ShortDescription = Localizer.T(
+                    "Zwingt die GPU permanent in den höchsten Taktzustand (dynamische Suche statt \\0000).",
+                    "Locks the GPU to its highest clock state (dynamic lookup instead of \\0000)."),
                 Recommendation = RecommendationLevel.RecommendedOff,
                 Safety = SafetyLevel.UnsafeRisk,
-                SafetyNote = "Dauerhafte Maximal-Taktrate: 30–60 W höherer Idle-Verbrauch, höhere Temperaturen & Lüfterlärm.",
+                SafetyNote = Localizer.T(
+                    "Dauerhafte Maximal-Taktrate: 30–60 W höherer Idle-Verbrauch, höhere Temperaturen & Lüfterlärm.",
+                    "Constant max clocks: 30-60 W higher idle power draw, warmer GPU & louder fans."),
                 RequiresReboot = true,
-                WhyOn = "Kann in sehr CPU-limitierten Low-GPU-Load-Spielen (z. B. CS2 1080p Low) minimale Taktsprünge verhindern.",
-                WhyOff = "Deutlich höherer Idle-Stromverbrauch (30–60 W), wärmere GPU & lauterer Lüfter. Besser über 'Maximale Leistung bevorzugen' in deiner .nip regeln!",
+                WhyOn = Localizer.T(
+                    "Kann in sehr CPU-limitierten Low-GPU-Load-Spielen (z. B. CS2 1080p Low) minimale Taktsprünge verhindern.",
+                    "Can prevent minor clock dips in very CPU-bound low-GPU-load games (e.g. CS2 1080p Low)."),
+                WhyOff = Localizer.T(
+                    "Deutlich höherer Idle-Stromverbrauch (30–60 W), wärmere GPU & lauterer Lüfter. Besser über 'Maximale Leistung bevorzugen' in deiner .nip regeln!",
+                    "Much higher idle power draw (30-60 W), hotter GPU & louder fans. Better handled via 'Prefer maximum performance' in your .nip profile!"),
                 TechnicalSummary = @"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-...}\<NVIDIA> → DisableDynamicPstate = 1",
                 CheckState = () => CheckNvidiaDisablePstate(),
                 Apply = log => SetNvidiaDisablePstate(true, log),
@@ -297,13 +405,23 @@ public static class TweakCatalogService
             {
                 Id = "powerplan_tune",
                 Category = TweakCategory.CpuPowerStorage,
-                Title = "Aktiven Energieplan tunen (Balanced bleibt erhalten!)",
-                ShortDescription = "Schaltet PCIe ASPM, USB Selective Suspend & HDD-Sleep im aktiven Plan aus.",
+                Title = Localizer.T(
+                    "Aktiven Energieplan tunen (Balanced bleibt erhalten!)",
+                    "Tune active power plan (keeps Balanced!)"),
+                ShortDescription = Localizer.T(
+                    "Schaltet PCIe ASPM, USB Selective Suspend & HDD-Sleep im aktiven Plan aus.",
+                    "Disables PCIe ASPM, USB Selective Suspend & HDD sleep in the active plan."),
                 Recommendation = RecommendationLevel.RecommendedOn,
                 Safety = SafetyLevel.Safe,
-                SafetyNote = "Löscht keine Energiepläne und erhält AMD-X3D- & Intel-Hybrid-Scheduling vollständig.",
-                WhyOn = "Löscht KEINE Windows-Standardpläne! Erhält Balanced (zwingend für AMD Ryzen X3D Core Parking & Intel Thread Director), verhindert aber PCIe-, USB- und Laufwerks-Aufwachlatenzen.",
-                WhyOff = "Auf Laptops im Akkubetrieb sollten PCIe ASPM und USB Selective Suspend aktiv bleiben.",
+                SafetyNote = Localizer.T(
+                    "Löscht keine Energiepläne und erhält AMD-X3D- & Intel-Hybrid-Scheduling vollständig.",
+                    "Does not delete power plans and keeps AMD X3D & Intel hybrid scheduling intact."),
+                WhyOn = Localizer.T(
+                    "Löscht KEINE Windows-Standardpläne! Erhält Balanced (zwingend für AMD Ryzen X3D Core Parking & Intel Thread Director), verhindert aber PCIe-, USB- und Laufwerks-Aufwachlatenzen.",
+                    "Does NOT delete default Windows plans! Keeps Balanced (required for AMD Ryzen X3D Core Parking & Intel Thread Director), while avoiding PCIe, USB, and disk wake latency."),
+                WhyOff = Localizer.T(
+                    "Auf Laptops im Akkubetrieb sollten PCIe ASPM und USB Selective Suspend aktiv bleiben.",
+                    "On laptops running on battery, PCIe ASPM and USB Selective Suspend should stay enabled."),
                 TechnicalSummary = "powercfg /setacvalueindex SCHEME_CURRENT → PCIe ASPM=0, USB Suspend=0, Disk Idle=0",
                 CheckState = () => CheckPowerSettingAc(SubPciExpress, GuidAspm) == 0
                                 && CheckPowerSettingAc(SubUsb, GuidUsbSuspend) == 0
@@ -314,7 +432,7 @@ public static class TweakCatalogService
                     CommandRunner.Run("powercfg.exe", $"/setacvalueindex SCHEME_CURRENT {SubUsb} {GuidUsbSuspend} 0", 10000);
                     CommandRunner.Run("powercfg.exe", $"/setacvalueindex SCHEME_CURRENT {SubDisk} {GuidDiskIdle} 0", 10000);
                     CommandRunner.Run("powercfg.exe", "/setactive SCHEME_CURRENT", 10000);
-                    log("Aktiver Energieplan getunt (ASPM=0, USB-Suspend=0, Disk-Sleep=0).");
+                    log(Localizer.T("Aktiver Energieplan getunt (ASPM=0, USB-Suspend=0, Disk-Sleep=0).", "Active power plan tuned (ASPM=0, USB-Suspend=0, Disk-Sleep=0)."));
                     return true;
                 },
                 Revert = log =>
@@ -323,7 +441,7 @@ public static class TweakCatalogService
                     CommandRunner.Run("powercfg.exe", $"/setacvalueindex SCHEME_CURRENT {SubUsb} {GuidUsbSuspend} 1", 10000);
                     CommandRunner.Run("powercfg.exe", $"/setacvalueindex SCHEME_CURRENT {SubDisk} {GuidDiskIdle} 1200", 10000);
                     CommandRunner.Run("powercfg.exe", "/setactive SCHEME_CURRENT", 10000);
-                    log("Energieplan-Subsettings auf Windows-Standard zurückgesetzt.");
+                    log(Localizer.T("Energieplan-Subsettings auf Windows-Standard zurückgesetzt.", "Power plan subsettings reset to Windows defaults."));
                     return true;
                 }
             },
@@ -331,27 +449,37 @@ public static class TweakCatalogService
             {
                 Id = "nvme_idle_timeout",
                 Category = TweakCategory.CpuPowerStorage,
-                Title = "NVMe Idle Timeout auf Netzbetrieb deaktivieren",
-                ShortDescription = "Verhindert aggressives APST-Schlafengehen der SSD beim Textur-/Map-Streaming.",
+                Title = Localizer.T(
+                    "NVMe Idle Timeout auf Netzbetrieb deaktivieren",
+                    "Disable NVMe idle timeout on AC power"),
+                ShortDescription = Localizer.T(
+                    "Verhindert aggressives APST-Schlafengehen der SSD beim Textur-/Map-Streaming.",
+                    "Prevents aggressive SSD APST sleep during texture and map streaming."),
                 Recommendation = hw.IsLaptop ? RecommendationLevel.Optional : RecommendationLevel.RecommendedOn,
                 Safety = SafetyLevel.Conditional,
-                SafetyNote = "Auf Desktop-PCs sicher; auf Laptops oder kompakten Mini-PCs leicht höhere SSD-Leerlauftemperatur.",
-                WhyOn = "Manche NVMe-SSDs wechseln nach wenigen Millisekunden in tiefe Stromsparmodi; beim Nachladen von Spiel-Assets entsteht sonst ein kurzer Frame-Time-Spike.",
-                WhyOff = "Auf Laptops senkt das Standard-Timeout (100 ms) leicht die SSD-Temperatur und schont den Akku.",
+                SafetyNote = Localizer.T(
+                    "Auf Desktop-PCs sicher; auf Laptops oder kompakten Mini-PCs leicht höhere SSD-Leerlauftemperatur.",
+                    "Safe on desktops; slightly higher idle SSD temperature on laptops or compact mini-PCs."),
+                WhyOn = Localizer.T(
+                    "Manche NVMe-SSDs wechseln nach wenigen Millisekunden in tiefe Stromsparmodi; beim Nachladen von Spiel-Assets entsteht sonst ein kurzer Frame-Time-Spike.",
+                    "Some NVMe SSDs drop into deep sleep after a few milliseconds, causing short frame-time spikes when streaming game assets."),
+                WhyOff = Localizer.T(
+                    "Auf Laptops senkt das Standard-Timeout (100 ms) leicht die SSD-Temperatur und schont den Akku.",
+                    "On laptops, the default timeout (100 ms) slightly lowers SSD temps and saves battery."),
                 TechnicalSummary = @"powercfg /setacvalueindex SCHEME_CURRENT SUB_DISK d639518a-e56d-4345-8af2-b9f32fb26109 0",
                 CheckState = () => CheckPowerSettingAc(SubDisk, GuidNvmeIdle) == 0,
                 Apply = log =>
                 {
                     CommandRunner.Run("powercfg.exe", $"/setacvalueindex SCHEME_CURRENT {SubDisk} {GuidNvmeIdle} 0", 10000);
                     CommandRunner.Run("powercfg.exe", "/setactive SCHEME_CURRENT", 10000);
-                    log("NVMe Primary Idle Timeout (AC) auf 0 ms gesetzt.");
+                    log(Localizer.T("NVMe Primary Idle Timeout (AC) auf 0 ms gesetzt.", "NVMe primary idle timeout (AC) set to 0 ms."));
                     return true;
                 },
                 Revert = log =>
                 {
                     CommandRunner.Run("powercfg.exe", $"/setacvalueindex SCHEME_CURRENT {SubDisk} {GuidNvmeIdle} 100", 10000);
                     CommandRunner.Run("powercfg.exe", "/setactive SCHEME_CURRENT", 10000);
-                    log("NVMe Primary Idle Timeout (AC) auf 100 ms zurückgesetzt.");
+                    log(Localizer.T("NVMe Primary Idle Timeout (AC) auf 100 ms zurückgesetzt.", "NVMe primary idle timeout (AC) reset to 100 ms."));
                     return true;
                 }
             },
@@ -359,46 +487,78 @@ public static class TweakCatalogService
             {
                 Id = "fast_startup_off",
                 Category = TweakCategory.CpuPowerStorage,
-                Title = "Windows Schnellstart (Fast Startup) deaktivieren",
-                ShortDescription = "Erzwingt sauberen Kaltstart statt Hybrid-Ruhezustand.",
+                Title = Localizer.T(
+                    "Windows Schnellstart (Fast Startup) deaktivieren",
+                    "Disable Windows Fast Startup"),
+                ShortDescription = Localizer.T(
+                    "Erzwingt sauberen Kaltstart statt Hybrid-Ruhezustand.",
+                    "Forces a clean cold boot instead of hybrid hibernation."),
                 Recommendation = RecommendationLevel.RecommendedOn,
                 Safety = SafetyLevel.Safe,
-                SafetyNote = "Erhöht sogar die Langzeit-Stabilität, da Kernel & Treiber bei jedem Boot frisch initialisiert werden.",
-                WhyOn = "Fast Startup konserviert Kernel- und Treiberzustände auf der SSD. Das führt oft zu mitgeschleppten RAM-Leaks, Stuttern oder BSODs. Auf NVMe-SSDs kostet ein echter Kaltstart <2 Sekunden.",
-                WhyOff = "Nur anlassen, falls jede Boot-Sekunde auf einem älteren Laptop zählt.",
-                TechnicalSummary = @"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power → HiberbootEnabled = 0 (Standard: 1)",
+                SafetyNote = Localizer.T(
+                    "Erhöht sogar die Langzeit-Stabilität, da Kernel & Treiber bei jedem Boot frisch initialisiert werden.",
+                    "Improves long-term stability since kernel & drivers initialize fresh on every boot."),
+                WhyOn = Localizer.T(
+                    "Fast Startup konserviert Kernel- und Treiberzustände auf der SSD. Das führt oft zu mitgeschleppten RAM-Leaks, Stuttern oder BSODs. Auf NVMe-SSDs kostet ein echter Kaltstart <2 Sekunden.",
+                    "Fast Startup saves kernel and driver state to the SSD, often carrying over RAM leaks, stutters, or BSODs. On NVMe SSDs a true cold boot adds <2 seconds."),
+                WhyOff = Localizer.T(
+                    "Nur anlassen, falls jede Boot-Sekunde auf einem älteren Laptop zählt.",
+                    "Only leave on if every boot second matters on an older laptop."),
+                TechnicalSummary = Localizer.T(
+                    @"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power → HiberbootEnabled = 0 (Standard: 1)",
+                    @"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power → HiberbootEnabled = 0 (default: 1)"),
                 CheckState = () => RegistryHelper.ReadDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\Session Manager\Power", "HiberbootEnabled") == 0,
-                Apply = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\Session Manager\Power", "HiberbootEnabled", 0); log("Fast Startup deaktiviert."); return true; },
-                Revert = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\Session Manager\Power", "HiberbootEnabled", 1); log("Fast Startup aktiviert."); return true; }
+                Apply = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\Session Manager\Power", "HiberbootEnabled", 0); log(Localizer.T("Fast Startup deaktiviert.", "Fast Startup disabled.")); return true; },
+                Revert = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\Session Manager\Power", "HiberbootEnabled", 1); log(Localizer.T("Fast Startup aktiviert.", "Fast Startup enabled.")); return true; }
             },
             new()
             {
                 Id = "power_throttling_off",
                 Category = TweakCategory.CpuPowerStorage,
-                Title = "Windows Power Throttling deaktivieren",
-                ShortDescription = "Verhindert aggressives Drosseln von Begleitprozessen (Discord, Audio, Anti-Cheat).",
+                Title = Localizer.T(
+                    "Windows Power Throttling deaktivieren",
+                    "Disable Windows Power Throttling"),
+                ShortDescription = Localizer.T(
+                    "Verhindert aggressives Drosseln von Begleitprozessen (Discord, Audio, Anti-Cheat).",
+                    "Prevents aggressive throttling of helper apps (Discord, audio, anti-cheat)."),
                 Recommendation = hw.IsLaptop ? RecommendationLevel.RecommendedOff : RecommendationLevel.Optional,
                 Safety = SafetyLevel.Conditional,
-                SafetyNote = "Auf Intel-Hybrid-CPUs (P-/E-Cores) & Laptops besser auf Standard (AUS) lassen.",
+                SafetyNote = Localizer.T(
+                    "Auf Intel-Hybrid-CPUs (P-/E-Cores) & Laptops besser auf Standard (AUS) lassen.",
+                    "Better left at default (OFF) on Intel hybrid CPUs (P-/E-cores) & laptops."),
                 RequiresReboot = true,
-                WhyOn = "Hält Discord, Voice-Tools, Streaming-Software und Anti-Cheat-Helfer ohne künstliches CPU-Limit.",
-                WhyOff = "Auf Laptops spart Power Throttling Akku; auf Intel Hybrid-CPUs kann es Hintergrundlast effizient auf E-Cores lenken.",
+                WhyOn = Localizer.T(
+                    "Hält Discord, Voice-Tools, Streaming-Software und Anti-Cheat-Helfer ohne künstliches CPU-Limit.",
+                    "Keeps Discord, voice apps, streaming tools, and anti-cheat helpers free of artificial CPU limits."),
+                WhyOff = Localizer.T(
+                    "Auf Laptops spart Power Throttling Akku; auf Intel Hybrid-CPUs kann es Hintergrundlast effizient auf E-Cores lenken.",
+                    "Saves battery on laptops; on Intel hybrid CPUs it can steer background load onto E-cores."),
                 TechnicalSummary = @"HKLM\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling → PowerThrottlingOff = 1",
                 CheckState = () => RegistryHelper.ReadDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\Power\PowerThrottling", "PowerThrottlingOff") == 1,
-                Apply = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\Power\PowerThrottling", "PowerThrottlingOff", 1); log("Power Throttling deaktiviert."); return true; },
-                Revert = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\Power\PowerThrottling", "PowerThrottlingOff", 0); log("Power Throttling auf Standard aktiviert."); return true; }
+                Apply = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\Power\PowerThrottling", "PowerThrottlingOff", 1); log(Localizer.T("Power Throttling deaktiviert.", "Power Throttling disabled.")); return true; },
+                Revert = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\Power\PowerThrottling", "PowerThrottlingOff", 0); log(Localizer.T("Power Throttling auf Standard aktiviert.", "Power Throttling reset to default (enabled).")); return true; }
             },
             new()
             {
                 Id = "ntfs_ssd",
                 Category = TweakCategory.CpuPowerStorage,
-                Title = "NTFS & SSD-TRIM Optimierung",
-                ShortDescription = "Deaktiviert LastAccess-Zeitstempel und stellt TRIM sicher (ohne schädliches mftzone 4).",
+                Title = Localizer.T(
+                    "NTFS & SSD-TRIM Optimierung",
+                    "NTFS & SSD TRIM optimization"),
+                ShortDescription = Localizer.T(
+                    "Deaktiviert LastAccess-Zeitstempel und stellt TRIM sicher (ohne schädliches mftzone 4).",
+                    "Disables LastAccess timestamps and ensures TRIM is active (without harmful mftzone 4)."),
                 Recommendation = RecommendationLevel.RecommendedOn,
                 Safety = SafetyLevel.Safe,
-                SafetyNote = "Offizielle fsutil-Standardoption; reduziert unnötige Schreiblast auf NVMe-SSDs.",
-                WhyOn = "Spart unnötige SSD-Schreibvorgänge bei jedem Dateilesen und garantiert aktives SSD-TRIM.",
-                WhyOff = "Nur deaktivieren, falls spezielle Backup-Software NTFS LastAccess-Timestamps benötigt.",
+                SafetyNote = Localizer.T(
+                    "Offizielle fsutil-Standardoption; reduziert unnötige Schreiblast auf NVMe-SSDs.",
+                    "Official fsutil option; reduces unnecessary write load on NVMe SSDs."),
+                WhyOn = Localizer.T(
+                    "Spart unnötige SSD-Schreibvorgänge bei jedem Dateilesen und garantiert aktives SSD-TRIM.",
+                    "Avoids unnecessary SSD writes on file reads and ensures SSD TRIM is active."),
+                WhyOff = Localizer.T(
+                    "Nur deaktivieren, falls spezielle Backup-Software NTFS LastAccess-Timestamps benötigt.",
+                    "Only disable if specialized backup software needs NTFS LastAccess timestamps."),
                 TechnicalSummary = "fsutil behavior set disablelastaccess 1 | disabledeletenotify 0 | encryptpagingfile 0",
                 CheckState = () =>
                 {
@@ -410,13 +570,13 @@ public static class TweakCatalogService
                     CommandRunner.Run("fsutil.exe", "behavior set disablelastaccess 1", 10000);
                     CommandRunner.Run("fsutil.exe", "behavior set disabledeletenotify 0", 10000);
                     CommandRunner.Run("fsutil.exe", "behavior set encryptpagingfile 0", 10000);
-                    log("NTFS LastAccess deaktiviert & TRIM/Pagefile-Crypto geprüft.");
+                    log(Localizer.T("NTFS LastAccess deaktiviert & TRIM/Pagefile-Crypto geprüft.", "NTFS LastAccess disabled & TRIM/pagefile encryption checked."));
                     return true;
                 },
                 Revert = log =>
                 {
                     CommandRunner.Run("fsutil.exe", "behavior set disablelastaccess 2", 10000);
-                    log("NTFS LastAccess auf Windows-Standard (2 = Systemverwaltet) zurückgesetzt.");
+                    log(Localizer.T("NTFS LastAccess auf Windows-Standard (2 = Systemverwaltet) zurückgesetzt.", "NTFS LastAccess reset to Windows default (2 = system managed)."));
                     return true;
                 }
             },
@@ -424,17 +584,23 @@ public static class TweakCatalogService
             {
                 Id = "memory_compression_off",
                 Category = TweakCategory.Ram,
-                Title = "RAM Memory Compression deaktivieren",
+                Title = Localizer.T(
+                    "RAM Memory Compression deaktivieren",
+                    "Disable RAM Memory Compression"),
                 ShortDescription = hw.RamTotalGb >= 32
-                    ? $"Bei dir sinnvoll ({hw.RamTotalGb:0.#} GB RAM erkannt)."
-                    : $"Bei dir NICHT empfohlen ({hw.RamTotalGb:0.#} GB RAM < 32 GB).",
+                    ? Localizer.T($"Bei dir sinnvoll ({hw.RamTotalGb:0.#} GB RAM erkannt).", $"Sensible on your PC ({hw.RamTotalGb:0.#} GB RAM detected).")
+                    : Localizer.T($"Bei dir NICHT empfohlen ({hw.RamTotalGb:0.#} GB RAM < 32 GB).", $"NOT recommended on your PC ({hw.RamTotalGb:0.#} GB RAM < 32 GB)."),
                 Recommendation = hw.RamTotalGb >= 32 ? RecommendationLevel.Optional : RecommendationLevel.RecommendedOff,
                 Safety = hw.RamTotalGb >= 32 ? SafetyLevel.Conditional : SafetyLevel.UnsafeRisk,
                 SafetyNote = hw.RamTotalGb >= 32
-                    ? "Mit ≥32 GB RAM vertretbar, bei sehr RAM-hungrigem Multitasking ggf. wieder einschalten."
-                    : "Bei <32 GB RAM drohen Auslagerungs-Ruckler (Pagefile-Stutter) und OOM-Fehler!",
-                WhyOn = "Ab 32 GB+ RAM spart das Abschalten minimale CPU-Last bei der Speicherverwaltung, da genug freier physischer Speicher vorhanden ist.",
-                WhyOff = "Bei 16 GB RAM verhindert Memory Compression teure SSD-Pagefile-Zugriffe (Mikroruckler).",
+                    ? Localizer.T("Mit ≥32 GB RAM vertretbar, bei sehr RAM-hungrigem Multitasking ggf. wieder einschalten.", "Acceptable with ≥32 GB RAM; re-enable if you run heavy RAM multitasking.")
+                    : Localizer.T("Bei <32 GB RAM drohen Auslagerungs-Ruckler (Pagefile-Stutter) und OOM-Fehler!", "Under 32 GB RAM this can cause pagefile stutter and out-of-memory errors!"),
+                WhyOn = Localizer.T(
+                    "Ab 32 GB+ RAM spart das Abschalten minimale CPU-Last bei der Speicherverwaltung, da genug freier physischer Speicher vorhanden ist.",
+                    "With 32 GB+ RAM, turning this off saves minor memory-management CPU load since plenty of physical RAM is free."),
+                WhyOff = Localizer.T(
+                    "Bei 16 GB RAM verhindert Memory Compression teure SSD-Pagefile-Zugriffe (Mikroruckler).",
+                    "On 16 GB RAM, Memory Compression avoids costly SSD pagefile reads (micro-stutters)."),
                 TechnicalSummary = "Disable-MMAgent -MemoryCompression (Revert: Enable-MMAgent -MemoryCompression)",
                 RequiresReboot = true,
                 CheckState = () =>
@@ -446,13 +612,17 @@ public static class TweakCatalogService
                 Apply = log =>
                 {
                     var res = CommandRunner.RunPowerShell("Disable-MMAgent -MemoryCompression -ErrorAction Stop", 20000);
-                    log(res.Success ? "Memory Compression deaktiviert." : $"Hinweis/Fehler: {res.StdErr}");
+                    log(res.Success
+                        ? Localizer.T("Memory Compression deaktiviert.", "Memory Compression disabled.")
+                        : Localizer.T($"Hinweis/Fehler: {res.StdErr}", $"Note/error: {res.StdErr}"));
                     return res.Success || !RamOptimizerService.GetMmAgentState().SysMainRunning;
                 },
                 Revert = log =>
                 {
                     var res = CommandRunner.RunPowerShell("Enable-MMAgent -MemoryCompression -ErrorAction Stop", 20000);
-                    log(res.Success ? "Memory Compression aktiviert." : $"Fehler: {res.StdErr}");
+                    log(res.Success
+                        ? Localizer.T("Memory Compression aktiviert.", "Memory Compression enabled.")
+                        : Localizer.T($"Fehler: {res.StdErr}", $"Error: {res.StdErr}"));
                     return res.Success;
                 }
             },
@@ -460,15 +630,23 @@ public static class TweakCatalogService
             {
                 Id = "ram_page_combining_off",
                 Category = TweakCategory.Ram,
-                Title = "RAM Page Combining deaktivieren (SYNEZ)",
-                ShortDescription = "Stoppt periodische Hintergrund-RAM-Scans nach doppelten Speicherseiten.",
+                Title = Localizer.T(
+                    "RAM Page Combining deaktivieren (SYNEZ)",
+                    "Disable RAM Page Combining (SYNEZ)"),
+                ShortDescription = Localizer.T(
+                    "Stoppt periodische Hintergrund-RAM-Scans nach doppelten Speicherseiten.",
+                    "Stops periodic background RAM scans for duplicate memory pages."),
                 Recommendation = hw.RamTotalGb >= 15.5 ? RecommendationLevel.Optional : RecommendationLevel.RecommendedOff,
                 Safety = hw.RamTotalGb >= 15.5 ? SafetyLevel.Conditional : SafetyLevel.UnsafeRisk,
                 SafetyNote = hw.RamTotalGb >= 15.5
-                    ? "Ab 16 GB RAM unbedenklich und jederzeit umkehrbar (Neustart erforderlich)."
-                    : "Bei unter 16 GB RAM hilft Page Combining, knappen Speicher einzusparen.",
-                WhyOn = "Verhindert, dass Windows während des Spielens deinen gesamten RAM nach Duplikaten scannt (spart Hintergrund-CPU-Zyklen).",
-                WhyOff = "Auf PCs mit wenig RAM (≤8–12 GB) kann Page Combining einige hundert MB sparen.",
+                    ? Localizer.T("Ab 16 GB RAM unbedenklich und jederzeit umkehrbar (Neustart erforderlich).", "Safe at 16 GB RAM or more and reversible anytime (reboot required).")
+                    : Localizer.T("Bei unter 16 GB RAM hilft Page Combining, knappen Speicher einzusparen.", "Below 16 GB RAM, Page Combining helps save tight memory."),
+                WhyOn = Localizer.T(
+                    "Verhindert, dass Windows während des Spielens deinen gesamten RAM nach Duplikaten scannt (spart Hintergrund-CPU-Zyklen).",
+                    "Stops Windows from scanning all of RAM for duplicate pages while gaming (saves background CPU cycles)."),
+                WhyOff = Localizer.T(
+                    "Auf PCs mit wenig RAM (≤8–12 GB) kann Page Combining einige hundert MB sparen.",
+                    "On low-RAM PCs (≤8-12 GB), Page Combining can save a few hundred MB."),
                 TechnicalSummary = "HKLM\\...\\Memory Management\\DisablePageCombining=1 + Disable-MMAgent -PageCombining",
                 RequiresReboot = true,
                 CheckState = () =>
@@ -490,7 +668,7 @@ public static class TweakCatalogService
                     {
                         CommandRunner.RunPowerShell("Disable-MMAgent -PageCombining -ErrorAction SilentlyContinue", 15000);
                     }
-                    log("RAM Page Combining deaktiviert (DisablePageCombining=1).");
+                    log(Localizer.T("RAM Page Combining deaktiviert (DisablePageCombining=1).", "RAM Page Combining disabled (DisablePageCombining=1)."));
                     return true;
                 },
                 Revert = log =>
@@ -503,7 +681,7 @@ public static class TweakCatalogService
                     {
                         CommandRunner.RunPowerShell("Enable-MMAgent -PageCombining -ErrorAction SilentlyContinue", 15000);
                     }
-                    log("RAM Page Combining auf Windows-Standard zurückgesetzt.");
+                    log(Localizer.T("RAM Page Combining auf Windows-Standard zurückgesetzt.", "RAM Page Combining reset to Windows defaults."));
                     return true;
                 }
             },
@@ -511,13 +689,23 @@ public static class TweakCatalogService
             {
                 Id = "ram_app_preloading_off",
                 Category = TweakCategory.Ram,
-                Title = "App-Prelaunch & Launch-Prefetching aus (SYNEZ)",
-                ShortDescription = "Stoppt das Vorab-Laden von Apps in den RAM — lässt SysMain dabei unangetastet.",
+                Title = Localizer.T(
+                    "App-Prelaunch & Launch-Prefetching aus (SYNEZ)",
+                    "Disable app prelaunch & launch prefetching (SYNEZ)"),
+                ShortDescription = Localizer.T(
+                    "Stoppt das Vorab-Laden von Apps in den RAM — lässt SysMain dabei unangetastet.",
+                    "Stops preloading apps into RAM while leaving SysMain untouched."),
                 Recommendation = RecommendationLevel.RecommendedOn,
                 Safety = SafetyLevel.Safe,
-                SafetyNote = "Sicherer als blindes SysMain-Abschalten: Memory Compression bleibt unabhängig steuerbar.",
-                WhyOn = "Auf NVMe/SATA-SSDs öffnen Apps auch ohne Preloading sofort, während kein unnötiger RAM vorab belegt wird.",
-                WhyOff = "Nur auf sehr langsamen mechanischen HDDs kann Vorab-Prefetching spürbar helfen.",
+                SafetyNote = Localizer.T(
+                    "Sicherer als blindes SysMain-Abschalten: Memory Compression bleibt unabhängig steuerbar.",
+                    "Safer than disabling SysMain blindly: Memory Compression stays independently controllable."),
+                WhyOn = Localizer.T(
+                    "Auf NVMe/SATA-SSDs öffnen Apps auch ohne Preloading sofort, während kein unnötiger RAM vorab belegt wird.",
+                    "On NVMe/SATA SSDs, apps open fast without preloading while avoiding wasted RAM."),
+                WhyOff = Localizer.T(
+                    "Nur auf sehr langsamen mechanischen HDDs kann Vorab-Prefetching spürbar helfen.",
+                    "Only noticeably helps on very slow mechanical HDDs."),
                 TechnicalSummary = "Disable-MMAgent -ApplicationPreLaunch; Disable-MMAgent -ApplicationLaunchPrefetching",
                 RequiresReboot = true,
                 CheckState = () =>
@@ -531,26 +719,30 @@ public static class TweakCatalogService
                 {
                     if (!RamOptimizerService.GetMmAgentState().SysMainRunning)
                     {
-                        log("SysMain läuft nicht — App-Preloading ist bereits inaktiv.");
+                        log(Localizer.T("SysMain läuft nicht — App-Preloading ist bereits inaktiv.", "SysMain is not running — app preloading is already inactive."));
                         return true;
                     }
                     var res = CommandRunner.RunPowerShell(
                         "Disable-MMAgent -ApplicationPreLaunch -ErrorAction Stop; Disable-MMAgent -ApplicationLaunchPrefetching -ErrorAction Stop",
                         20000);
-                    log(res.Success ? "App-Prelaunch & Launch-Prefetching deaktiviert." : $"Fehler: {res.StdErr}");
+                    log(res.Success
+                        ? Localizer.T("App-Prelaunch & Launch-Prefetching deaktiviert.", "App prelaunch & launch prefetching disabled.")
+                        : Localizer.T($"Fehler: {res.StdErr}", $"Error: {res.StdErr}"));
                     return res.Success;
                 },
                 Revert = log =>
                 {
                     if (!RamOptimizerService.GetMmAgentState().SysMainRunning)
                     {
-                        log("SysMain läuft nicht — Preloading-Standard erst nach Aktivierung von SysMain wirksam.");
+                        log(Localizer.T("SysMain läuft nicht — Preloading-Standard erst nach Aktivierung von SysMain wirksam.", "SysMain is not running — preloading default takes effect once SysMain is enabled."));
                         return true;
                     }
                     var res = CommandRunner.RunPowerShell(
                         "Enable-MMAgent -ApplicationPreLaunch -ErrorAction Stop; Enable-MMAgent -ApplicationLaunchPrefetching -ErrorAction Stop",
                         20000);
-                    log(res.Success ? "App-Prelaunch & Launch-Prefetching aktiviert." : $"Fehler: {res.StdErr}");
+                    log(res.Success
+                        ? Localizer.T("App-Prelaunch & Launch-Prefetching aktiviert.", "App prelaunch & launch prefetching enabled.")
+                        : Localizer.T($"Fehler: {res.StdErr}", $"Error: {res.StdErr}"));
                     return res.Success;
                 }
             },
@@ -558,15 +750,23 @@ public static class TweakCatalogService
             {
                 Id = "ram_kernel_in_ram",
                 Category = TweakCategory.Ram,
-                Title = "Kernel im RAM halten & NTFS-File-Lookups (SYNEZ)",
-                ShortDescription = "Hält Windows-Kern & Treiber dauerhaft im RAM und vergrößert den NTFS-Metadaten-Cache.",
+                Title = Localizer.T(
+                    "Kernel im RAM halten & NTFS-File-Lookups (SYNEZ)",
+                    "Keep kernel in RAM & NTFS file lookups (SYNEZ)"),
+                ShortDescription = Localizer.T(
+                    "Hält Windows-Kern & Treiber dauerhaft im RAM und vergrößert den NTFS-Metadaten-Cache.",
+                    "Keeps Windows kernel & drivers in RAM and grows the NTFS metadata cache."),
                 Recommendation = hw.RamTotalGb >= 15.5 ? RecommendationLevel.Optional : RecommendationLevel.RecommendedOff,
                 Safety = hw.RamTotalGb >= 15.5 ? SafetyLevel.Conditional : SafetyLevel.UnsafeRisk,
                 SafetyNote = hw.RamTotalGb >= 15.5
-                    ? "Empfohlen ab 16 GB RAM (benötigt etwas mehr RAM, reduziert aber Kern-/Treiber-Auslagerung)."
-                    : "Bei unter 16 GB RAM überspringen — belegt fest mehr Arbeitsspeicher!",
-                WhyOn = "Windows-Kern & Treiber werden nicht auf die SSD ausgelagert, und NTFS-Dateizugriffe beim Streaming in Spielen bleiben reaktionsschnell.",
-                WhyOff = "Standard auf Geräten mit wenig RAM (≤8–12 GB), damit jeder freie Megabyte für Programme bleibt.",
+                    ? Localizer.T("Empfohlen ab 16 GB RAM (benötigt etwas mehr RAM, reduziert aber Kern-/Treiber-Auslagerung).", "Recommended at 16 GB RAM or more (uses slightly more RAM, reduces kernel/driver paging).")
+                    : Localizer.T("Bei unter 16 GB RAM überspringen — belegt fest mehr Arbeitsspeicher!", "Skip below 16 GB RAM — reserves more memory permanently!"),
+                WhyOn = Localizer.T(
+                    "Windows-Kern & Treiber werden nicht auf die SSD ausgelagert, und NTFS-Dateizugriffe beim Streaming in Spielen bleiben reaktionsschnell.",
+                    "Windows kernel & drivers are not paged to SSD, and NTFS file lookups during game streaming stay responsive."),
+                WhyOff = Localizer.T(
+                    "Standard auf Geräten mit wenig RAM (≤8–12 GB), damit jeder freie Megabyte für Programme bleibt.",
+                    "Default on low-RAM PCs (≤8-12 GB) so every free megabyte stays available for apps."),
                 TechnicalSummary = "DisablePagingExecutive=1 + fsutil behavior set memoryusage 2 (Revert: 0 + 1)",
                 RequiresReboot = true,
                 CheckState = () =>
@@ -589,7 +789,7 @@ public static class TweakCatalogService
                         "DisablePagingExecutive",
                         1);
                     CommandRunner.Run("fsutil.exe", "behavior set memoryusage 2", 10000);
-                    log("Kernel in RAM aktiviert (DisablePagingExecutive=1) & NTFS memoryusage=2 gesetzt.");
+                    log(Localizer.T("Kernel in RAM aktiviert (DisablePagingExecutive=1) & NTFS memoryusage=2 gesetzt.", "Kernel in RAM enabled (DisablePagingExecutive=1) & NTFS memoryusage=2 applied."));
                     return true;
                 },
                 Revert = log =>
@@ -600,7 +800,7 @@ public static class TweakCatalogService
                         "DisablePagingExecutive",
                         0);
                     CommandRunner.Run("fsutil.exe", "behavior set memoryusage 1", 10000);
-                    log("DisablePagingExecutive=0 & NTFS memoryusage=1 (Standard) wiederhergestellt.");
+                    log(Localizer.T("DisablePagingExecutive=0 & NTFS memoryusage=1 (Standard) wiederhergestellt.", "DisablePagingExecutive=0 & NTFS memoryusage=1 (default) restored."));
                     return true;
                 }
             },
@@ -608,17 +808,23 @@ public static class TweakCatalogService
             {
                 Id = "ram_hibernation_off",
                 Category = TweakCategory.Ram,
-                Title = "Ruhezustand & hiberfil.sys komplett deaktivieren (SYNEZ)",
+                Title = Localizer.T(
+                    "Ruhezustand & hiberfil.sys komplett deaktivieren (SYNEZ)",
+                    "Disable hibernation & hiberfil.sys (SYNEZ)"),
                 ShortDescription = hw.IsLaptop
-                    ? "Auf Laptops NICHT empfohlen — entfernt den Ruhezustand (Sleep bleibt)."
-                    : "Erzwingt echte Neustarts beim Herunterfahren und gibt oft 6–16 GB SSD-Speicher frei.",
+                    ? Localizer.T("Auf Laptops NICHT empfohlen — entfernt den Ruhezustand (Sleep bleibt).", "NOT recommended on laptops — removes hibernation (Sleep stays).")
+                    : Localizer.T("Erzwingt echte Neustarts beim Herunterfahren und gibt oft 6–16 GB SSD-Speicher frei.", "Forces true cold boots on shutdown and often frees 6-16 GB of SSD space."),
                 Recommendation = hw.IsLaptop ? RecommendationLevel.RecommendedOff : RecommendationLevel.Optional,
                 Safety = hw.IsLaptop ? SafetyLevel.UnsafeRisk : SafetyLevel.Conditional,
                 SafetyNote = hw.IsLaptop
-                    ? "Laptops verlieren den Ruhezustand (Hibernate), wenn der Akku leerläuft!"
-                    : "Auf Desktop-PCs sicher; Schlafmodus (Sleep) funktioniert weiterhin normal.",
-                WhyOn = "Löscht hiberfil.sys, verhindert übernommene RAM-/Treiber-Reste nach dem Herunterfahren und spart Gigabyte an SSD-Platz.",
-                WhyOff = "Auf Laptops oder wenn du den Ruhezustand (Hibernate) aktiv nutzt, unbedingt eingeschaltet lassen.",
+                    ? Localizer.T("Laptops verlieren den Ruhezustand (Hibernate), wenn der Akku leerläuft!", "Laptops lose hibernation (Hibernate) when the battery runs out!")
+                    : Localizer.T("Auf Desktop-PCs sicher; Schlafmodus (Sleep) funktioniert weiterhin normal.", "Safe on desktops; Sleep mode still works normally."),
+                WhyOn = Localizer.T(
+                    "Löscht hiberfil.sys, verhindert übernommene RAM-/Treiber-Reste nach dem Herunterfahren und spart Gigabyte an SSD-Platz.",
+                    "Deletes hiberfil.sys, avoids stale RAM/driver state after shutdown, and frees gigabytes of SSD space."),
+                WhyOff = Localizer.T(
+                    "Auf Laptops oder wenn du den Ruhezustand (Hibernate) aktiv nutzt, unbedingt eingeschaltet lassen.",
+                    "Keep enabled on laptops or if you actively use hibernation (Hibernate)."),
                 TechnicalSummary = "HiberbootEnabled=0 + powercfg /h off (Revert: powercfg /h on)",
                 CheckState = () =>
                 {
@@ -638,13 +844,17 @@ public static class TweakCatalogService
                         "HiberbootEnabled",
                         0);
                     var res = CommandRunner.Run("powercfg.exe", "/h off", 10000);
-                    log(res.Success ? "Ruhezustand & hiberfil.sys deaktiviert (powercfg /h off)." : $"Fehler: {res.StdErr}");
+                    log(res.Success
+                        ? Localizer.T("Ruhezustand & hiberfil.sys deaktiviert (powercfg /h off).", "Hibernation & hiberfil.sys disabled (powercfg /h off).")
+                        : Localizer.T($"Fehler: {res.StdErr}", $"Error: {res.StdErr}"));
                     return res.Success;
                 },
                 Revert = log =>
                 {
                     var res = CommandRunner.Run("powercfg.exe", "/h on", 10000);
-                    log(res.Success ? "Ruhezustand wieder aktiviert (powercfg /h on)." : $"Fehler: {res.StdErr}");
+                    log(res.Success
+                        ? Localizer.T("Ruhezustand wieder aktiviert (powercfg /h on).", "Hibernation re-enabled (powercfg /h on).")
+                        : Localizer.T($"Fehler: {res.StdErr}", $"Error: {res.StdErr}"));
                     return res.Success;
                 }
             },
@@ -652,31 +862,49 @@ public static class TweakCatalogService
             {
                 Id = "wu_no_drivers",
                 Category = TweakCategory.CpuPowerStorage,
-                Title = "Windows Update Treiber-Überschreibung blockieren",
-                ShortDescription = "Sicherheitsupdates bleiben aktiv, aber WU überschreibt keinen GPU-/Audio-Treiber.",
+                Title = Localizer.T(
+                    "Windows Update Treiber-Überschreibung blockieren",
+                    "Block Windows Update driver overwrites"),
+                ShortDescription = Localizer.T(
+                    "Sicherheitsupdates bleiben aktiv, aber WU überschreibt keinen GPU-/Audio-Treiber.",
+                    "Security updates stay active, while WU stops overwriting GPU/audio drivers."),
                 Recommendation = RecommendationLevel.RecommendedOn,
                 Safety = SafetyLevel.Safe,
-                SafetyNote = "Offizielle Windows-Group-Policy; Sicherheitsupdates werden weiterhin normal installiert.",
-                WhyOn = "Windows 11 installiert über Windows Update manchmal ältere WHQL-Treiber über deinen aktuellen NVIDIA-Treiber und zerschießt Profil-Settings. Sicherheitsupdates bleiben 100 % unberührt!",
-                WhyOff = "Nur deaktivieren, wenn Windows automatisch unbekannte Peripherie-Treiber nachziehen soll.",
+                SafetyNote = Localizer.T(
+                    "Offizielle Windows-Group-Policy; Sicherheitsupdates werden weiterhin normal installiert.",
+                    "Official Windows Group Policy; security updates still install normally."),
+                WhyOn = Localizer.T(
+                    "Windows 11 installiert über Windows Update manchmal ältere WHQL-Treiber über deinen aktuellen NVIDIA-Treiber und zerschießt Profil-Settings. Sicherheitsupdates bleiben 100 % unberührt!",
+                    "Windows 11 sometimes installs older WHQL drivers over your current NVIDIA driver via Windows Update, wiping profile settings. Security updates stay 100% untouched!"),
+                WhyOff = Localizer.T(
+                    "Nur deaktivieren, wenn Windows automatisch unbekannte Peripherie-Treiber nachziehen soll.",
+                    "Only disable if you want Windows to auto-fetch drivers for unknown peripherals."),
                 TechnicalSummary = @"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate → ExcludeWUDriversInQualityUpdate = 1",
                 CheckState = () => RegistryHelper.ReadDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate", "ExcludeWUDriversInQualityUpdate") == 1,
-                Apply = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate", "ExcludeWUDriversInQualityUpdate", 1); log("Windows Update Treiber-Updates blockiert."); return true; },
-                Revert = log => { RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate", "ExcludeWUDriversInQualityUpdate"); log("Windows Update Treiber-Updates wieder erlaubt."); return true; }
+                Apply = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate", "ExcludeWUDriversInQualityUpdate", 1); log(Localizer.T("Windows Update Treiber-Updates blockiert.", "Windows Update driver updates blocked.")); return true; },
+                Revert = log => { RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate", "ExcludeWUDriversInQualityUpdate"); log(Localizer.T("Windows Update Treiber-Updates wieder erlaubt.", "Windows Update driver updates allowed again.")); return true; }
             },
             new()
             {
                 Id = "ultimate_power_scheme",
                 Category = TweakCategory.CpuPowerStorage,
-                Title = "Ultimate Performance Plan zusätzlich freischalten",
+                Title = Localizer.T(
+                    "Ultimate Performance Plan zusätzlich freischalten",
+                    "Add Ultimate Performance power plan"),
                 ShortDescription = hw.IsAmdX3D
-                    ? "ACHTUNG AMD X3D: Balanced bleibt aktiv! Nicht auf Ultimate wechseln bei Dual-CCD X3D."
-                    : "Legt den Plan 'Ultimative Leistung' zusätzlich an, ohne Balanced zu löschen.",
+                    ? Localizer.T("ACHTUNG AMD X3D: Balanced bleibt aktiv! Nicht auf Ultimate wechseln bei Dual-CCD X3D.", "AMD X3D NOTE: Balanced stays active! Do not switch to Ultimate on dual-CCD X3D.")
+                    : Localizer.T("Legt den Plan 'Ultimative Leistung' zusätzlich an, ohne Balanced zu löschen.", "Adds the 'Ultimate Performance' plan alongside Balanced without deleting Balanced."),
                 Recommendation = hw.IsAmdX3D ? RecommendationLevel.RecommendedOff : RecommendationLevel.Optional,
                 Safety = SafetyLevel.Conditional,
-                SafetyNote = "Anlegen ist harmlos; aktives Umschalten darauf kann bei Dual-CCD AMD X3D & Intel Hybrid FPS kosten.",
-                WhyOn = "Schaltet den versteckten Windows-Plan zusätzlich frei, sodass du ihn in den Energieoptionen vergleichen kannst (Balanced wird niemals gelöscht!).",
-                WhyOff = "AMD Ryzen X3D & Intel Hybrid-CPUs erreichen ihre beste Gaming-Performance und 1%-Lows auf dem Windows Balanced Plan.",
+                SafetyNote = Localizer.T(
+                    "Anlegen ist harmlos; aktives Umschalten darauf kann bei Dual-CCD AMD X3D & Intel Hybrid FPS kosten.",
+                    "Adding it is harmless; switching to it can cost FPS on dual-CCD AMD X3D & Intel hybrid CPUs."),
+                WhyOn = Localizer.T(
+                    "Schaltet den versteckten Windows-Plan zusätzlich frei, sodass du ihn in den Energieoptionen vergleichen kannst (Balanced wird niemals gelöscht!).",
+                    "Adds the hidden Windows plan so you can compare it in Power Options (Balanced is never deleted!)."),
+                WhyOff = Localizer.T(
+                    "AMD Ryzen X3D & Intel Hybrid-CPUs erreichen ihre beste Gaming-Performance und 1%-Lows auf dem Windows Balanced Plan.",
+                    "AMD Ryzen X3D & Intel hybrid CPUs get best gaming performance and 1% lows on the Windows Balanced plan."),
                 TechnicalSummary = $"powercfg -duplicatescheme {UltimatePowerGuid}",
                 CheckState = () =>
                 {
@@ -687,7 +915,9 @@ public static class TweakCatalogService
                 Apply = log =>
                 {
                     var res = CommandRunner.Run("powercfg.exe", $"-duplicatescheme {UltimatePowerGuid}", 10000);
-                    log(res.Success ? "Ultimate Performance Plan zusätzlich angelegt (Balanced bleibt aktiv)." : $"Hinweis: {res.StdErr} {res.StdOut}");
+                    log(res.Success
+                        ? Localizer.T("Ultimate Performance Plan zusätzlich angelegt (Balanced bleibt aktiv).", "Ultimate Performance plan added (Balanced stays active).")
+                        : Localizer.T($"Hinweis: {res.StdErr} {res.StdOut}", $"Note: {res.StdErr} {res.StdOut}"));
                     return res.Success;
                 },
                 Revert = log =>
@@ -709,7 +939,7 @@ public static class TweakCatalogService
                             }
                         }
                     }
-                    log("Ultimate Performance Duplikate entfernt & Balanced aktiviert.");
+                    log(Localizer.T("Ultimate Performance Duplikate entfernt & Balanced aktiviert.", "Ultimate Performance duplicates removed & Balanced activated."));
                     return true;
                 }
             },
@@ -719,13 +949,23 @@ public static class TweakCatalogService
             {
                 Id = "mouse_1to1",
                 Category = TweakCategory.InputAudio,
-                Title = "Mausbeschleunigung aus & 1:1-Skalierung (sofort live)",
-                ShortDescription = "Deaktiviert 'Zeigerbeschleunigung verbessern' per Registry UND Win32-API.",
+                Title = Localizer.T(
+                    "Mausbeschleunigung aus & 1:1-Skalierung (sofort live)",
+                    "Mouse acceleration off & 1:1 scaling (instant)"),
+                ShortDescription = Localizer.T(
+                    "Deaktiviert 'Zeigerbeschleunigung verbessern' per Registry UND Win32-API.",
+                    "Disables 'Enhance pointer precision' via registry AND Win32 API."),
                 Recommendation = RecommendationLevel.RecommendedOn,
                 Safety = SafetyLevel.Safe,
-                SafetyNote = "Reine Benutzereinstellung (HKCU + SPI_SETMOUSE), sofort live und 100 % reversibel.",
-                WhyOn = "Konsistentes Muscle-Memory auf dem Desktop und in Spielen ohne Raw Input. Wirkt durch SystemParametersInfo sofort ohne Neustart!",
-                WhyOff = "Nur aktivieren, wenn du bewusst Mausbeschleunigung nutzt (z. B. Laptop-Touchpad).",
+                SafetyNote = Localizer.T(
+                    "Reine Benutzereinstellung (HKCU + SPI_SETMOUSE), sofort live und 100 % reversibel.",
+                    "User-only setting (HKCU + SPI_SETMOUSE), takes effect immediately and 100% reversible."),
+                WhyOn = Localizer.T(
+                    "Konsistentes Muscle-Memory auf dem Desktop und in Spielen ohne Raw Input. Wirkt durch SystemParametersInfo sofort ohne Neustart!",
+                    "Consistent muscle memory on the desktop and in games without Raw Input. Applied immediately via SystemParametersInfo with no reboot!"),
+                WhyOff = Localizer.T(
+                    "Nur aktivieren, wenn du bewusst Mausbeschleunigung nutzt (z. B. Laptop-Touchpad).",
+                    "Only re-enable if you deliberately use mouse acceleration (e.g. laptop touchpad)."),
                 TechnicalSummary = @"HKCU\Control Panel\Mouse: Speed=0, Threshold1/2=0, Sensitivity=10 + Win32 SPI_SETMOUSE",
                 CheckState = () =>
                     RegistryHelper.ReadString(RegistryHive.CurrentUser, @"Control Panel\Mouse", "MouseSpeed") == "0" &&
@@ -737,7 +977,7 @@ public static class TweakCatalogService
                     RegistryHelper.WriteString(RegistryHive.CurrentUser, @"Control Panel\Mouse", "MouseThreshold2", "0");
                     RegistryHelper.WriteString(RegistryHive.CurrentUser, @"Control Panel\Mouse", "MouseSensitivity", "10");
                     Win32Native.SetMouseAccelerationLive(false);
-                    log("Mausbeschleunigung deaktiviert & 1:1 live übernommen.");
+                    log(Localizer.T("Mausbeschleunigung deaktiviert & 1:1 live übernommen.", "Mouse acceleration disabled & 1:1 applied live."));
                     return true;
                 },
                 Revert = log =>
@@ -746,7 +986,7 @@ public static class TweakCatalogService
                     RegistryHelper.WriteString(RegistryHive.CurrentUser, @"Control Panel\Mouse", "MouseThreshold1", "6");
                     RegistryHelper.WriteString(RegistryHive.CurrentUser, @"Control Panel\Mouse", "MouseThreshold2", "10");
                     Win32Native.SetMouseAccelerationLive(true);
-                    log("Mausbeschleunigung wieder aktiviert.");
+                    log(Localizer.T("Mausbeschleunigung wieder aktiviert.", "Mouse acceleration re-enabled."));
                     return true;
                 }
             },
@@ -754,13 +994,23 @@ public static class TweakCatalogService
             {
                 Id = "accessibility_popups",
                 Category = TweakCategory.InputAudio,
-                Title = "Eingabehilfen-Popups deaktivieren (Sticky/Filter/Toggle)",
-                ShortDescription = "Kein Alt-Tab mehr durch 5× Shift-Drücken im Spiel.",
+                Title = Localizer.T(
+                    "Eingabehilfen-Popups deaktivieren (Sticky/Filter/Toggle)",
+                    "Disable Accessibility popups (Sticky/Filter/Toggle)"),
+                ShortDescription = Localizer.T(
+                    "Kein Alt-Tab mehr durch 5× Shift-Drücken im Spiel.",
+                    "No more Alt-Tab from pressing Shift 5x in-game."),
                 Recommendation = RecommendationLevel.RecommendedOn,
                 Safety = SafetyLevel.Safe,
-                SafetyNote = "Reine HKCU-Bedienungshilfen-Einstellung ohne Systemrisiko.",
-                WhyOn = "Verhindert lästige Einrastfunktion-Popups beim schnellen Drücken von Shift/Strg in Shootern.",
-                WhyOff = "Nur anlassen, falls du auf Windows-Bedienungshilfen angewiesen bist.",
+                SafetyNote = Localizer.T(
+                    "Reine HKCU-Bedienungshilfen-Einstellung ohne Systemrisiko.",
+                    "HKCU-only accessibility setting with no system risk."),
+                WhyOn = Localizer.T(
+                    "Verhindert lästige Einrastfunktion-Popups beim schnellen Drücken von Shift/Strg in Shootern.",
+                    "Prevents Sticky Keys popups when rapidly tapping Shift/Ctrl in shooters."),
+                WhyOff = Localizer.T(
+                    "Nur anlassen, falls du auf Windows-Bedienungshilfen angewiesen bist.",
+                    "Only leave on if you rely on Windows accessibility shortcuts."),
                 TechnicalSummary = @"HKCU\Control Panel\Accessibility → StickyKeys=506, Keyboard Response=122, ToggleKeys=58",
                 CheckState = () =>
                     RegistryHelper.ReadString(RegistryHive.CurrentUser, @"Control Panel\Accessibility\StickyKeys", "Flags") == "506" &&
@@ -770,7 +1020,7 @@ public static class TweakCatalogService
                     RegistryHelper.WriteString(RegistryHive.CurrentUser, @"Control Panel\Accessibility\StickyKeys", "Flags", "506");
                     RegistryHelper.WriteString(RegistryHive.CurrentUser, @"Control Panel\Accessibility\Keyboard Response", "Flags", "122");
                     RegistryHelper.WriteString(RegistryHive.CurrentUser, @"Control Panel\Accessibility\ToggleKeys", "Flags", "58");
-                    log("Sticky/Filter/Toggle-Keys Popups deaktiviert.");
+                    log(Localizer.T("Sticky/Filter/Toggle-Keys Popups deaktiviert.", "Sticky/Filter/Toggle Keys popups disabled."));
                     return true;
                 },
                 Revert = log =>
@@ -778,7 +1028,7 @@ public static class TweakCatalogService
                     RegistryHelper.WriteString(RegistryHive.CurrentUser, @"Control Panel\Accessibility\StickyKeys", "Flags", "510");
                     RegistryHelper.WriteString(RegistryHive.CurrentUser, @"Control Panel\Accessibility\Keyboard Response", "Flags", "126");
                     RegistryHelper.WriteString(RegistryHive.CurrentUser, @"Control Panel\Accessibility\ToggleKeys", "Flags", "62");
-                    log("Eingabehilfen-Standardwerte wiederhergestellt.");
+                    log(Localizer.T("Eingabehilfen-Standardwerte wiederhergestellt.", "Accessibility defaults restored."));
                     return true;
                 }
             },
@@ -786,14 +1036,24 @@ public static class TweakCatalogService
             {
                 Id = "usb_msi_power",
                 Category = TweakCategory.InputAudio,
-                Title = "USB-Controller MSI-Mode & Energiesparen aus",
-                ShortDescription = "WMIC-frei: verhindert D3-Mikroruckler bei Maus, Tastatur & USB-Audio.",
+                Title = Localizer.T(
+                    "USB-Controller MSI-Mode & Energiesparen aus",
+                    "USB controller MSI mode & power savings off"),
+                ShortDescription = Localizer.T(
+                    "WMIC-frei: verhindert D3-Mikroruckler bei Maus, Tastatur & USB-Audio.",
+                    "No WMIC: prevents D3 micro-stutters on mouse, keyboard & USB audio."),
                 Recommendation = RecommendationLevel.RecommendedOn,
                 Safety = SafetyLevel.Safe,
-                SafetyNote = "Sichere Standard-Einstellung für Desktop-Gaming; prüft jetzt MSI-Mode UND EnhancedPowerManagementEnabled.",
+                SafetyNote = Localizer.T(
+                    "Sichere Standard-Einstellung für Desktop-Gaming; prüft jetzt MSI-Mode UND EnhancedPowerManagementEnabled.",
+                    "Safe default for desktop gaming; checks both MSI mode AND EnhancedPowerManagementEnabled."),
                 RequiresReboot = true,
-                WhyOn = "Verhindert, dass der USB-xHCI-Controller zwischen Bewegungen in Energiesparzustände fällt (typische Ursache für Maus-Mikroaussetzer & Audio-Knacksen).",
-                WhyOff = "Auf Laptops kann der USB-Stromsparmodus minimal Akku sparen.",
+                WhyOn = Localizer.T(
+                    "Verhindert, dass der USB-xHCI-Controller zwischen Bewegungen in Energiesparzustände fällt (typische Ursache für Maus-Mikroaussetzer & Audio-Knacksen).",
+                    "Stops the USB xHCI controller from dropping into sleep between inputs (common cause of mouse micro-drops & audio crackle)."),
+                WhyOff = Localizer.T(
+                    "Auf Laptops kann der USB-Stromsparmodus minimal Akku sparen.",
+                    "On laptops, USB power saving can save a small amount of battery."),
                 TechnicalSummary = @"Win32_USBController → MSISupported=1, EnhancedPowerManagementEnabled=0, AllowIdleIrpInD3=0",
                 CheckState = () => CheckUsbMsiAndPowerState(),
                 Apply = log =>
@@ -809,7 +1069,9 @@ public static class TweakCatalogService
                             }
                         }";
                     var res = CommandRunner.RunPowerShell(script, 25000);
-                    log(res.Success ? "USB-Controller MSI-Mode & PowerSavings aus gesetzt (Neustart empfohlen)." : $"Fehler: {res.StdErr}");
+                    log(res.Success
+                        ? Localizer.T("USB-Controller MSI-Mode & PowerSavings aus gesetzt (Neustart empfohlen).", "USB controller MSI mode enabled & power savings disabled (reboot recommended).")
+                        : Localizer.T($"Fehler: {res.StdErr}", $"Error: {res.StdErr}"));
                     return res.Success;
                 },
                 Revert = log =>
@@ -822,7 +1084,9 @@ public static class TweakCatalogService
                             }
                         }";
                     var res = CommandRunner.RunPowerShell(script, 25000);
-                    log(res.Success ? "USB-Controller Energiesparen auf Standard gesetzt." : $"Fehler: {res.StdErr}");
+                    log(res.Success
+                        ? Localizer.T("USB-Controller Energiesparen auf Standard gesetzt.", "USB controller power saving reset to default.")
+                        : Localizer.T($"Fehler: {res.StdErr}", $"Error: {res.StdErr}"));
                     return res.Success;
                 }
             },
@@ -830,13 +1094,23 @@ public static class TweakCatalogService
             {
                 Id = "keyboard_repeat",
                 Category = TweakCategory.InputAudio,
-                Title = "Tastatur-Wiederholrate optimieren",
-                ShortDescription = "Kürzeste Verzögerung (0) & schnellste Wiederholrate (31). MouseDataQueueSize bleibt sicher bei 100!",
+                Title = Localizer.T(
+                    "Tastatur-Wiederholrate optimieren",
+                    "Optimize keyboard repeat rate"),
+                ShortDescription = Localizer.T(
+                    "Kürzeste Verzögerung (0) & schnellste Wiederholrate (31). MouseDataQueueSize bleibt sicher bei 100!",
+                    "Shortest delay (0) & fastest repeat rate (31). MouseDataQueueSize stays safely at 100!"),
                 Recommendation = RecommendationLevel.Optional,
                 Safety = SafetyLevel.Safe,
-                SafetyNote = "Standard-Tastatureinstellung; lässt MouseDataQueueSize sicher auf Windows-Standard (100).",
-                WhyOn = "Maximale Ansprechgeschwindigkeit beim Gedrückthalten von Tasten. Bewusst OHNE MouseDataQueueSize=16 (würde bei 2000–8000 Hz Mäusen Inputs droppen!).",
-                WhyOff = "Falls du beim Tippen versehentlich doppelte Buchstaben auslöst.",
+                SafetyNote = Localizer.T(
+                    "Standard-Tastatureinstellung; lässt MouseDataQueueSize sicher auf Windows-Standard (100).",
+                    "Standard keyboard setting; keeps MouseDataQueueSize safely at Windows default (100)."),
+                WhyOn = Localizer.T(
+                    "Maximale Ansprechgeschwindigkeit beim Gedrückthalten von Tasten. Bewusst OHNE MouseDataQueueSize=16 (würde bei 2000–8000 Hz Mäusen Inputs droppen!).",
+                    "Fastest response when holding keys. Deliberately skips MouseDataQueueSize=16 (drops inputs on 2000-8000 Hz mice!)."),
+                WhyOff = Localizer.T(
+                    "Falls du beim Tippen versehentlich doppelte Buchstaben auslöst.",
+                    "Disable if you accidentally get duplicate letters while typing."),
                 TechnicalSummary = @"HKCU\Control Panel\Keyboard → KeyboardDelay=0, KeyboardSpeed=31",
                 CheckState = () =>
                     RegistryHelper.ReadString(RegistryHive.CurrentUser, @"Control Panel\Keyboard", "KeyboardDelay") == "0" &&
@@ -845,14 +1119,14 @@ public static class TweakCatalogService
                 {
                     RegistryHelper.WriteString(RegistryHive.CurrentUser, @"Control Panel\Keyboard", "KeyboardDelay", "0");
                     RegistryHelper.WriteString(RegistryHive.CurrentUser, @"Control Panel\Keyboard", "KeyboardSpeed", "31");
-                    log("Tastatur-Wiederholrate auf Delay=0, Speed=31 gesetzt.");
+                    log(Localizer.T("Tastatur-Wiederholrate auf Delay=0, Speed=31 gesetzt.", "Keyboard repeat rate set to Delay=0, Speed=31."));
                     return true;
                 },
                 Revert = log =>
                 {
                     RegistryHelper.WriteString(RegistryHive.CurrentUser, @"Control Panel\Keyboard", "KeyboardDelay", "1");
                     RegistryHelper.WriteString(RegistryHive.CurrentUser, @"Control Panel\Keyboard", "KeyboardSpeed", "31");
-                    log("Tastatur-Verzögerung auf Standard (1) gesetzt.");
+                    log(Localizer.T("Tastatur-Verzögerung auf Standard (1) gesetzt.", "Keyboard delay reset to default (1)."));
                     return true;
                 }
             },
@@ -860,17 +1134,29 @@ public static class TweakCatalogService
             {
                 Id = "audio_ducking_off",
                 Category = TweakCategory.InputAudio,
-                Title = "Windows Kommunikations-Dämpfung abschalten",
-                ShortDescription = "Verhindert, dass Discord/Voice dein Spiel um 80 % leiser dreht.",
+                Title = Localizer.T(
+                    "Windows Kommunikations-Dämpfung abschalten",
+                    "Disable Windows communications ducking"),
+                ShortDescription = Localizer.T(
+                    "Verhindert, dass Discord/Voice dein Spiel um 80 % leiser dreht.",
+                    "Stops Discord/voice calls from lowering game volume by 80%."),
                 Recommendation = RecommendationLevel.RecommendedOn,
                 Safety = SafetyLevel.Safe,
-                SafetyNote = "Entspricht 'Nichts unternehmen' in Systemsteuerung → Sound → Kommunikation.",
-                WhyOn = "Setzt 'Nichts unternehmen' in den Sound-Kommunikationseinstellungen, sodass Schritte im Spiel bei Voice-Chat voll hörbar bleiben.",
-                WhyOff = "Nur anlassen, falls Windows beim Telefonieren andere Apps automatisch leiser machen soll.",
-                TechnicalSummary = @"HKCU\Software\Microsoft\Multimedia\Audio → UserDuckingPreference = 3 (Standard: 1)",
+                SafetyNote = Localizer.T(
+                    "Entspricht 'Nichts unternehmen' in Systemsteuerung → Sound → Kommunikation.",
+                    "Matches 'Do nothing' in Control Panel → Sound → Communications."),
+                WhyOn = Localizer.T(
+                    "Setzt 'Nichts unternehmen' in den Sound-Kommunikationseinstellungen, sodass Schritte im Spiel bei Voice-Chat voll hörbar bleiben.",
+                    "Sets 'Do nothing' in Sound Communications so in-game footsteps stay at full volume during voice chat."),
+                WhyOff = Localizer.T(
+                    "Nur anlassen, falls Windows beim Telefonieren andere Apps automatisch leiser machen soll.",
+                    "Only leave on if you want Windows to auto-lower other apps during calls."),
+                TechnicalSummary = Localizer.T(
+                    @"HKCU\Software\Microsoft\Multimedia\Audio → UserDuckingPreference = 3 (Standard: 1)",
+                    @"HKCU\Software\Microsoft\Multimedia\Audio → UserDuckingPreference = 3 (default: 1)"),
                 CheckState = () => RegistryHelper.ReadDword(RegistryHive.CurrentUser, @"Software\Microsoft\Multimedia\Audio", "UserDuckingPreference") == 3,
-                Apply = log => { RegistryHelper.WriteDword(RegistryHive.CurrentUser, @"Software\Microsoft\Multimedia\Audio", "UserDuckingPreference", 3); log("Audio-Ducking deaktiviert (UserDuckingPreference=3)."); return true; },
-                Revert = log => { RegistryHelper.WriteDword(RegistryHive.CurrentUser, @"Software\Microsoft\Multimedia\Audio", "UserDuckingPreference", 1); log("Audio-Ducking auf Standard (80 % reduzieren) gesetzt."); return true; }
+                Apply = log => { RegistryHelper.WriteDword(RegistryHive.CurrentUser, @"Software\Microsoft\Multimedia\Audio", "UserDuckingPreference", 3); log(Localizer.T("Audio-Ducking deaktiviert (UserDuckingPreference=3).", "Audio ducking disabled (UserDuckingPreference=3).")); return true; },
+                Revert = log => { RegistryHelper.WriteDword(RegistryHive.CurrentUser, @"Software\Microsoft\Multimedia\Audio", "UserDuckingPreference", 1); log(Localizer.T("Audio-Ducking auf Standard (80 % reduzieren) gesetzt.", "Audio ducking reset to default (reduce by 80%).")); return true; }
             },
 
             // ==================== 5. NETWORK (4) ====================
@@ -878,14 +1164,24 @@ public static class TweakCatalogService
             {
                 Id = "tcp_win11_clean",
                 Category = TweakCategory.Network,
-                Title = "Windows 11 TCP-Stack optimal (CUBIC + AutoTuning Normal)",
-                ShortDescription = "Behebt 24H2-BBR2-Localhost-Bug und 64-KB-Bandbreiten-Drossel.",
+                Title = Localizer.T(
+                    "Windows 11 TCP-Stack optimal (CUBIC + AutoTuning Normal)",
+                    "Windows 11 optimal TCP stack (CUBIC + AutoTuning Normal)"),
+                ShortDescription = Localizer.T(
+                    "Behebt 24H2-BBR2-Localhost-Bug und 64-KB-Bandbreiten-Drossel.",
+                    "Fixes the 24H2 BBR2 localhost bug and 64 KB bandwidth cap."),
                 Recommendation = RecommendationLevel.RecommendedOn,
                 Safety = SafetyLevel.Safe,
                 WindowsDefaultState = true,
-                SafetyNote = "Offizieller, stabiler Windows-11-TCP-Standard ohne Bandbreiten-Drossel oder BBR2-Bugs.",
-                WhyOn = "Stellt sicher, dass weder kaputtes BBR2 (friert Steam/Riot/localhost in 24H2 ein) noch autotuninglevel=disabled (~25 Mbit/s Limit!) aktiv sind, aktiviert Multi-Core-RSS und deaktiviert ECN.",
-                WhyOff = "Kein Grund auszuschalten — optimaler, stabiler Windows-11-Standard.",
+                SafetyNote = Localizer.T(
+                    "Offizieller, stabiler Windows-11-TCP-Standard ohne Bandbreiten-Drossel oder BBR2-Bugs.",
+                    "Official, stable Windows 11 TCP default without bandwidth caps or BBR2 bugs."),
+                WhyOn = Localizer.T(
+                    "Stellt sicher, dass weder kaputtes BBR2 (friert Steam/Riot/localhost in 24H2 ein) noch autotuninglevel=disabled (~25 Mbit/s Limit!) aktiv sind, aktiviert Multi-Core-RSS und deaktiviert ECN.",
+                    "Ensures neither broken BBR2 (freezes Steam/Riot/localhost on 24H2) nor autotuninglevel=disabled (~25 Mbps cap!) is active, enables multi-core RSS, and disables ECN."),
+                WhyOff = Localizer.T(
+                    "Kein Grund auszuschalten — optimaler, stabiler Windows-11-Standard.",
+                    "No reason to disable — optimal, stable Windows 11 default."),
                 TechnicalSummary = "netsh int tcp: CongestionProvider=cubic, autotuninglevel=normal, rss=enabled, ecncapability=disabled",
                 CheckState = () =>
                 {
@@ -906,7 +1202,7 @@ public static class TweakCatalogService
                     CommandRunner.Run("netsh.exe", "int tcp set global autotuninglevel=normal", 10000);
                     CommandRunner.Run("netsh.exe", "int tcp set global rss=enabled", 10000);
                     CommandRunner.Run("netsh.exe", "int tcp set global ecncapability=disabled", 10000);
-                    log("Windows 11 TCP-Stack auf CUBIC + AutoTuning Normal + RSS ON + ECN OFF gesetzt.");
+                    log(Localizer.T("Windows 11 TCP-Stack auf CUBIC + AutoTuning Normal + RSS ON + ECN OFF gesetzt.", "Windows 11 TCP stack set to CUBIC + AutoTuning Normal + RSS ON + ECN OFF."));
                     return true;
                 },
                 Revert = log =>
@@ -914,7 +1210,7 @@ public static class TweakCatalogService
                     CommandRunner.Run("netsh.exe", "int tcp set supplemental Template=Internet CongestionProvider=default", 10000);
                     CommandRunner.Run("netsh.exe", "int tcp set global autotuninglevel=normal", 10000);
                     CommandRunner.Run("netsh.exe", "int tcp set global rss=enabled", 10000);
-                    log("TCP-Stack auf Windows-Standard zurückgesetzt.");
+                    log(Localizer.T("TCP-Stack auf Windows-Standard zurückgesetzt.", "TCP stack reset to Windows defaults."));
                     return true;
                 }
             },
@@ -922,30 +1218,50 @@ public static class TweakCatalogService
             {
                 Id = "delivery_opt_off",
                 Category = TweakCategory.Network,
-                Title = "Delivery Optimization P2P deaktivieren",
-                ShortDescription = "Stoppt Windows-Update-Uploads im Hintergrund (verhindert Ping-Spikes).",
+                Title = Localizer.T(
+                    "Delivery Optimization P2P deaktivieren",
+                    "Disable Delivery Optimization P2P"),
+                ShortDescription = Localizer.T(
+                    "Stoppt Windows-Update-Uploads im Hintergrund (verhindert Ping-Spikes).",
+                    "Stops background Windows Update uploads (prevents ping spikes)."),
                 Recommendation = RecommendationLevel.RecommendedOn,
                 Safety = SafetyLevel.Safe,
-                SafetyNote = "Offizielle Windows-Update-Policy; verhindert nur P2P-Uploads an fremde PCs.",
-                WhyOn = "Windows teilt Updates sonst per Peer-to-Peer im Internet — eine häufige Ursache für plötzliche Bufferbloat-/Ping-Spikes beim Zocken.",
-                WhyOff = "Nur anlassen, falls mehrere PCs im LAN Updates untereinander verteilen sollen.",
+                SafetyNote = Localizer.T(
+                    "Offizielle Windows-Update-Policy; verhindert nur P2P-Uploads an fremde PCs.",
+                    "Official Windows Update policy; only blocks P2P uploads to other PCs."),
+                WhyOn = Localizer.T(
+                    "Windows teilt Updates sonst per Peer-to-Peer im Internet — eine häufige Ursache für plötzliche Bufferbloat-/Ping-Spikes beim Zocken.",
+                    "Otherwise Windows shares updates over P2P on the internet — a common cause of sudden bufferbloat and ping spikes while gaming."),
+                WhyOff = Localizer.T(
+                    "Nur anlassen, falls mehrere PCs im LAN Updates untereinander verteilen sollen.",
+                    "Only leave on if multiple PCs on your LAN should share updates."),
                 TechnicalSummary = @"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization → DODownloadMode = 0",
                 CheckState = () => RegistryHelper.ReadDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization", "DODownloadMode") == 0,
-                Apply = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization", "DODownloadMode", 0); log("Delivery Optimization P2P deaktiviert."); return true; },
-                Revert = log => { RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization", "DODownloadMode"); log("Delivery Optimization auf Standard gesetzt."); return true; }
+                Apply = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization", "DODownloadMode", 0); log(Localizer.T("Delivery Optimization P2P deaktiviert.", "Delivery Optimization P2P disabled.")); return true; },
+                Revert = log => { RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization", "DODownloadMode"); log(Localizer.T("Delivery Optimization auf Standard gesetzt.", "Delivery Optimization reset to default.")); return true; }
             },
             new()
             {
                 Id = "nic_power_msi",
                 Category = TweakCategory.Network,
-                Title = "NIC-Energiesparen aus & MSI-Mode (WMIC-frei)",
-                ShortDescription = "Schaltet EEE/Green Ethernet aus (nur unterstützte Properties) + korrigierter MSI-Pfad.",
+                Title = Localizer.T(
+                    "NIC-Energiesparen aus & MSI-Mode (WMIC-frei)",
+                    "NIC power saving off & MSI mode (no WMIC)"),
+                ShortDescription = Localizer.T(
+                    "Schaltet EEE/Green Ethernet aus (nur unterstützte Properties) + korrigierter MSI-Pfad.",
+                    "Disables EEE/Green Ethernet (supported properties only) + fixed MSI path."),
                 Recommendation = RecommendationLevel.RecommendedOn,
                 Safety = SafetyLevel.Safe,
-                SafetyNote = "Ändert nur tatsächlich unterstützte Adapter-Energiesparoptionen; prüft MSI UND EEE/PowerSaving.",
+                SafetyNote = Localizer.T(
+                    "Ändert nur tatsächlich unterstützte Adapter-Energiesparoptionen; prüft MSI UND EEE/PowerSaving.",
+                    "Only modifies supported adapter power-saving properties; checks both MSI AND EEE/PowerSaving."),
                 RequiresReboot = true,
-                WhyOn = "Verhindert Aufwach-Jitter am LAN-Port und aktiviert MSI am korrekten Enum-Pfad (die alte Ancels-Batch hatte hier den Tippfehler SYSTEM\\SYSTEM!).",
-                WhyOff = "Minimal höherer Stromverbrauch am Ethernet-Port (~0,5 W).",
+                WhyOn = Localizer.T(
+                    "Verhindert Aufwach-Jitter am LAN-Port und aktiviert MSI am korrekten Enum-Pfad (die alte Ancels-Batch hatte hier den Tippfehler SYSTEM\\SYSTEM!).",
+                    "Prevents wake jitter on the LAN port and enables MSI at the right Enum path (the old Ancels batch had a SYSTEM\\SYSTEM typo here!)."),
+                WhyOff = Localizer.T(
+                    "Minimal höherer Stromverbrauch am Ethernet-Port (~0,5 W).",
+                    "Slightly higher power draw on the Ethernet port (~0.5 W)."),
                 TechnicalSummary = "Set-NetAdapterAdvancedProperty (*EEE, GreenEthernet, PowerSavingMode = 0) + Win32_NetworkAdapter MSISupported=1",
                 CheckState = () => CheckNicMsiAndPowerState(),
                 Apply = log =>
@@ -963,7 +1279,9 @@ public static class TweakCatalogService
                             Set-ItemProperty -Path $msi -Name 'MSISupported' -Type DWord -Value 1
                         }";
                     var res = CommandRunner.RunPowerShell(script, 25000);
-                    log(res.Success ? "NIC-Energiesparen aus & MSI-Mode aktiviert (Adapter ggf. neu starten / Reboot)." : $"Fehler: {res.StdErr}");
+                    log(res.Success
+                        ? Localizer.T("NIC-Energiesparen aus & MSI-Mode aktiviert (Adapter ggf. neu starten / Reboot).", "NIC power saving off & MSI mode enabled (restart adapter or reboot if needed).")
+                        : Localizer.T($"Fehler: {res.StdErr}", $"Error: {res.StdErr}"));
                     return res.Success;
                 },
                 Revert = log =>
@@ -976,7 +1294,7 @@ public static class TweakCatalogService
                             }
                         }";
                     CommandRunner.RunPowerShell(script, 20000);
-                    log("NIC-Energiesparfunktionen wieder auf Standard gesetzt.");
+                    log(Localizer.T("NIC-Energiesparfunktionen wieder auf Standard gesetzt.", "NIC power-saving features reset to default."));
                     return true;
                 }
             },
@@ -984,13 +1302,23 @@ public static class TweakCatalogService
             {
                 Id = "nic_intmod_rsc_off",
                 Category = TweakCategory.Network,
-                Title = "Interrupt Moderation & RSC deaktivieren",
-                ShortDescription = "Minimaler Ping-Jitter (<0,5 ms), aber höhere CPU-Last bei 1–10-Gbit/s-Downloads.",
+                Title = Localizer.T(
+                    "Interrupt Moderation & RSC deaktivieren",
+                    "Disable Interrupt Moderation & RSC"),
+                ShortDescription = Localizer.T(
+                    "Minimaler Ping-Jitter (<0,5 ms), aber höhere CPU-Last bei 1–10-Gbit/s-Downloads.",
+                    "Slightly lower ping jitter (<0.5 ms), higher CPU load on 1-10 Gbps downloads."),
                 Recommendation = RecommendationLevel.RecommendedOff,
                 Safety = SafetyLevel.Conditional,
-                SafetyNote = "Bei 1–10 Gbit/s Durchsatz spürbar höhere CPU-Interrupt-Last; bei Bedarf einfach wieder zurücksetzen.",
-                WhyOn = "Leitet Pakete sofort an die CPU weiter statt sie kurz im Adapter zu bündeln — minimal stabilere Paket-Abstände in kompetitiven Spielen.",
-                WhyOff = "Standardmäßig AUS lassen (= RSC & Interrupt Moderation bleiben AN) für beste Effizienz und geringe CPU-Last bei schnellen Downloads.",
+                SafetyNote = Localizer.T(
+                    "Bei 1–10 Gbit/s Durchsatz spürbar höhere CPU-Interrupt-Last; bei Bedarf einfach wieder zurücksetzen.",
+                    "Noticeably higher CPU interrupt load at 1-10 Gbps; easy to revert if needed."),
+                WhyOn = Localizer.T(
+                    "Leitet Pakete sofort an die CPU weiter statt sie kurz im Adapter zu bündeln — minimal stabilere Paket-Abstände in kompetitiven Spielen.",
+                    "Passes packets to the CPU immediately instead of batching them on the NIC — slightly steadier packet timing in competitive games."),
+                WhyOff = Localizer.T(
+                    "Standardmäßig AUS lassen (= RSC & Interrupt Moderation bleiben AN) für beste Effizienz und geringe CPU-Last bei schnellen Downloads.",
+                    "Leave OFF by default (= RSC & Interrupt Moderation stay ON) for best efficiency and low CPU load during fast downloads."),
                 TechnicalSummary = "netsh int tcp set global rsc=disabled + *InterruptModeration = 0",
                 CheckState = () =>
                 {
@@ -1005,14 +1333,14 @@ public static class TweakCatalogService
                 {
                     CommandRunner.Run("netsh.exe", "int tcp set global rsc=disabled", 10000);
                     CommandRunner.RunPowerShell("Get-NetAdapter -Physical | Set-NetAdapterAdvancedProperty -RegistryKeyword '*InterruptModeration' -RegistryValue 0 -NoRestart -ErrorAction SilentlyContinue", 15000);
-                    log("Interrupt Moderation & RSC deaktiviert.");
+                    log(Localizer.T("Interrupt Moderation & RSC deaktiviert.", "Interrupt Moderation & RSC disabled."));
                     return true;
                 },
                 Revert = log =>
                 {
                     CommandRunner.Run("netsh.exe", "int tcp set global rsc=enabled", 10000);
                     CommandRunner.RunPowerShell("Get-NetAdapter -Physical | Set-NetAdapterAdvancedProperty -RegistryKeyword '*InterruptModeration' -RegistryValue 1 -NoRestart -ErrorAction SilentlyContinue", 15000);
-                    log("Interrupt Moderation & RSC wieder aktiviert.");
+                    log(Localizer.T("Interrupt Moderation & RSC wieder aktiviert.", "Interrupt Moderation & RSC re-enabled."));
                     return true;
                 }
             },
@@ -1022,13 +1350,23 @@ public static class TweakCatalogService
             {
                 Id = "win11_ai_off",
                 Category = TweakCategory.Debloat,
-                Title = "Windows 11 AI-Bloat deaktivieren (Recall, Click to Do, Copilot)",
-                ShortDescription = "Deaktiviert AI-Snapshots, lokale Analyse und Copilot-Integration per Policy.",
+                Title = Localizer.T(
+                    "Windows 11 AI-Bloat deaktivieren (Recall, Click to Do, Copilot)",
+                    "Disable Windows 11 AI bloat (Recall, Click to Do, Copilot)"),
+                ShortDescription = Localizer.T(
+                    "Deaktiviert AI-Snapshots, lokale Analyse und Copilot-Integration per Policy.",
+                    "Disables AI snapshots, local data analysis, and Copilot integration via policy."),
                 Recommendation = RecommendationLevel.RecommendedOn,
                 Safety = SafetyLevel.Safe,
-                SafetyNote = "Offizielle Enterprise-Policies von Microsoft; keine Auswirkungen auf Spiele oder Sicherheit.",
-                WhyOn = "Verhindert Hintergrund-Indizierung, Snapshots und WebView2-Copilot-Prozesse, die RAM und CPU-Zyklen kosten.",
-                WhyOff = "Nur deaktivieren, wenn du Windows Copilot oder Recall aktiv nutzt.",
+                SafetyNote = Localizer.T(
+                    "Offizielle Enterprise-Policies von Microsoft; keine Auswirkungen auf Spiele oder Sicherheit.",
+                    "Official Microsoft enterprise policies; no effect on games or security."),
+                WhyOn = Localizer.T(
+                    "Verhindert Hintergrund-Indizierung, Snapshots und WebView2-Copilot-Prozesse, die RAM und CPU-Zyklen kosten.",
+                    "Stops background indexing, snapshots, and WebView2 Copilot processes that burn RAM and CPU cycles."),
+                WhyOff = Localizer.T(
+                    "Nur deaktivieren, wenn du Windows Copilot oder Recall aktiv nutzt.",
+                    "Only turn off if you actively use Windows Copilot or Recall."),
                 TechnicalSummary = @"Policies\Microsoft\Windows\WindowsAI (DisableAIDataAnalysis=1, DisableClickToDo=1) + WindowsCopilot (TurnOffWindowsCopilot=1)",
                 CheckState = () =>
                     RegistryHelper.ReadDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "DisableAIDataAnalysis") == 1 &&
@@ -1041,7 +1379,7 @@ public static class TweakCatalogService
                     RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "DisableClickToDo", 1);
                     RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot", 1);
                     RegistryHelper.WriteDword(RegistryHive.CurrentUser, @"SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot", 1);
-                    log("Windows 11 AI-Policies (Recall, Click to Do, Copilot) deaktiviert.");
+                    log(Localizer.T("Windows 11 AI-Policies (Recall, Click to Do, Copilot) deaktiviert.", "Windows 11 AI policies (Recall, Click to Do, Copilot) disabled."));
                     return true;
                 },
                 Revert = log =>
@@ -1051,7 +1389,7 @@ public static class TweakCatalogService
                     RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "DisableClickToDo");
                     RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot");
                     RegistryHelper.DeleteValue(RegistryHive.CurrentUser, @"SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot");
-                    log("Windows 11 AI-Policies auf Standard zurückgesetzt.");
+                    log(Localizer.T("Windows 11 AI-Policies auf Standard zurückgesetzt.", "Windows 11 AI policies reset to default."));
                     return true;
                 }
             },
@@ -1059,13 +1397,23 @@ public static class TweakCatalogService
             {
                 Id = "widgets_bing_ads_off",
                 Category = TweakCategory.Debloat,
-                Title = "Widgets, Bing-Websuche & Startmenü-Werbung aus",
-                ShortDescription = "Spart 150–400 MB RAM (Widgets WebView2) & stoppt Bing-Anfragen in der Suche.",
+                Title = Localizer.T(
+                    "Widgets, Bing-Websuche & Startmenü-Werbung aus",
+                    "Disable Widgets, Bing search & Start menu ads"),
+                ShortDescription = Localizer.T(
+                    "Spart 150–400 MB RAM (Widgets WebView2) & stoppt Bing-Anfragen in der Suche.",
+                    "Saves 150-400 MB RAM (Widgets WebView2) & stops Bing requests in search."),
                 Recommendation = RecommendationLevel.RecommendedOn,
                 Safety = SafetyLevel.Safe,
-                SafetyNote = "Offizielle Windows-Policies; Store, Xbox Game Bar & lokale Dateisuche bleiben voll funktionsfähig.",
-                WhyOn = "Beendet die permanent laufenden Widgets-/WebView2-Prozesse und hält Startmenü/Explorer werbefrei. Nutzt die echte Windows-11-Policy DisableSearchBoxSuggestions=1.",
-                WhyOff = "Nur anlassen, falls du News-/Wetter-Widgets in der Taskleiste nutzt.",
+                SafetyNote = Localizer.T(
+                    "Offizielle Windows-Policies; Store, Xbox Game Bar & lokale Dateisuche bleiben voll funktionsfähig.",
+                    "Official Windows policies; Store, Xbox Game Bar & local file search stay fully functional."),
+                WhyOn = Localizer.T(
+                    "Beendet die permanent laufenden Widgets-/WebView2-Prozesse und hält Startmenü/Explorer werbefrei. Nutzt die echte Windows-11-Policy DisableSearchBoxSuggestions=1.",
+                    "Stops persistent Widgets/WebView2 processes and keeps Start/Explorer ad-free. Uses the real Windows 11 policy DisableSearchBoxSuggestions=1."),
+                WhyOff = Localizer.T(
+                    "Nur anlassen, falls du News-/Wetter-Widgets in der Taskleiste nutzt.",
+                    "Only leave on if you use news/weather widgets on the taskbar."),
                 TechnicalSummary = @"Dsh\AllowNewsAndInterests=0, Explorer\DisableSearchBoxSuggestions=1, Start_IrisRecommendations=0, CloudContent",
                 CheckState = () =>
                     RegistryHelper.ReadDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Dsh", "AllowNewsAndInterests") == 0 &&
@@ -1079,7 +1427,7 @@ public static class TweakCatalogService
                     RegistryHelper.WriteDword(RegistryHive.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ShowSyncProviderNotifications", 0);
                     RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\CloudContent", "DisableWindowsConsumerFeatures", 1);
                     RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\CloudContent", "DisableSoftLanding", 1);
-                    log("Widgets, Bing-Websuche & Startmenü-/Explorer-Werbung deaktiviert.");
+                    log(Localizer.T("Widgets, Bing-Websuche & Startmenü-/Explorer-Werbung deaktiviert.", "Widgets, Bing search & Start/Explorer ads disabled."));
                     return true;
                 },
                 Revert = log =>
@@ -1090,7 +1438,7 @@ public static class TweakCatalogService
                     RegistryHelper.WriteDword(RegistryHive.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ShowSyncProviderNotifications", 1);
                     RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\CloudContent", "DisableWindowsConsumerFeatures");
                     RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\CloudContent", "DisableSoftLanding");
-                    log("Widgets, Bing-Suche & Empfehlungen wieder auf Standard.");
+                    log(Localizer.T("Widgets, Bing-Suche & Empfehlungen wieder auf Standard.", "Widgets, Bing search & recommendations reset to default."));
                     return true;
                 }
             },
@@ -1098,13 +1446,23 @@ public static class TweakCatalogService
             {
                 Id = "edge_background_off",
                 Category = TweakCategory.Debloat,
-                Title = "Microsoft Edge Startup-Boost & Hintergrundmodus aus",
-                ShortDescription = "Verhindert 6–10 Edge-Prozesse im RAM nach jedem Systemstart.",
+                Title = Localizer.T(
+                    "Microsoft Edge Startup-Boost & Hintergrundmodus aus",
+                    "Disable Microsoft Edge startup boost & background mode"),
+                ShortDescription = Localizer.T(
+                    "Verhindert 6–10 Edge-Prozesse im RAM nach jedem Systemstart.",
+                    "Prevents 6-10 Edge processes sitting in RAM after every boot."),
                 Recommendation = RecommendationLevel.RecommendedOn,
                 Safety = SafetyLevel.Safe,
-                SafetyNote = "Offizielle Edge-Policies; Edge funktioniert beim Öffnen weiterhin ganz normal.",
-                WhyOn = "Selbst wenn Edge geschlossen ist, hält Windows 11 sonst mehrere Edge-Prozesse im Speicher vor.",
-                WhyOff = "Nur anlassen, falls du Edge-Web-Apps im Hintergrund mit Push-Notifications nutzt.",
+                SafetyNote = Localizer.T(
+                    "Offizielle Edge-Policies; Edge funktioniert beim Öffnen weiterhin ganz normal.",
+                    "Official Edge policies; Edge still works normally when you open it."),
+                WhyOn = Localizer.T(
+                    "Selbst wenn Edge geschlossen ist, hält Windows 11 sonst mehrere Edge-Prozesse im Speicher vor.",
+                    "Otherwise Windows 11 keeps multiple Edge processes loaded in RAM even when Edge is closed."),
+                WhyOff = Localizer.T(
+                    "Nur anlassen, falls du Edge-Web-Apps im Hintergrund mit Push-Notifications nutzt.",
+                    "Only leave on if you run Edge web apps in the background with push notifications."),
                 TechnicalSummary = @"HKLM\SOFTWARE\Policies\Microsoft\Edge → StartupBoostEnabled=0, BackgroundModeEnabled=0",
                 CheckState = () =>
                     RegistryHelper.ReadDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Edge", "StartupBoostEnabled") == 0 &&
@@ -1113,14 +1471,14 @@ public static class TweakCatalogService
                 {
                     RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Edge", "StartupBoostEnabled", 0);
                     RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Edge", "BackgroundModeEnabled", 0);
-                    log("Edge Startup-Boost & Hintergrundmodus deaktiviert.");
+                    log(Localizer.T("Edge Startup-Boost & Hintergrundmodus deaktiviert.", "Edge startup boost & background mode disabled."));
                     return true;
                 },
                 Revert = log =>
                 {
                     RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Edge", "StartupBoostEnabled");
                     RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Edge", "BackgroundModeEnabled");
-                    log("Edge Hintergrund-Policies entfernt.");
+                    log(Localizer.T("Edge Hintergrund-Policies entfernt.", "Edge background policies removed."));
                     return true;
                 }
             },
@@ -1128,29 +1486,49 @@ public static class TweakCatalogService
             {
                 Id = "bg_apps_off",
                 Category = TweakCategory.Debloat,
-                Title = "Windows-11-Hintergrund-Apps global stoppen",
-                ShortDescription = "Blockiert unnötige UWP-/Store-Hintergrundaktivität (Game Bar bleibt unberührt).",
+                Title = Localizer.T(
+                    "Windows-11-Hintergrund-Apps global stoppen",
+                    "Stop Windows 11 background apps globally"),
+                ShortDescription = Localizer.T(
+                    "Blockiert unnötige UWP-/Store-Hintergrundaktivität (Game Bar bleibt unberührt).",
+                    "Blocks unnecessary UWP/Store background activity (Game Bar stays untouched)."),
                 Recommendation = RecommendationLevel.RecommendedOn,
                 Safety = SafetyLevel.Conditional,
-                SafetyNote = "Globaler Policy-Schalter: kann Hintergrund-Benachrichtigungen von einzelnen Store-Apps (z. B. Mail/Wecker) stoppen.",
-                WhyOn = "Verhindert, dass ungenutzte Store-Apps permanent CPU, RAM und Netzwerk ziehen.",
-                WhyOff = "Nur deaktivieren, falls eine bestimmte Store-App (z. B. Mail/Wecker) im Hintergrund laufen muss.",
+                SafetyNote = Localizer.T(
+                    "Globaler Policy-Schalter: kann Hintergrund-Benachrichtigungen von einzelnen Store-Apps (z. B. Mail/Wecker) stoppen.",
+                    "Global policy toggle: may stop background notifications from some Store apps (e.g. Mail/Alarms)."),
+                WhyOn = Localizer.T(
+                    "Verhindert, dass ungenutzte Store-Apps permanent CPU, RAM und Netzwerk ziehen.",
+                    "Prevents unused Store apps from using CPU, RAM, and network in the background."),
+                WhyOff = Localizer.T(
+                    "Nur deaktivieren, falls eine bestimmte Store-App (z. B. Mail/Wecker) im Hintergrund laufen muss.",
+                    "Only disable if a specific Store app (e.g. Mail/Alarms) needs to run in the background."),
                 TechnicalSummary = @"HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy → LetAppsRunInBackground = 2",
                 CheckState = () => RegistryHelper.ReadDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\AppPrivacy", "LetAppsRunInBackground") == 2,
-                Apply = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\AppPrivacy", "LetAppsRunInBackground", 2); log("Globale Hintergrund-Apps deaktiviert."); return true; },
-                Revert = log => { RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\AppPrivacy", "LetAppsRunInBackground"); log("Hintergrund-Apps wieder auf Standard."); return true; }
+                Apply = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\AppPrivacy", "LetAppsRunInBackground", 2); log(Localizer.T("Globale Hintergrund-Apps deaktiviert.", "Global background apps disabled.")); return true; },
+                Revert = log => { RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\AppPrivacy", "LetAppsRunInBackground"); log(Localizer.T("Hintergrund-Apps wieder auf Standard.", "Background apps reset to default.")); return true; }
             },
             new()
             {
                 Id = "safe_telemetry_off",
                 Category = TweakCategory.Debloat,
-                Title = "Telemetrie, CEIP-Tasks & WER sicher reduzieren",
-                ShortDescription = "Safe-Scope: ohne CryptSvc, FileCrypt oder Defender anzurühren!",
+                Title = Localizer.T(
+                    "Telemetrie, CEIP-Tasks & WER sicher reduzieren",
+                    "Safely reduce telemetry, CEIP tasks & WER"),
+                ShortDescription = Localizer.T(
+                    "Safe-Scope: ohne CryptSvc, FileCrypt oder Defender anzurühren!",
+                    "Safe scope: leaves CryptSvc, FileCrypt, and Defender untouched!"),
                 Recommendation = RecommendationLevel.RecommendedOn,
                 Safety = SafetyLevel.Conditional,
-                SafetyNote = "Lässt Defender/CryptSvc/FileCrypt sicher; deaktiviert aber DiagTrack (Feedback/Insider-Diagnose entfällt).",
-                WhyOn = "Stoppt u. a. den 'Microsoft Compatibility Appraiser', der häufig plötzliche CPU-/SSD-Spitzen verursacht, sowie DiagTrack & Error-Reporting.",
-                WhyOff = "Nur deaktivieren, wenn Windows Diagnose-Feedback an Microsoft senden soll.",
+                SafetyNote = Localizer.T(
+                    "Lässt Defender/CryptSvc/FileCrypt sicher; deaktiviert aber DiagTrack (Feedback/Insider-Diagnose entfällt).",
+                    "Keeps Defender/CryptSvc/FileCrypt safe; disables DiagTrack (Feedback/Insider diagnostics unavailable)."),
+                WhyOn = Localizer.T(
+                    "Stoppt u. a. den 'Microsoft Compatibility Appraiser', der häufig plötzliche CPU-/SSD-Spitzen verursacht, sowie DiagTrack & Error-Reporting.",
+                    "Stops 'Microsoft Compatibility Appraiser' (a common cause of CPU/SSD spikes), plus DiagTrack & error reporting."),
+                WhyOff = Localizer.T(
+                    "Nur deaktivieren, wenn Windows Diagnose-Feedback an Microsoft senden soll.",
+                    "Only turn off if you want Windows to send diagnostic feedback to Microsoft."),
                 TechnicalSummary = "AllowTelemetry=0, WER Disabled=1, DiagTrack/dmwappushservice disabled, CEIP/Appraiser Tasks disabled",
                 CheckState = () =>
                     RegistryHelper.ReadDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry") == 0 &&
@@ -1167,7 +1545,7 @@ public static class TweakCatalogService
                     CommandRunner.Run("schtasks.exe", "/change /tn \"\\Microsoft\\Windows\\Application Experience\\Microsoft Compatibility Appraiser\" /disable", 10000);
                     CommandRunner.Run("schtasks.exe", "/change /tn \"\\Microsoft\\Windows\\Customer Experience Improvement Program\\Consolidator\" /disable", 10000);
                     CommandRunner.Run("schtasks.exe", "/change /tn \"\\Microsoft\\Windows\\Customer Experience Improvement Program\\UsbCeip\" /disable", 10000);
-                    log("Safe-Telemetrie, DiagTrack & CEIP-Tasks deaktiviert.");
+                    log(Localizer.T("Safe-Telemetrie, DiagTrack & CEIP-Tasks deaktiviert.", "Safe telemetry, DiagTrack & CEIP tasks disabled."));
                     return true;
                 },
                 Revert = log =>
@@ -1181,7 +1559,7 @@ public static class TweakCatalogService
                     CommandRunner.Run("schtasks.exe", "/change /tn \"\\Microsoft\\Windows\\Application Experience\\Microsoft Compatibility Appraiser\" /enable", 10000);
                     CommandRunner.Run("schtasks.exe", "/change /tn \"\\Microsoft\\Windows\\Customer Experience Improvement Program\\Consolidator\" /enable", 10000);
                     CommandRunner.Run("schtasks.exe", "/change /tn \"\\Microsoft\\Windows\\Customer Experience Improvement Program\\UsbCeip\" /enable", 10000);
-                    log("Telemetrie-Dienste & Tasks auf Standard zurückgesetzt.");
+                    log(Localizer.T("Telemetrie-Dienste & Tasks auf Standard zurückgesetzt.", "Telemetry services & tasks reset to default."));
                     return true;
                 }
             },
@@ -1189,29 +1567,49 @@ public static class TweakCatalogService
             {
                 Id = "transparency_off",
                 Category = TweakCategory.Debloat,
-                Title = "Windows-11-Transparenzeffekte (Mica/Acrylic) aus",
-                ShortDescription = "Reduziert DWM-GPU-Kompositionslast bei offenen Fenstern auf dem Zweitmonitor.",
+                Title = Localizer.T(
+                    "Windows-11-Transparenzeffekte (Mica/Acrylic) aus",
+                    "Disable Windows 11 transparency effects (Mica/Acrylic)"),
+                ShortDescription = Localizer.T(
+                    "Reduziert DWM-GPU-Kompositionslast bei offenen Fenstern auf dem Zweitmonitor.",
+                    "Reduces DWM GPU composition load from open windows on secondary monitors."),
                 Recommendation = RecommendationLevel.Optional,
                 Safety = SafetyLevel.Safe,
-                SafetyNote = "Reine Personalisierungs-Einstellung (Einstellungen → Personalisierung → Farben).",
-                WhyOn = "Etwas geringere GPU-Last des Desktop Window Managers, wenn Discord/Browser neben dem Spiel laufen.",
-                WhyOff = "Reine Geschmacksfrage — mit Transparenz wirkt Windows 11 optisch moderner.",
+                SafetyNote = Localizer.T(
+                    "Reine Personalisierungs-Einstellung (Einstellungen → Personalisierung → Farben).",
+                    "Pure personalization setting (Settings → Personalization → Colors)."),
+                WhyOn = Localizer.T(
+                    "Etwas geringere GPU-Last des Desktop Window Managers, wenn Discord/Browser neben dem Spiel laufen.",
+                    "Slightly lower Desktop Window Manager GPU load when Discord/browser run next to a game."),
+                WhyOff = Localizer.T(
+                    "Reine Geschmacksfrage — mit Transparenz wirkt Windows 11 optisch moderner.",
+                    "Personal preference — transparency gives Windows 11 a more modern look."),
                 TechnicalSummary = @"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize → EnableTransparency = 0",
                 CheckState = () => RegistryHelper.ReadDword(RegistryHive.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency") == 0,
-                Apply = log => { RegistryHelper.WriteDword(RegistryHive.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 0); log("Transparenzeffekte deaktiviert."); return true; },
-                Revert = log => { RegistryHelper.WriteDword(RegistryHive.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 1); log("Transparenzeffekte aktiviert."); return true; }
+                Apply = log => { RegistryHelper.WriteDword(RegistryHive.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 0); log(Localizer.T("Transparenzeffekte deaktiviert.", "Transparency effects disabled.")); return true; },
+                Revert = log => { RegistryHelper.WriteDword(RegistryHive.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 1); log(Localizer.T("Transparenzeffekte aktiviert.", "Transparency effects enabled.")); return true; }
             },
             new()
             {
                 Id = "classic_context_menu",
                 Category = TweakCategory.Debloat,
-                Title = "Klassisches Rechtsklick-Menü & MenuShowDelay=0",
-                ShortDescription = "Zeigt direkt alle Optionen ohne 'Weitere Optionen anzeigen' (korrekt als REG_SZ).",
+                Title = Localizer.T(
+                    "Klassisches Rechtsklick-Menü & MenuShowDelay=0",
+                    "Classic right-click menu & MenuShowDelay=0"),
+                ShortDescription = Localizer.T(
+                    "Zeigt direkt alle Optionen ohne 'Weitere Optionen anzeigen' (korrekt als REG_SZ).",
+                    "Shows all options directly without 'Show more options' (proper REG_SZ)."),
                 Recommendation = RecommendationLevel.Optional,
                 Safety = SafetyLevel.Safe,
-                SafetyNote = "Reine HKCU-UI-Einstellung; mit 1 Klick rückgängig machbar.",
-                WhyOn = "Deutlich schnellerer Workflow im Explorer; MenuShowDelay wird korrekt als REG_SZ geschrieben (Bugfix zur alten Batch!).",
-                WhyOff = "Reine Komfort-/Geschmacksfrage.",
+                SafetyNote = Localizer.T(
+                    "Reine HKCU-UI-Einstellung; mit 1 Klick rückgängig machbar.",
+                    "HKCU-only UI setting; reversible in 1 click."),
+                WhyOn = Localizer.T(
+                    "Deutlich schnellerer Workflow im Explorer; MenuShowDelay wird korrekt als REG_SZ geschrieben (Bugfix zur alten Batch!).",
+                    "Much faster Explorer workflow; MenuShowDelay is written properly as REG_SZ (fixes the old batch bug!)."),
+                WhyOff = Localizer.T(
+                    "Reine Komfort-/Geschmacksfrage.",
+                    "Pure convenience / preference."),
                 TechnicalSummary = @"HKCU\Software\Classes\CLSID\{86ca1aa0-...}\InprocServer32 = """" + Desktop\MenuShowDelay = ""0"" (REG_SZ)",
                 CheckState = () =>
                     RegistryHelper.KeyExists(RegistryHive.CurrentUser, @"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32") &&
@@ -1220,14 +1618,14 @@ public static class TweakCatalogService
                 {
                     RegistryHelper.WriteString(RegistryHive.CurrentUser, @"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32", "", "");
                     RegistryHelper.WriteString(RegistryHive.CurrentUser, @"Control Panel\Desktop", "MenuShowDelay", "0");
-                    log("Klassisches Kontextmenü & MenuShowDelay=0 (REG_SZ) gesetzt. Explorer neu starten für sofortige Wirkung.");
+                    log(Localizer.T("Klassisches Kontextmenü & MenuShowDelay=0 (REG_SZ) gesetzt. Explorer neu starten für sofortige Wirkung.", "Classic context menu & MenuShowDelay=0 (REG_SZ) applied. Restart Explorer to apply immediately."));
                     return true;
                 },
                 Revert = log =>
                 {
                     RegistryHelper.DeleteSubKeyTreeSafe(RegistryHive.CurrentUser, @"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}");
                     RegistryHelper.WriteString(RegistryHive.CurrentUser, @"Control Panel\Desktop", "MenuShowDelay", "400");
-                    log("Windows-11-Standard-Kontextmenü & MenuShowDelay=400 wiederhergestellt.");
+                    log(Localizer.T("Windows-11-Standard-Kontextmenü & MenuShowDelay=400 wiederhergestellt.", "Default Windows 11 context menu & MenuShowDelay=400 restored."));
                     return true;
                 }
             },
@@ -1237,14 +1635,24 @@ public static class TweakCatalogService
             {
                 Id = "hvci_vbs_off",
                 Category = TweakCategory.Expert,
-                Title = "Speicher-Integrität (HVCI) & VBS deaktivieren",
-                ShortDescription = "⚠ ANTI-CHEAT WARNUNG: FACEIT AC & manche Vanguard-Setups verlangen HVCI AN!",
+                Title = Localizer.T(
+                    "Speicher-Integrität (HVCI) & VBS deaktivieren",
+                    "Disable Memory Integrity (HVCI) & VBS"),
+                ShortDescription = Localizer.T(
+                    "⚠ ANTI-CHEAT WARNUNG: FACEIT AC & manche Vanguard-Setups verlangen HVCI AN!",
+                    "⚠ ANTI-CHEAT WARNING: FACEIT AC & some Vanguard setups require HVCI ON!"),
                 Recommendation = RecommendationLevel.ExpertWarning,
                 Safety = SafetyLevel.UnsafeRisk,
-                SafetyNote = "Senkt Windows-Kernel-Exploit-Schutz und kann FACEIT AC / Riot Vanguard blockieren!",
+                SafetyNote = Localizer.T(
+                    "Senkt Windows-Kernel-Exploit-Schutz und kann FACEIT AC / Riot Vanguard blockieren!",
+                    "Lowers Windows kernel exploit protection and can block FACEIT AC / Riot Vanguard!"),
                 RequiresReboot = true,
-                WhyOn = "Messbar 3–10 % mehr FPS (besonders 1%-Lows in CPU-limitierten Spielen), weil der Hypervisor-Overhead wegfällt.",
-                WhyOff = "Standardmäßig AUS lassen (= HVCI bleibt AN)! Schützt den Kernel vor Exploits und wird von FACEIT Anti-Cheat / Unternehmensrichtlinien vorausgesetzt.",
+                WhyOn = Localizer.T(
+                    "Messbar 3–10 % mehr FPS (besonders 1%-Lows in CPU-limitierten Spielen), weil der Hypervisor-Overhead wegfällt.",
+                    "Measurably 3-10% more FPS (especially 1% lows in CPU-bound games) by removing hypervisor overhead."),
+                WhyOff = Localizer.T(
+                    "Standardmäßig AUS lassen (= HVCI bleibt AN)! Schützt den Kernel vor Exploits und wird von FACEIT Anti-Cheat / Unternehmensrichtlinien vorausgesetzt.",
+                    "Leave OFF by default (= HVCI stays ON)! Protects the kernel from exploits and is required by FACEIT Anti-Cheat / corporate policies."),
                 TechnicalSummary = @"DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity\Enabled = 0 + EnableVirtualizationBasedSecurity = 0",
                 CheckState = () =>
                     RegistryHelper.ReadDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled") == 0 &&
@@ -1253,14 +1661,14 @@ public static class TweakCatalogService
                 {
                     RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", 0);
                     RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\DeviceGuard", "EnableVirtualizationBasedSecurity", 0);
-                    log("HVCI & VBS deaktiviert (Neustart erforderlich!).");
+                    log(Localizer.T("HVCI & VBS deaktiviert (Neustart erforderlich!).", "HVCI & VBS disabled (reboot required!)."));
                     return true;
                 },
                 Revert = log =>
                 {
                     RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", 1);
                     RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\DeviceGuard", "EnableVirtualizationBasedSecurity", 1);
-                    log("HVCI & VBS aktiviert (Neustart erforderlich!).");
+                    log(Localizer.T("HVCI & VBS aktiviert (Neustart erforderlich!).", "HVCI & VBS enabled (reboot required!)."));
                     return true;
                 }
             },
@@ -1268,27 +1676,37 @@ public static class TweakCatalogService
             {
                 Id = "sysmain_off",
                 Category = TweakCategory.Expert,
-                Title = "SysMain (Superfetch) deaktivieren",
-                ShortDescription = "Stoppt Hintergrund-Prefetching auf SSD/RAM.",
+                Title = Localizer.T(
+                    "SysMain (Superfetch) deaktivieren",
+                    "Disable SysMain (Superfetch)"),
+                ShortDescription = Localizer.T(
+                    "Stoppt Hintergrund-Prefetching auf SSD/RAM.",
+                    "Stops background prefetching to SSD/RAM."),
                 Recommendation = RecommendationLevel.ExpertWarning,
                 Safety = SafetyLevel.Conditional,
-                SafetyNote = "Auf NVMe-SSDs meist unproblematisch, kann aber den Kaltstart großer Desktop-Apps etwas verlangsamen.",
-                WhyOn = "Auf schnellen NVMe-SSDs kann das Abschalten unnötige Hintergrund-Lesezugriffe & RAM-Belegung reduzieren.",
-                WhyOff = "Standardmäßig AN für schnelleren Kaltstart häufig genutzter Desktop-Programme.",
+                SafetyNote = Localizer.T(
+                    "Auf NVMe-SSDs meist unproblematisch, kann aber den Kaltstart großer Desktop-Apps etwas verlangsamen.",
+                    "Usually fine on NVMe SSDs, though cold launch of large desktop apps may be slightly slower."),
+                WhyOn = Localizer.T(
+                    "Auf schnellen NVMe-SSDs kann das Abschalten unnötige Hintergrund-Lesezugriffe & RAM-Belegung reduzieren.",
+                    "On fast NVMe SSDs, disabling it can reduce unnecessary background reads & RAM usage."),
+                WhyOff = Localizer.T(
+                    "Standardmäßig AN für schnelleren Kaltstart häufig genutzter Desktop-Programme.",
+                    "ON by default for faster cold launch of frequently used desktop apps."),
                 TechnicalSummary = "sc stop SysMain + sc config SysMain start= disabled",
                 CheckState = () => IsServiceDisabled("SysMain"),
                 Apply = log =>
                 {
                     CommandRunner.Run("sc.exe", "stop SysMain", 10000);
                     CommandRunner.Run("sc.exe", "config SysMain start= disabled", 10000);
-                    log("SysMain deaktiviert.");
+                    log(Localizer.T("SysMain deaktiviert.", "SysMain disabled."));
                     return true;
                 },
                 Revert = log =>
                 {
                     CommandRunner.Run("sc.exe", "config SysMain start= auto", 10000);
                     CommandRunner.Run("sc.exe", "start SysMain", 10000);
-                    log("SysMain wieder aktiviert.");
+                    log(Localizer.T("SysMain wieder aktiviert.", "SysMain re-enabled."));
                     return true;
                 }
             },
@@ -1296,27 +1714,37 @@ public static class TweakCatalogService
             {
                 Id = "wsearch_off",
                 Category = TweakCategory.Expert,
-                Title = "Windows Search Indexer (WSearch) deaktivieren",
-                ShortDescription = "Verhindert Hintergrund-Dateiindizierung, macht aber Explorer-Suche langsamer.",
+                Title = Localizer.T(
+                    "Windows Search Indexer (WSearch) deaktivieren",
+                    "Disable Windows Search Indexer (WSearch)"),
+                ShortDescription = Localizer.T(
+                    "Verhindert Hintergrund-Dateiindizierung, macht aber Explorer-Suche langsamer.",
+                    "Stops background file indexing, but slows down Explorer search."),
                 Recommendation = RecommendationLevel.ExpertWarning,
                 Safety = SafetyLevel.Conditional,
-                SafetyNote = "Macht Explorer-, Startmenü- und Outlook-Suche deutlich langsamer (Alltagskomfort-Einschränkung).",
-                WhyOn = "Eliminiert gelegentliche Disk-/CPU-Spikes durch Indizierung großer Ordner.",
-                WhyOff = "Standardmäßig AN — die Startmenü-, Datei- und Outlook-Suche wird ohne Indexer spürbar langsamer.",
+                SafetyNote = Localizer.T(
+                    "Macht Explorer-, Startmenü- und Outlook-Suche deutlich langsamer (Alltagskomfort-Einschränkung).",
+                    "Makes Explorer, Start menu, and Outlook search noticeably slower (daily usability trade-off)."),
+                WhyOn = Localizer.T(
+                    "Eliminiert gelegentliche Disk-/CPU-Spikes durch Indizierung großer Ordner.",
+                    "Eliminates occasional disk/CPU spikes from indexing large folders."),
+                WhyOff = Localizer.T(
+                    "Standardmäßig AN — die Startmenü-, Datei- und Outlook-Suche wird ohne Indexer spürbar langsamer.",
+                    "ON by default — Start menu, file, and Outlook search get noticeably slower without the indexer."),
                 TechnicalSummary = "sc stop WSearch + sc config WSearch start= disabled",
                 CheckState = () => IsServiceDisabled("WSearch"),
                 Apply = log =>
                 {
                     CommandRunner.Run("sc.exe", "stop WSearch", 10000);
                     CommandRunner.Run("sc.exe", "config WSearch start= disabled", 10000);
-                    log("WSearch deaktiviert.");
+                    log(Localizer.T("WSearch deaktiviert.", "WSearch disabled."));
                     return true;
                 },
                 Revert = log =>
                 {
                     CommandRunner.Run("sc.exe", "config WSearch start= delayed-auto", 10000);
                     CommandRunner.Run("sc.exe", "start WSearch", 10000);
-                    log("WSearch wieder aktiviert.");
+                    log(Localizer.T("WSearch wieder aktiviert.", "WSearch re-enabled."));
                     return true;
                 }
             }
@@ -1415,7 +1843,9 @@ public static class TweakCatalogService
                 Set-ItemProperty -Path $p -Name 'MSISupported' -Type DWord -Value {value}
             }}";
         var res = CommandRunner.RunPowerShell(script, 25000);
-        log(res.Success ? $"{wmiClass} MSI-Mode auf {value} gesetzt (Neustart empfohlen)." : $"Fehler: {res.StdErr}");
+        log(res.Success
+            ? Localizer.T($"{wmiClass} MSI-Mode auf {value} gesetzt (Neustart empfohlen).", $"{wmiClass} MSI mode set to {value} (reboot recommended).")
+            : Localizer.T($"Fehler: {res.StdErr}", $"Error: {res.StdErr}"));
         return res.Success;
     }
 
@@ -1456,8 +1886,10 @@ public static class TweakCatalogService
               ForEach-Object {{ {action} }}";
         var res = CommandRunner.RunPowerShell(script, 20000);
         log(res.Success
-            ? (disable ? "NVIDIA DisableDynamicPstate=1 gesetzt (Neustart nötig)." : "NVIDIA DisableDynamicPstate entfernt (Neustart nötig).")
-            : $"Fehler: {res.StdErr}");
+            ? (disable
+                ? Localizer.T("NVIDIA DisableDynamicPstate=1 gesetzt (Neustart nötig).", "NVIDIA DisableDynamicPstate=1 applied (reboot required).")
+                : Localizer.T("NVIDIA DisableDynamicPstate entfernt (Neustart nötig).", "NVIDIA DisableDynamicPstate removed (reboot required)."))
+            : Localizer.T($"Fehler: {res.StdErr}", $"Error: {res.StdErr}"));
         return res.Success;
     }
 

@@ -194,8 +194,10 @@ public static class RamOptimizerService
             var before = GetDetailedSnapshot();
             if (!EnablePrivilege(SeProfileSingleProcessName))
             {
-                const string err = "SeProfileSingleProcessPrivilege konnte nicht aktiviert werden (Administratorrechte prüfen).";
-                log?.Invoke($"RAM Standby-Purge Warnung: {err}");
+                var err = Localizer.T(
+                    "SeProfileSingleProcessPrivilege konnte nicht aktiviert werden (Administratorrechte prüfen).",
+                    "Could not enable SeProfileSingleProcessPrivilege (check administrator rights).");
+                log?.Invoke(Localizer.T($"RAM Standby-Purge Warnung: {err}", $"RAM Standby purge warning: {err}"));
                 return (false, 0, err);
             }
 
@@ -203,23 +205,31 @@ public static class RamOptimizerService
             int status = NtSetSystemInformation(SystemMemoryListInformation, ref command, sizeof(int));
             if (status != 0)
             {
-                var err = $"NtSetSystemInformation fehlgeschlagen (NTSTATUS 0x{status:X8}).";
-                log?.Invoke($"RAM Standby-Purge Fehler: {err}");
+                var err = Localizer.T(
+                    $"NtSetSystemInformation fehlgeschlagen (NTSTATUS 0x{status:X8}).",
+                    $"NtSetSystemInformation failed (NTSTATUS 0x{status:X8}).");
+                log?.Invoke(Localizer.T($"RAM Standby-Purge Fehler: {err}", $"RAM Standby purge error: {err}"));
                 return (false, 0, err);
             }
 
             var after = GetDetailedSnapshot();
             double freedMb = Math.Max(0, Math.Round(before.StandbyMb - after.StandbyMb, 0));
             var msg = freedMb >= 1024
-                ? $"Standby-List geleert — {freedMb / 1024.0:0.00} GB Cache freigegeben."
-                : $"Standby-List geleert — {freedMb:0} MB Cache freigegeben.";
-            log?.Invoke($"RAM Standby-Purge: Vorher {before.StandbyMb:0} MB Standby → Nachher {after.StandbyMb:0} MB ({msg})");
+                ? Localizer.T(
+                    $"Standby-List geleert — {freedMb / 1024.0:0.00} GB Cache freigegeben.",
+                    $"Standby list cleared — {freedMb / 1024.0:0.00} GB cache freed.")
+                : Localizer.T(
+                    $"Standby-List geleert — {freedMb:0} MB Cache freigegeben.",
+                    $"Standby list cleared — {freedMb:0} MB cache freed.");
+            log?.Invoke(Localizer.T(
+                $"RAM Standby-Purge: Vorher {before.StandbyMb:0} MB Standby → Nachher {after.StandbyMb:0} MB ({msg})",
+                $"RAM Standby purge: before {before.StandbyMb:0} MB standby → after {after.StandbyMb:0} MB ({msg})"));
             return (true, freedMb, msg);
         }
         catch (Exception ex)
         {
-            log?.Invoke($"RAM Standby-Purge Ausnahme: {ex.Message}");
-            return (false, 0, $"Fehler: {ex.Message}");
+            log?.Invoke(Localizer.T($"RAM Standby-Purge Ausnahme: {ex.Message}", $"RAM Standby purge exception: {ex.Message}"));
+            return (false, 0, Localizer.T($"Fehler: {ex.Message}", $"Error: {ex.Message}"));
         }
     }
 
@@ -303,8 +313,12 @@ public static class RamOptimizerService
     {
         if (IsProtectedProcess(item.ProcessName))
         {
-            const string blocked = "System- oder Anti-Cheat-Prozesse sind geschützt und werden nicht beendet.";
-            log?.Invoke($"RAM Prozess-Schutz: Beenden von '{item.ProcessName}' blockiert.");
+            var blocked = Localizer.T(
+                "System- oder Anti-Cheat-Prozesse sind geschützt und werden nicht beendet.",
+                "System or anti-cheat processes are protected and will not be closed.");
+            log?.Invoke(Localizer.T(
+                $"RAM Prozess-Schutz: Beenden von '{item.ProcessName}' blockiert.",
+                $"RAM process guard: blocked closing '{item.ProcessName}'."));
             return (false, 0, blocked);
         }
 
@@ -375,7 +389,9 @@ public static class RamOptimizerService
             }
             catch (Exception ex)
             {
-                log?.Invoke($"RAM Prozess schließen Warnung ({item.ProcessName} PID {p.Id}): {ex.Message}");
+                log?.Invoke(Localizer.T(
+                    $"RAM Prozess schließen Warnung ({item.ProcessName} PID {p.Id}): {ex.Message}",
+                    $"RAM close process warning ({item.ProcessName} PID {p.Id}): {ex.Message}"));
             }
             finally
             {
@@ -383,7 +399,9 @@ public static class RamOptimizerService
             }
         }
 
-        var msg = $"{item.ProcessName}: {closed} Prozess(e) beendet.";
+        var msg = Localizer.T(
+            $"{item.ProcessName}: {closed} Prozess(e) beendet.",
+            $"{item.ProcessName}: closed {closed} process(es).");
         log?.Invoke($"RAM Optimizer: {msg}");
         return (closed > 0, closed, msg);
     }
@@ -392,11 +410,11 @@ public static class RamOptimizerService
     {
         var items = new List<StartupAppItem>();
         ReadRunKey(items, RegistryHive.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run",
-            @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", "Benutzer (HKCU)");
+            @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", Localizer.T("Benutzer (HKCU)", "User (HKCU)"));
         ReadRunKey(items, RegistryHive.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run",
-            @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", "System (HKLM)");
+            @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", Localizer.T("System (HKLM)", "System (HKLM)"));
         ReadRunKey(items, RegistryHive.LocalMachine, @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run",
-            @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32", "System 32-Bit");
+            @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32", Localizer.T("System 32-Bit", "System 32-bit"));
 
         return items
             .OrderByDescending(i => i.IsEnabled)
@@ -472,12 +490,16 @@ public static class RamOptimizerService
 
             approvedKey.SetValue(item.Name, data, RegistryValueKind.Binary);
             item.IsEnabled = enabled;
-            log?.Invoke($"Autostart {(enabled ? "aktiviert" : "deaktiviert")}: {item.Name} ({item.LocationLabel})");
+            log?.Invoke(Localizer.T(
+                $"Autostart {(enabled ? "aktiviert" : "deaktiviert")}: {item.Name} ({item.LocationLabel})",
+                $"Startup {(enabled ? "enabled" : "disabled")}: {item.Name} ({item.LocationLabel})"));
             return true;
         }
         catch (Exception ex)
         {
-            log?.Invoke($"Autostart Fehler ({item.Name}): {ex.Message}");
+            log?.Invoke(Localizer.T(
+                $"Autostart Fehler ({item.Name}): {ex.Message}",
+                $"Startup error ({item.Name}): {ex.Message}"));
             return false;
         }
     }
@@ -547,10 +569,14 @@ public static class RamOptimizerService
         checks.Add(new SynezRamCheckItem
         {
             Title = "Memory Compression",
-            StatusText = mcOff ? "AUS" : "AN",
+            StatusText = mcOff ? Localizer.T("AUS", "OFF") : Localizer.T("AN", "ON"),
             Detail = mcOff
-                ? (!mm.SysMainRunning ? "SysMain ist aus — Kompression kann nicht laufen." : "Windows komprimiert keinen RAM per CPU.")
-                : "Aktiv — Windows komprimiert RAM-Seiten per CPU (gut bei <16 GB).",
+                ? (!mm.SysMainRunning
+                    ? Localizer.T("SysMain ist aus — Kompression kann nicht laufen.", "SysMain is off — compression cannot run.")
+                    : Localizer.T("Windows komprimiert keinen RAM per CPU.", "Windows is not compressing RAM on the CPU."))
+                : Localizer.T(
+                    "Aktiv — Windows komprimiert RAM-Seiten per CPU (gut bei <16 GB).",
+                    "On — Windows compresses RAM pages on the CPU (useful with <16 GB)."),
             Passed = mcOff
         });
 
@@ -563,10 +589,14 @@ public static class RamOptimizerService
         checks.Add(new SynezRamCheckItem
         {
             Title = "Page Combining",
-            StatusText = pcOff ? "AUS" : "AN",
+            StatusText = pcOff ? Localizer.T("AUS", "OFF") : Localizer.T("AN", "ON"),
             Detail = pcOff
-                ? "Windows scannt deinen RAM nicht im Hintergrund nach Duplikaten."
-                : "Aktiv — periodischer RAM-Scan nach identischen Seiten läuft.",
+                ? Localizer.T(
+                    "Windows scannt deinen RAM nicht im Hintergrund nach Duplikaten.",
+                    "Windows is not scanning RAM in the background for duplicate pages.")
+                : Localizer.T(
+                    "Aktiv — periodischer RAM-Scan nach identischen Seiten läuft.",
+                    "On — periodic RAM scan for identical pages is active."),
             Passed = pcOff
         });
 
@@ -575,11 +605,15 @@ public static class RamOptimizerService
                      (mm.ApplicationPreLaunch == false && mm.ApplicationLaunchPrefetching == false);
         checks.Add(new SynezRamCheckItem
         {
-            Title = "App-Preloading (PreLaunch/Prefetch)",
-            StatusText = plOff ? "AUS" : "AN",
+            Title = Localizer.T("App-Preloading (PreLaunch/Prefetch)", "App Preloading (PreLaunch/Prefetch)"),
+            StatusText = plOff ? Localizer.T("AUS", "OFF") : Localizer.T("AN", "ON"),
             Detail = plOff
-                ? (!mm.SysMainRunning ? "SysMain ist aus — kein App-Vorladen." : "Apps werden nicht vorab in den RAM geladen.")
-                : "Aktiv — Windows lädt vermutete Apps vorab in den RAM.",
+                ? (!mm.SysMainRunning
+                    ? Localizer.T("SysMain ist aus — kein App-Vorladen.", "SysMain is off — no app preloading.")
+                    : Localizer.T("Apps werden nicht vorab in den RAM geladen.", "Apps are not preloaded into RAM."))
+                : Localizer.T(
+                    "Aktiv — Windows lädt vermutete Apps vorab in den RAM.",
+                    "On — Windows preloads predicted apps into RAM."),
             Passed = plOff
         });
 
@@ -607,10 +641,16 @@ public static class RamOptimizerService
         checks.Add(new SynezRamCheckItem
         {
             Title = "Fast Startup & hiberfil.sys",
-            StatusText = fsOff ? "AUS" : $"AN ({hiberfilGb:0.0} GB)",
+            StatusText = fsOff
+                ? Localizer.T("AUS", "OFF")
+                : Localizer.T($"AN ({hiberfilGb:0.0} GB)", $"ON ({hiberfilGb:0.0} GB)"),
             Detail = fsOff
-                ? $"Echter Neustart beim Herunterfahren (Uptime: {uptimeDays} Tage)."
-                : $"Fast Startup/Ruhezustand aktiv — hiberfil.sys belegt {hiberfilGb:0.0} GB (Uptime: {uptimeDays} Tage).",
+                ? Localizer.T(
+                    $"Echter Neustart beim Herunterfahren (Uptime: {uptimeDays} Tage).",
+                    $"Full shutdown reboot enabled (uptime: {uptimeDays} days).")
+                : Localizer.T(
+                    $"Fast Startup/Ruhezustand aktiv — hiberfil.sys belegt {hiberfilGb:0.0} GB (Uptime: {uptimeDays} Tage).",
+                    $"Fast Startup/hibernation is on — hiberfil.sys uses {hiberfilGb:0.0} GB (uptime: {uptimeDays} days)."),
             Passed = fsOff
         });
 
@@ -622,11 +662,15 @@ public static class RamOptimizerService
         bool kernelInRam = dpe == 1;
         checks.Add(new SynezRamCheckItem
         {
-            Title = "Kernel im RAM (DisablePagingExecutive)",
-            StatusText = kernelInRam ? "AN" : "AUS",
+            Title = Localizer.T("Kernel im RAM (DisablePagingExecutive)", "Kernel in RAM (DisablePagingExecutive)"),
+            StatusText = kernelInRam ? Localizer.T("AN", "ON") : Localizer.T("AUS", "OFF"),
             Detail = kernelInRam
-                ? "Windows-Kern & Treiber bleiben dauerhaft im schnellen RAM."
-                : "Windows darf Kern-/Treiberdaten auf die SSD auslagern.",
+                ? Localizer.T(
+                    "Windows-Kern & Treiber bleiben dauerhaft im schnellen RAM.",
+                    "Windows kernel and drivers stay in RAM.")
+                : Localizer.T(
+                    "Windows darf Kern-/Treiberdaten auf die SSD auslagern.",
+                    "Windows can page kernel and driver data to disk."),
             Passed = kernelInRam
         });
 
@@ -638,16 +682,22 @@ public static class RamOptimizerService
         bool ntfsFast = nmu == 2;
         checks.Add(new SynezRamCheckItem
         {
-            Title = "NTFS File-Lookups (MemoryUsage=2)",
-            StatusText = ntfsFast ? "AN" : "STANDARD",
+            Title = Localizer.T("NTFS File-Lookups (MemoryUsage=2)", "NTFS File Lookups (MemoryUsage=2)"),
+            StatusText = ntfsFast ? Localizer.T("AN", "ON") : Localizer.T("STANDARD", "DEFAULT"),
             Detail = ntfsFast
-                ? "Größerer NTFS-Metadaten-Cache für schnelleres Nachladen."
-                : "Standardgröße — kann ab 16 GB RAM erhöht werden.",
+                ? Localizer.T(
+                    "Größerer NTFS-Metadaten-Cache für schnelleres Nachladen.",
+                    "Larger NTFS metadata cache for faster file lookups.")
+                : Localizer.T(
+                    "Standardgröße — kann ab 16 GB RAM erhöht werden.",
+                    "Default size — can be raised on systems with 16+ GB RAM."),
             Passed = ntfsFast
         });
 
         var warning = hw.RamTotalGb < 15.5
-            ? $"Unter 16 GB RAM erkannt ({hw.RamTotalGb:0.#} GB): 'Memory Compression AUS', 'Page Combining AUS' & 'Kernel im RAM' bitte überspringen!"
+            ? Localizer.T(
+                $"Unter 16 GB RAM erkannt ({hw.RamTotalGb:0.#} GB): 'Memory Compression AUS', 'Page Combining AUS' & 'Kernel im RAM' bitte überspringen!",
+                $"Less than 16 GB RAM detected ({hw.RamTotalGb:0.#} GB): skip 'Memory Compression OFF', 'Page Combining OFF', and 'Kernel in RAM'.")
             : string.Empty;
 
         return new SynezRamScoreSnapshot

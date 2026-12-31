@@ -29,6 +29,7 @@ public static class ThemeManagerService
         public string Theme { get; set; } = nameof(AppTheme.StealthDark);
         public bool HideAlphaNotice { get; set; }
         public bool FastStartCacheEnabled { get; set; } = true;
+        public string Language { get; set; } = string.Empty;
         public string UpdateRepo { get; set; } = UpdateService.DefaultUpdateRepo;
         public SavedNipSettings? Nip { get; set; }
     }
@@ -96,6 +97,10 @@ public static class ThemeManagerService
     public static bool LoadHideAlphaNotice() => LoadSettings().HideAlphaNotice;
 
     public static void SaveHideAlphaNotice(bool hide) => SaveSettings(s => s.HideAlphaNotice = hide);
+
+    public static string LoadLanguage() => LoadSettings().Language ?? string.Empty;
+
+    public static void SaveLanguage(string code) => SaveSettings(s => s.Language = code);
 
     public static bool LoadFastStartCacheEnabled() => LoadSettings().FastStartCacheEnabled;
 

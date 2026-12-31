@@ -15,31 +15,48 @@ public sealed record UpdateCheckResult(
     string? DownloadUrl,
     string? ExpectedSha256,
     string? HtmlUrl,
-    string StatusMessage);
+    string StatusMessage,
+    bool IsInstallerPackage = false,
+    string? AssetName = null);
 
 public static partial class UpdateService
 {
-    public const string CurrentVersion = "0.9.1-alpha";
+    public const string CurrentVersion = "0.10.0-alpha";
     public const string DefaultUpdateRepo = "dzpsy/MaseUtility";
 
-    public const string CurrentChangelog =
-        "Mase Utility v0.9.1-alpha (Testphase)\n" +
+    public static string CurrentChangelog => Localizer.T(
+        "Mase Utility v0.10.0-alpha (Testphase)\n" +
         "──────────────────────────────────────────────\n" +
-        "• Neu in v0.9.1-alpha: GitHub-Repo dzpsy/MaseUtility ist fest als Standard-\n" +
-        "  Auto-Update-Quelle hinterlegt (auch für bestehende Installationen)\n" +
-        "• 42 sichere & umkehrbare Windows-11-Gaming-Tweaks (3-stufiges Safety-Badge)\n" +
+        "• Neu in v0.10.0-alpha:\n" +
+        "  - Windows-Installer (Inno Setup) mit Deutsch/Englisch-Auswahl\n" +
+        "  - Vollständige Übersetzung der App (DE / EN) mit Umschalter in der App\n" +
+        "  - Installer-fähiges Auto-Update (lädt Setup.exe, prüft SHA-256 Pflicht, installiert leise)\n" +
+        "  - Englisches GitHub-Repository & Release-Notizen\n" +
+        "• 42 umkehrbare Windows-11-Gaming-Tweaks (3-stufiges Safety-Badge)\n" +
         "• 6 Hardware-Profile & profilabhängiger Optimization Score (Tweaks/750 + Hardware/250)\n" +
         "• RAM-Optimierung Tab: Live-Kernel-Breakdown, nativer ISLC-Standby-Cleaner,\n" +
         "  SYNEZ 6-Punkte-Check, Top-Verbraucher & Autostart-Manager\n" +
-        "• Windows Powerplan-Manager: Alle Pläne verwalten, .pow Import/Export,\n" +
-        "  eigener Gaming-Plan (Hybrid/X3D-bewusst)\n" +
+        "• Windows Powerplan-Manager: Alle Pläne verwalten, .pow Import/Export & Gaming-Plan\n" +
         "• Eingebettetes new_global.nip (Mase Preset), NVCleanstall 1.19.0 & Treiber-Empfehlungen\n" +
         "• Portable Profile (.maseprofile) exportieren & importieren inkl. Sicherheitswarnungen\n" +
         "• Schnellstart-Cache (kein wiederholter Vollscan bis zum nächsten Windows-Neustart)\n" +
-        "• Stealth Dark & White Mode mit benutzerdefiniertem M-Logo & glatten Hover-Übergängen\n" +
-        "• GitHub-Releases Auto-Update (Standard-Repo: dzpsy/MaseUtility) mit SHA-256-Prüfung\n" +
-        "• Bloatware- & Defender-Listen: 'Alle auswählen' / 'Alle abwählen'\n" +
-        "• Alpha-Hinweis beim Start ('Nicht mehr anzeigen')";
+        "• Stealth Dark & White Mode mit benutzerdefiniertem M-Logo\n" +
+        "• GitHub-Releases Auto-Update (Standard-Repo: dzpsy/MaseUtility) mit SHA-256-Prüfung",
+        "Mase Utility v0.10.0-alpha\n" +
+        "──────────────────────────────────────────────\n" +
+        "New in v0.10.0-alpha:\n" +
+        "- Windows installer (Inno Setup) with German and English setup language\n" +
+        "- Full German and English UI with an in-app language switch\n" +
+        "- Installer-aware auto-updates (downloads setup, requires SHA-256 match, updates silently)\n" +
+        "- English README, repository description, and release notes\n\n" +
+        "Core features:\n" +
+        "- 42 reversible Windows 11 tweaks with safety labels\n" +
+        "- 6 hardware profiles and profile-based optimization score (Tweaks/750 + Hardware/250)\n" +
+        "- RAM tools: memory breakdown, standby list cleaner, 6-point check, top processes, startup manager\n" +
+        "- Power plan manager: list, activate, delete custom plans, .pow import/export, custom gaming plan\n" +
+        "- Embedded new_global.nip (Mase Preset), NVCleanstall 1.19.0, and driver notes\n" +
+        "- Portable .maseprofile export/import with hardware safety checks\n" +
+        "- Boot-session scan cache (skips full rescans until the next reboot)");
 
     [GeneratedRegex(@"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")]
     private static partial Regex RepoSlugRegex();
@@ -62,6 +79,75 @@ public static partial class UpdateService
                host.EndsWith(".githubusercontent.com", StringComparison.Ordinal);
     }
 
+    public static bool IsInstalledBuild()
+    {
+        try
+        {
+            var installPath = Localizer.ReadInstallPath();
+            var exePath = Environment.ProcessPath;
+            if (string.IsNullOrWhiteSpace(installPath) || string.IsNullOrWhiteSpace(exePath))
+                return false;
+
+            var exeDir = Path.GetDirectoryName(exePath);
+            if (string.IsNullOrWhiteSpace(exeDir)) return false;
+
+            var normInstall = Path.GetFullPath(installPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var normExeDir = Path.GetFullPath(exeDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            return string.Equals(normInstall, normExeDir, StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public static (string? AssetName, string? AssetUrl, bool IsSetupAsset) SelectReleaseAsset(
+        IReadOnlyList<(string Name, string Url)> assets,
+        bool isInstalledBuild)
+    {
+        if (isInstalledBuild)
+        {
+            var setup = assets.FirstOrDefault(a =>
+                a.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
+                a.Name.Contains("Setup", StringComparison.OrdinalIgnoreCase));
+            return string.IsNullOrEmpty(setup.Name) ? (null, null, false) : (setup.Name, setup.Url, true);
+        }
+
+        var exactPortable = assets.FirstOrDefault(a =>
+            a.Name.Equals("MaseUtility.exe", StringComparison.OrdinalIgnoreCase));
+        if (!string.IsNullOrEmpty(exactPortable.Name))
+            return (exactPortable.Name, exactPortable.Url, false);
+
+        var fallbackPortable = assets.FirstOrDefault(a =>
+            a.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
+            !a.Name.Contains("Setup", StringComparison.OrdinalIgnoreCase));
+        return string.IsNullOrEmpty(fallbackPortable.Name)
+            ? (null, null, false)
+            : (fallbackPortable.Name, fallbackPortable.Url, false);
+    }
+
+    public static string? ExtractSha256ForAsset(string shaSumsContent, string assetName)
+    {
+        if (string.IsNullOrWhiteSpace(shaSumsContent) || string.IsNullOrWhiteSpace(assetName))
+            return null;
+
+        foreach (var line in shaSumsContent.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            var parts = line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length < 2) continue;
+
+            var hash = parts[0].Trim();
+            var file = parts[^1].Trim().TrimStart('*');
+            if (hash.Length == 64 && hash.All(Uri.IsHexDigit) &&
+                string.Equals(Path.GetFileName(file), assetName, StringComparison.OrdinalIgnoreCase))
+            {
+                return hash.ToLowerInvariant();
+            }
+        }
+
+        return null;
+    }
+
     public static bool IsNewerVersion(string current, string candidate)
     {
         var cur = ParseSemVer(current);
@@ -71,7 +157,6 @@ public static partial class UpdateService
         int numCmp = cur.Value.Core.CompareTo(cand.Value.Core);
         if (numCmp != 0) return numCmp < 0;
 
-        // Same numeric version: stable (empty prerelease) > prerelease
         bool curPre = !string.IsNullOrEmpty(cur.Value.Pre);
         bool candPre = !string.IsNullOrEmpty(cand.Value.Pre);
         if (curPre && !candPre) return true;
@@ -95,9 +180,13 @@ public static partial class UpdateService
         var slug = repoSlug.Trim();
         if (!IsValidRepoSlug(slug))
         {
-            return new UpdateCheckResult(false, CurrentVersion, "Kein GitHub-Repository hinterlegt",
+            return new UpdateCheckResult(
+                false, CurrentVersion,
+                Localizer.T("Kein GitHub-Repository hinterlegt", "No GitHub repository set"),
                 CurrentChangelog, null, null, null,
-                "Bitte gib ein gültiges GitHub-Repository im Format 'owner/repo' an.");
+                Localizer.T(
+                    "Bitte gib ein gültiges GitHub-Repository im Format 'owner/repo' an.",
+                    "Enter a valid GitHub repository in 'owner/repo' format."));
         }
 
         try
@@ -110,9 +199,13 @@ public static partial class UpdateService
             using var resp = await client.GetAsync(apiUrl, ct);
             if (!resp.IsSuccessStatusCode)
             {
-                return new UpdateCheckResult(false, CurrentVersion, "Update-Prüfung fehlgeschlagen",
+                return new UpdateCheckResult(
+                    false, CurrentVersion,
+                    Localizer.T("Update-Prüfung fehlgeschlagen", "Update check failed"),
                     CurrentChangelog, null, null, null,
-                    $"GitHub antwortete mit HTTP {(int)resp.StatusCode} ({resp.ReasonPhrase}).");
+                    Localizer.T(
+                        $"GitHub antwortete mit HTTP {(int)resp.StatusCode} ({resp.ReasonPhrase}).",
+                        $"GitHub returned HTTP {(int)resp.StatusCode} ({resp.ReasonPhrase})."));
             }
 
             await using var stream = await resp.Content.ReadAsStreamAsync(ct);
@@ -124,8 +217,7 @@ public static partial class UpdateService
             var body = root.TryGetProperty("body", out var bProp) ? bProp.GetString() ?? "" : "";
             var htmlUrl = root.TryGetProperty("html_url", out var hProp) ? hProp.GetString() : null;
 
-            string? exeUrl = null;
-            string? exeName = null;
+            var exeAssets = new List<(string Name, string Url)>();
             string? shaUrl = null;
 
             if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
@@ -136,60 +228,60 @@ public static partial class UpdateService
                     var dl = asset.TryGetProperty("browser_download_url", out var ad) ? ad.GetString() : null;
                     if (string.IsNullOrWhiteSpace(dl)) continue;
 
-                    if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && exeUrl == null)
+                    if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
                     {
-                        exeUrl = dl;
-                        exeName = name;
+                        exeAssets.Add((name, dl));
                     }
                     else if (name.Equals("SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase) ||
                              name.EndsWith(".sha256", StringComparison.OrdinalIgnoreCase))
                     {
-                        shaUrl = dl;
+                        shaUrl ??= dl;
                     }
                 }
             }
 
+            bool installed = IsInstalledBuild();
+            var (selectedName, selectedUrl, isSetupAsset) = SelectReleaseAsset(exeAssets, installed);
+
             string? expectedSha = null;
-            if (shaUrl != null && IsTrustedDownloadUrl(shaUrl) && exeName != null)
+            if (shaUrl != null && IsTrustedDownloadUrl(shaUrl) && selectedName != null)
             {
                 try
                 {
                     var shaText = await client.GetStringAsync(shaUrl, ct);
-                    foreach (var line in shaText.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
-                    {
-                        if (line.Contains(exeName, StringComparison.OrdinalIgnoreCase) || !line.Contains(' '))
-                        {
-                            var token = line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
-                            if (token != null && token.Length == 64 && token.All(Uri.IsHexDigit))
-                            {
-                                expectedSha = token.ToLowerInvariant();
-                                break;
-                            }
-                        }
-                    }
+                    expectedSha = ExtractSha256ForAsset(shaText, selectedName);
                 }
                 catch
                 {
-                    // Non-fatal if checksum file unavailable
+                    // Non-fatal here; DownloadAndLaunchSelfReplaceAsync enforces SHA-256 for installer updates.
                 }
             }
 
             bool isNewer = IsNewerVersion(CurrentVersion, tagName);
             var changelogText = string.IsNullOrWhiteSpace(body)
-                ? "Keine Änderungsnotizen in diesem GitHub-Release hinterlegt."
+                ? Localizer.T("Keine Änderungsnotizen in diesem GitHub-Release hinterlegt.", "No release notes provided for this release.")
                 : body.Trim();
 
             var status = isNewer
-                ? $"Neue Version verfügbar: {tagName} (aktuell: v{CurrentVersion})"
-                : $"Du nutzt bereits die neueste Version (v{CurrentVersion}).";
+                ? Localizer.T(
+                    $"Neue Version verfügbar: {tagName} (aktuell: v{CurrentVersion})",
+                    $"Update available: {tagName} (current: v{CurrentVersion})")
+                : Localizer.T(
+                    $"Du nutzt bereits die neueste Version (v{CurrentVersion}).",
+                    $"You are already on the latest version (v{CurrentVersion}).");
 
-            return new UpdateCheckResult(isNewer, tagName, releaseTitle, changelogText, exeUrl, expectedSha, htmlUrl, status);
+            return new UpdateCheckResult(
+                isNewer, tagName, releaseTitle, changelogText,
+                selectedUrl, expectedSha, htmlUrl, status,
+                isSetupAsset, selectedName);
         }
         catch (Exception ex)
         {
-            return new UpdateCheckResult(false, CurrentVersion, "Update-Prüfung fehlgeschlagen",
+            return new UpdateCheckResult(
+                false, CurrentVersion,
+                Localizer.T("Update-Prüfung fehlgeschlagen", "Update check failed"),
                 CurrentChangelog, null, null, null,
-                $"Verbindung fehlgeschlagen: {ex.Message}");
+                Localizer.T($"Verbindung fehlgeschlagen: {ex.Message}", $"Connection failed: {ex.Message}"));
         }
     }
 
@@ -198,21 +290,42 @@ public static partial class UpdateService
         Action<string>? log = null)
     {
         if (!IsTrustedDownloadUrl(update.DownloadUrl))
-            return (false, "Update-Download blockiert: Keine vertrauenswürdige GitHub-HTTPS-URL.");
+        {
+            return (false, Localizer.T(
+                "Update-Download blockiert: Keine vertrauenswürdige GitHub-HTTPS-URL.",
+                "Update download blocked: not a trusted GitHub HTTPS URL."));
+        }
+
+        if (update.IsInstallerPackage && string.IsNullOrWhiteSpace(update.ExpectedSha256))
+        {
+            return (false, Localizer.T(
+                "SHA-256-Prüfsumme fehlt in SHA256SUMS.txt — Installer-Update wurde aus Sicherheitsgründen abgebrochen.",
+                "Missing SHA-256 checksum in SHA256SUMS.txt — installer update cancelled."));
+        }
 
         var currentExe = Environment.ProcessPath;
         if (string.IsNullOrWhiteSpace(currentExe) || !File.Exists(currentExe))
-            return (false, "Aktueller EXE-Pfad konnte nicht ermittelt werden.");
+        {
+            return (false, Localizer.T(
+                "Aktueller EXE-Pfad konnte nicht ermittelt werden.",
+                "Could not determine current executable path."));
+        }
 
         var safeVer = Regex.Replace(update.LatestVersion, @"[^A-Za-z0-9._-]", "_");
-        var tempExe = Path.Combine(Path.GetTempPath(), $"MaseUtility_update_{safeVer}.exe");
+        var tempDir = Path.Combine(Path.GetTempPath(), "MaseUtility-Update");
+        Directory.CreateDirectory(tempDir);
+
+        var fileName = update.IsInstallerPackage
+            ? $"MaseUtility-Setup-{safeVer}.exe"
+            : $"MaseUtility_update_{safeVer}.exe";
+        var tempExe = Path.Combine(tempDir, fileName);
 
         try
         {
             using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(3) };
             client.DefaultRequestHeaders.UserAgent.ParseAdd($"MaseUtility/{CurrentVersion}");
 
-            log?.Invoke($"Lade Update herunter: {update.DownloadUrl}");
+            log?.Invoke(Localizer.T($"Lade Update herunter: {update.DownloadUrl}", $"Downloading update: {update.DownloadUrl}"));
             var bytes = await client.GetByteArrayAsync(update.DownloadUrl!);
             await File.WriteAllBytesAsync(tempExe, bytes);
 
@@ -222,21 +335,42 @@ public static partial class UpdateService
                 if (!actualHash.Equals(update.ExpectedSha256, StringComparison.OrdinalIgnoreCase))
                 {
                     File.Delete(tempExe);
-                    log?.Invoke($"SICHERHEITSSTOPP: SHA-256 stimmt nicht überein! Erwartet {update.ExpectedSha256}, erhalten {actualHash}");
-                    return (false, "SHA-256-Prüfsumme stimmt nicht überein — Update wurde aus Sicherheitsgründen abgebrochen.");
+                    log?.Invoke(Localizer.T(
+                        $"SICHERHEITSSTOPP: SHA-256 stimmt nicht überein! Erwartet {update.ExpectedSha256}, erhalten {actualHash}",
+                        $"SECURITY STOP: SHA-256 mismatch! Expected {update.ExpectedSha256}, got {actualHash}"));
+                    return (false, Localizer.T(
+                        "SHA-256-Prüfsumme stimmt nicht überein — Update wurde aus Sicherheitsgründen abgebrochen.",
+                        "SHA-256 checksum mismatch — update cancelled."));
                 }
-                log?.Invoke($"SHA-256 verifiziert: {actualHash}");
+                log?.Invoke($"SHA-256 OK: {actualHash}");
             }
 
-            var scriptPath = Path.Combine(Path.GetTempPath(), "win11opt_apply_update.ps1");
+            var scriptPath = Path.Combine(tempDir, "apply_update.ps1");
             int pid = Environment.ProcessId;
-            var psScript =
-                $"$ErrorActionPreference = 'Stop'\n" +
-                $"$targetPid = {pid}\n" +
-                $"while (Get-Process -Id $targetPid -ErrorAction SilentlyContinue) {{ Start-Sleep -Milliseconds 250 }}\n" +
-                $"Copy-Item -Path '{tempExe.Replace("'", "''")}' -Destination '{currentExe.Replace("'", "''")}' -Force\n" +
-                $"Start-Process -FilePath '{currentExe.Replace("'", "''")}'\n" +
-                $"Remove-Item -Path '{tempExe.Replace("'", "''")}' -Force -ErrorAction SilentlyContinue\n";
+            string psScript;
+
+            if (update.IsInstallerPackage)
+            {
+                var innoLang = Localizer.IsEnglish ? "english" : "german";
+                var args = $"/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RELAUNCH=1 /LANG={innoLang}";
+                psScript =
+                    "$ErrorActionPreference = 'Stop'\n" +
+                    $"$targetPid = {pid}\n" +
+                    "while (Get-Process -Id $targetPid -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 250 }\n" +
+                    $"$p = Start-Process -FilePath '{tempExe.Replace("'", "''")}' -ArgumentList '{args}' -Verb RunAs -Wait -PassThru\n" +
+                    $"Remove-Item -Path '{tempExe.Replace("'", "''")}' -Force -ErrorAction SilentlyContinue\n";
+            }
+            else
+            {
+                psScript =
+                    "$ErrorActionPreference = 'Stop'\n" +
+                    $"$targetPid = {pid}\n" +
+                    "while (Get-Process -Id $targetPid -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 250 }\n" +
+                    $"Copy-Item -Path '{tempExe.Replace("'", "''")}' -Destination '{currentExe.Replace("'", "''")}' -Force\n" +
+                    $"Start-Process -FilePath '{currentExe.Replace("'", "''")}'\n" +
+                    $"Remove-Item -Path '{tempExe.Replace("'", "''")}' -Force -ErrorAction SilentlyContinue\n";
+            }
+
             await File.WriteAllTextAsync(scriptPath, psScript);
 
             Process.Start(new ProcessStartInfo
@@ -247,15 +381,18 @@ public static partial class UpdateService
                 CreateNoWindow = true
             });
 
-            log?.Invoke("Updater-Skript gestartet — App wird für die Installation beendet.");
-            return (true, "Update heruntergeladen und geprüft. Die App startet gleich neu.");
+            log?.Invoke(Localizer.T(
+                "Updater gestartet — App wird für die Installation beendet.",
+                "Updater started — closing app to install the update."));
+            return (true, Localizer.T(
+                "Update heruntergeladen und geprüft. Die App installiert es und startet gleich neu.",
+                "Update downloaded and verified. The app will install it and restart shortly."));
         }
         catch (Exception ex)
         {
             try { if (File.Exists(tempExe)) File.Delete(tempExe); } catch { }
-            log?.Invoke($"Update-Fehler: {ex.Message}");
-            return (false, $"Update fehlgeschlagen: {ex.Message}");
+            log?.Invoke(Localizer.T($"Update-Fehler: {ex.Message}", $"Update error: {ex.Message}"));
+            return (false, Localizer.T($"Update fehlgeschlagen: {ex.Message}", $"Update failed: {ex.Message}"));
         }
     }
 }
-
