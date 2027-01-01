@@ -2,12 +2,12 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <!-- Deutsch. Every key here must also exist in Strings.en.xaml. -->
-    <sys:String x:Key="S.App.Version">v0.11.1-beta</sys:String>
+    <sys:String x:Key="S.App.Version">v0.12.0-beta</sys:String>
     <sys:String x:Key="S.Lang.Label">Sprache</sys:String>
     <sys:String x:Key="S.Lang.Desc">Wähle die Anzeigesprache für Mase Utility. Änderungen werden sofort übernommen.</sys:String>
     <sys:String x:Key="S.Card.WhyOn">Warum EIN?</sys:String>
     <sys:String x:Key="S.Card.WhyOff">Warum AUS / Standard?</sys:String>
-    <sys:String x:Key="S.Sidebar.Subtitle">Gaming &amp; Stability · v0.11.1-beta</sys:String>
+    <sys:String x:Key="S.Sidebar.Subtitle">Gaming &amp; Stability · v0.12.0-beta</sys:String>
     <sys:String x:Key="S.Sidebar.Appearance">DARSTELLUNG (STEALTH)</sys:String>
     <sys:String x:Key="S.Sidebar.AdminActive">Administrator aktiv</sys:String>
     <sys:String x:Key="S.Sidebar.SectionGeneral">ÜBERSICHT</sys:String>
@@ -24,7 +24,7 @@
     <sys:String x:Key="S.Win.Minimize">Minimieren</sys:String>
     <sys:String x:Key="S.Win.Maximize">Maximieren</sys:String>
     <sys:String x:Key="S.Win.Close">Schließen</sys:String>
-    <sys:String x:Key="S.Splash.Subtitle">Stealth Gaming &amp; Stability · v0.11.1-beta</sys:String>
+    <sys:String x:Key="S.Splash.Subtitle">Stealth Gaming &amp; Stability · v0.12.0-beta</sys:String>
     <sys:String x:Key="S.Splash.Status">Looking for updates…</sys:String>
     <sys:String x:Key="S.Splash.Detail">Prüfe GitHub-Releases &amp; bereite Module vor</sys:String>
     <sys:String x:Key="S.Dash.Welcome">Willkommen bei Mase Utility</sys:String>
@@ -220,7 +220,7 @@
     <sys:String x:Key="S.Footer.NoPending">Keine ausstehenden Änderungen</sys:String>
     <sys:String x:Key="S.Footer.Rescan">Status neu scannen</sys:String>
     <sys:String x:Key="S.Footer.Apply">Änderungen anwenden</sys:String>
-    <sys:String x:Key="S.Alpha.Badge">⚠ BETA-VERSION · TESTPHASE (v0.11.1-beta)</sys:String>
+    <sys:String x:Key="S.Alpha.Badge">⚠ BETA-VERSION · TESTPHASE (v0.12.0-beta)</sys:String>
     <sys:String x:Key="S.Alpha.Title">Mase Utility — Hinweis vor dem Start</sys:String>
     <sys:String x:Key="S.Alpha.Body">Diese App befindet sich aktuell in der Alpha-Testphase. Bitte erstelle vor größeren Systemänderungen einen Windows-Wiederherstellungspunkt oder ein Registry-Backup im Dashboard.&#x0a;&#x0a;Alle empfohlenen Tweaks lassen sich einzeln umschalten und jederzeit wieder auf den Windows-Standard zurücksetzen.</sys:String>
     <sys:String x:Key="S.Alpha.DontShow">Diese Nachricht nicht mehr anzeigen</sys:String>
@@ -390,4 +390,28 @@
     <sys:String x:Key="S.ClosePrompt.SettingsBtn">Zu den Einstellungen</sys:String>
     <sys:String x:Key="S.ClosePrompt.ExitBtn">Komplett beenden</sys:String>
     <sys:String x:Key="S.ClosePrompt.MinimizeBtn">Minimiert lassen (Tray)</sys:String>
+    <sys:String x:Key="S.Mode.Simple">Einfach</sys:String>
+    <sys:String x:Key="S.Mode.Pro">Profi</sys:String>
+    <sys:String x:Key="S.Sidebar.NavSimpleHome">Schnellstart</sys:String>
+    <sys:String x:Key="S.Simple.Title">Einfach &amp; Sicher optimieren</sys:String>
+    <sys:String x:Key="S.Simple.Subtitle">Alles Wichtige an einem Ort — ohne Fachbegriffe. Wenn du willst, kannst du oben links jederzeit in den Profi-Modus wechseln.</sys:String>
+    <sys:String x:Key="S.Simple.HeroSafeBadge">🛡 100 % SICHER · KEIN ANTI-CHEAT-RISIKO</sys:String>
+    <sys:String x:Key="S.Simple.HeroTitle">Schritt 1: Meinen PC mit 1 Klick sicher optimieren</sys:String>
+    <sys:String x:Key="S.Simple.HeroBullets">• Aktiviert nur 100 % sichere Gaming-Einstellungen passend zu deinem PC (Laptop/Desktop &amp; RAM)&#10;• Legt vorher automatisch eine Sicherung (Zeitreise) an, falls du etwas rückgängig machen willst&#10;• Zeigt dir vor jeder Änderung genau, was gemacht wird — nichts passiert heimlich</sys:String>
+    <sys:String x:Key="S.Simple.OptimizeBtn">Meinen PC sicher optimieren</sys:String>
+    <sys:String x:Key="S.Simple.UndoBtn">Alles wieder zurücksetzen</sys:String>
+    <sys:String x:Key="S.Simple.PowerTitle">Leistungsmodus</sys:String>
+    <sys:String x:Key="S.Simple.PowerDesc">Spart Strom im Alltag und gibt volle Power beim Zocken.</sys:String>
+    <sys:String x:Key="S.Simple.EcoBtn">Alltag (Sparen)</sys:String>
+    <sys:String x:Key="S.Simple.GamingBtn">Gaming</sys:String>
+    <sys:String x:Key="S.Simple.AutoGameTitle">Spiele-Automatik</sys:String>
+    <sys:String x:Key="S.Simple.AutoGameDesc">Schaltet beim Start deiner Spiele selbst in den Gaming-Modus.</sys:String>
+    <sys:String x:Key="S.Simple.AutoGameToggle">Automatisch beim Zocken einschalten</sys:String>
+    <sys:String x:Key="S.Simple.ManageGamesBtn">Spiele verwalten →</sys:String>
+    <sys:String x:Key="S.Simple.NextStepsTitle">Was möchtest du als Nächstes machen?</sys:String>
+    <sys:String x:Key="S.Simple.GoBenchBtn">FPS &amp; PC testen</sys:String>
+    <sys:String x:Key="S.Simple.GoGuideBtn">Anleitung lesen</sys:String>
+    <sys:String x:Key="S.Simple.SwitchProBtn">Alle 10 Tabs (Profi-Modus) →</sys:String>
+    <sys:String x:Key="S.Wizard.ModeSimple">Einfach &amp; Sicher (Empfohlen)</sys:String>
+    <sys:String x:Key="S.Wizard.ModePro">Profi-Modus (Alle 10 Tabs)</sys:String>
 </ResourceDictionary>

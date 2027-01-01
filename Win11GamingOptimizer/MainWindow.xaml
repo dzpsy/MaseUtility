@@ -252,6 +252,19 @@
                             </StackPanel>
                         </StackPanel>
 
+                        <!-- Simple / Pro Mode Switcher -->
+                        <Border DockPanel.Dock="Top" Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="10" Padding="3" Margin="0,0,0,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="4" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="BtnModeSimple" Grid.Column="0" Content="{DynamicResource S.Mode.Simple}" Tag="Simple" Style="{StaticResource AccentGhostButton}" Padding="8,5.5" FontSize="12" Click="SelectUiMode_Click" />
+                                <Button x:Name="BtnModePro" Grid.Column="2" Content="{DynamicResource S.Mode.Pro}" Tag="Pro" Style="{StaticResource SecondaryButton}" Padding="8,5.5" FontSize="12" Click="SelectUiMode_Click" />
+                            </Grid>
+                        </Border>
+
                         <!-- Bottom: Stealth Dark / White Mode Switcher + Status Card -->
                         <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
                             <TextBlock Text="{DynamicResource S.Sidebar.Appearance}" Foreground="{DynamicResource TextMutedBrush}" FontSize="10.5" FontWeight="Bold" Margin="4,0,0,5" />
@@ -299,6 +312,15 @@
                             <StackPanel>
                                 <TextBlock Text="{DynamicResource S.Sidebar.SectionGeneral}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" FontWeight="SemiBold" Margin="10,0,0,6" />
 
+                                <RadioButton x:Name="NavSimpleHome" Style="{StaticResource NavButton}" Tag="SimpleHome" Click="Nav_Click" Visibility="Collapsed">
+                                    <Grid Width="196">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="&#xE945;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Width="24" VerticalAlignment="Center" />
+                                            <TextBlock Text="{DynamicResource S.Sidebar.NavSimpleHome}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Grid>
+                                </RadioButton>
+
                                 <RadioButton x:Name="NavDashboard" Style="{StaticResource NavButton}" IsChecked="True" Tag="Dashboard" Click="Nav_Click">
                                     <Grid Width="196">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -324,6 +346,7 @@
                                     </StackPanel>
                                 </Border>
 
+                                <StackPanel x:Name="SidebarProTweaksSection">
                                 <TextBlock Text="{DynamicResource S.Sidebar.SectionTweaks}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" FontWeight="SemiBold" Margin="10,18,0,6" />
 
                                 <RadioButton x:Name="NavGamingCore" Style="{StaticResource NavButton}" Tag="GamingCore" Click="Nav_Click">
@@ -452,6 +475,7 @@
                                         </Border>
                                     </Grid>
                                 </RadioButton>
+                                </StackPanel>
 
                                 <TextBlock Text="{DynamicResource S.Sidebar.SectionSystem}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" FontWeight="SemiBold" Margin="10,18,0,6" />
 
@@ -526,6 +550,105 @@
                 <!-- Page Content -->
                 <ScrollViewer x:Name="MainScrollViewer" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="26,22,26,24">
                     <Grid MaxWidth="2100" HorizontalAlignment="Stretch">
+
+                        <!-- ==================== PAGE 0: SIMPLE MODE QUICK START ==================== -->
+                        <StackPanel x:Name="PageSimple" Visibility="Collapsed">
+                            <Grid Margin="0,0,0,18">
+                                <StackPanel Margin="0,0,16,0">
+                                    <TextBlock Text="{DynamicResource S.Simple.Title}" FontSize="24" FontWeight="Bold" />
+                                    <TextBlock Text="{DynamicResource S.Simple.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <Border Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="7" Padding="11,5" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                    <TextBlock x:Name="TxtSimplePcBadge" Text="Desktop PC" Foreground="{DynamicResource AccentTextBrush}" FontSize="11.5" FontWeight="Bold" Typography.NumeralAlignment="Tabular" />
+                                </Border>
+                            </Grid>
+
+                            <!-- Hero 1-Click Safe Optimize Card -->
+                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Margin="0,0,0,16" ClipToBounds="True">
+                                <Grid>
+                                    <Rectangle Fill="{DynamicResource CardBottomGlowBrush}" Opacity="0.28" IsHitTestVisible="False" />
+                                    <Rectangle Fill="{DynamicResource HalftoneDotsBrush}" OpacityMask="{DynamicResource CardBottomFadeMask}" Opacity="0.46" IsHitTestVisible="False" />
+                                    <StackPanel Margin="24,22">
+                                        <Border Background="{DynamicResource StatusSafeBgBrush}" BorderBrush="{DynamicResource StatusSafeBrush}" BorderThickness="1" CornerRadius="6" Padding="9,3" HorizontalAlignment="Left" Margin="0,0,0,12">
+                                            <TextBlock Text="{DynamicResource S.Simple.HeroSafeBadge}" Foreground="{DynamicResource StatusSafeBrush}" FontSize="11" FontWeight="Bold" />
+                                        </Border>
+                                        <TextBlock Text="{DynamicResource S.Simple.HeroTitle}" FontSize="19" FontWeight="Bold" Margin="0,0,0,8" TextWrapping="Wrap" />
+                                        <TextBlock Text="{DynamicResource S.Simple.HeroBullets}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,14" />
+
+                                        <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="8" Padding="12,9" Margin="0,0,0,16">
+                                            <TextBlock x:Name="TxtSimpleSafeStatus" Text="…" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap" Typography.NumeralAlignment="Tabular" />
+                                        </Border>
+
+                                        <WrapPanel>
+                                            <Button x:Name="BtnSimpleOptimizeNow" Content="{DynamicResource S.Simple.OptimizeBtn}" Style="{StaticResource PrimaryButton}" Padding="20,9.5" FontSize="13.5" Click="SimpleOptimizeNow_Click" Margin="0,0,10,6" />
+                                            <Button x:Name="BtnSimpleUndoAll" Content="{DynamicResource S.Simple.UndoBtn}" Style="{StaticResource SecondaryButton}" Padding="14,9.5" FontSize="13" Click="SimpleUndoAll_Click" Margin="0,0,0,6" />
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <!-- 3 Everyday Quick Cards -->
+                            <UniformGrid Columns="3" Margin="0,0,0,16">
+                                <!-- Card A: Power Mode -->
+                                <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,16" Margin="0,0,10,0">
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource S.Simple.PowerTitle}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                        <TextBlock Text="{DynamicResource S.Simple.PowerDesc}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" LineHeight="17.5" Margin="0,0,0,10" />
+                                        <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="7" Padding="9,6" Margin="0,0,0,12">
+                                            <TextBlock x:Name="TxtSimplePowerBadge" Text="—" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}" TextWrapping="Wrap" />
+                                        </Border>
+                                        <WrapPanel>
+                                            <Button x:Name="BtnSimpleEco" Content="{DynamicResource S.Simple.EcoBtn}" Style="{StaticResource SecondaryButton}" Padding="11,6.5" FontSize="12" Click="ApplyEcoPowerMode_Click" Margin="0,0,8,4" />
+                                            <Button x:Name="BtnSimpleGaming" Content="{DynamicResource S.Simple.GamingBtn}" Style="{StaticResource PrimaryButton}" Padding="13,6.5" FontSize="12" Click="ApplyGamingPowerMode_Click" Margin="0,0,0,4" />
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Card B: NVIDIA App Pause / AMD Guide -->
+                                <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,16" Margin="0,0,10,0">
+                                    <StackPanel>
+                                        <TextBlock x:Name="TxtSimpleGpuCardTitle" Text="NVIDIA App pausieren" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                        <TextBlock x:Name="TxtSimpleGpuCardDesc" Text="" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" LineHeight="17.5" Margin="0,0,0,10" />
+                                        <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="7" Padding="9,6" Margin="0,0,0,12">
+                                            <TextBlock x:Name="TxtSimpleGpuStatus" Text="—" FontSize="11.5" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" Typography.NumeralAlignment="Tabular" />
+                                        </Border>
+                                        <WrapPanel>
+                                            <Button x:Name="BtnSimpleNvStop" Content="{DynamicResource S.NvApp.StopBtn}" Style="{StaticResource PrimaryButton}" Padding="11,6.5" FontSize="12" Click="StopNvidiaAppForGaming_Click" Margin="0,0,8,4" />
+                                            <Button x:Name="BtnSimpleNvStart" Content="{DynamicResource S.NvApp.StartBtn}" Style="{StaticResource SecondaryButton}" Padding="11,6.5" FontSize="12" Click="StartNvidiaApp_Click" Margin="0,0,0,4" />
+                                            <Button x:Name="BtnSimpleAmdHelper" Content="{DynamicResource S.Amd.CardTitle}" Style="{StaticResource SecondaryButton}" Padding="11,6.5" FontSize="12" Click="SimpleOpenAmd_Click" Visibility="Collapsed" />
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Card C: Auto Game Mode -->
+                                <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,16">
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource S.Simple.AutoGameTitle}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                        <TextBlock Text="{DynamicResource S.Simple.AutoGameDesc}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" LineHeight="17.5" Margin="0,0,0,8" />
+                                        <CheckBox x:Name="ChkSimpleAutoGame" Content="{DynamicResource S.Simple.AutoGameToggle}" Click="SimpleAutoGameToggle_Click" Margin="0,0,0,10" />
+                                        <WrapPanel Margin="0,0,0,8">
+                                            <Button Content="CS2" Tag="cs2.exe|Counter-Strike 2" Style="{StaticResource SecondaryButton}" Padding="9,3.5" FontSize="11.5" Margin="0,0,5,4" Click="QuickAddAutoGame_Click" />
+                                            <Button Content="VALORANT" Tag="VALORANT-Win64-Shipping.exe|VALORANT" Style="{StaticResource SecondaryButton}" Padding="9,3.5" FontSize="11.5" Margin="0,0,5,4" Click="QuickAddAutoGame_Click" />
+                                            <Button Content="Fortnite" Tag="FortniteClient-Win64-Shipping.exe|Fortnite" Style="{StaticResource SecondaryButton}" Padding="9,3.5" FontSize="11.5" Margin="0,0,5,4" Click="QuickAddAutoGame_Click" />
+                                            <Button Content="Apex" Tag="r5apex.exe|Apex Legends" Style="{StaticResource SecondaryButton}" Padding="9,3.5" FontSize="11.5" Margin="0,0,0,4" Click="QuickAddAutoGame_Click" />
+                                        </WrapPanel>
+                                        <Button Content="{DynamicResource S.Simple.ManageGamesBtn}" Style="{StaticResource MiniCardButton}" HorizontalAlignment="Left" Click="SimpleOpenAutoGame_Click" />
+                                    </StackPanel>
+                                </Border>
+                            </UniformGrid>
+
+                            <!-- Bottom Next-Step Helper Strip -->
+                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,14">
+                                <Grid>
+                                    <TextBlock Text="{DynamicResource S.Simple.NextStepsTitle}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <Button x:Name="BtnSimpleGoBench" Content="{DynamicResource S.Simple.GoBenchBtn}" Style="{StaticResource SecondaryButton}" Padding="13,6.5" Click="SimpleGoBenchmark_Click" Margin="0,0,8,0" />
+                                        <Button x:Name="BtnSimpleGoGuide" Content="{DynamicResource S.Simple.GoGuideBtn}" Style="{StaticResource SecondaryButton}" Padding="13,6.5" Click="SimpleGoGuide_Click" Margin="0,0,8,0" />
+                                        <Button x:Name="BtnSimpleSwitchPro" Content="{DynamicResource S.Simple.SwitchProBtn}" Style="{StaticResource AccentGhostButton}" Padding="13,6.5" Click="SimpleSwitchToPro_Click" />
+                                    </WrapPanel>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
 
                         <!-- ==================== PAGE 1: PARAGON BENTO DASHBOARD ==================== -->
                         <StackPanel x:Name="PageDashboard" Visibility="Visible">
@@ -3027,8 +3150,12 @@
 
                             <TextBlock x:Name="TxtWizardTitle" Text="{DynamicResource S.Wizard.Step1Title}" FontSize="19" FontWeight="Bold" Margin="0,0,0,10" />
 
-                            <!-- Step 1: Detected Hardware -->
+                            <!-- Step 1: Detected Hardware & Simple/Pro Mode Choice -->
                             <StackPanel x:Name="WizardStep1" Visibility="Visible" Margin="0,0,0,18">
+                                <UniformGrid Columns="2" Margin="0,0,0,12">
+                                    <Button x:Name="BtnWizModeSimple" Content="{DynamicResource S.Wizard.ModeSimple}" Tag="Simple" Style="{StaticResource AccentGhostButton}" Padding="12,8" FontSize="12" Margin="0,0,6,0" Click="WizardSelectMode_Click" />
+                                    <Button x:Name="BtnWizModePro" Content="{DynamicResource S.Wizard.ModePro}" Tag="Pro" Style="{StaticResource SecondaryButton}" Padding="12,8" FontSize="12" Margin="6,0,0,0" Click="WizardSelectMode_Click" />
+                                </UniformGrid>
                                 <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="10" Padding="14,12" Margin="0,0,0,10">
                                     <TextBlock x:Name="TxtWizardHwSummary" Text="" FontSize="12.5" LineHeight="20" TextWrapping="Wrap" />
                                 </Border>

@@ -642,20 +642,20 @@ public partial class App : Application
             // 16. Installer-aware UpdateService asset selection & SHA-256 matching (offline)
             var releaseAssets = new List<(string Name, string Url)>
             {
-                ("MaseUtility.exe", "https://github.com/dzpsy/MaseUtility/releases/download/v0.11.1-beta/MaseUtility.exe"),
-                ("MaseUtility-Setup-0.11.1-beta.exe", "https://github.com/dzpsy/MaseUtility/releases/download/v0.11.1-beta/MaseUtility-Setup-0.11.1-beta.exe")
+                ("MaseUtility.exe", "https://github.com/dzpsy/MaseUtility/releases/download/v0.12.0-beta/MaseUtility.exe"),
+                ("MaseUtility-Setup-0.12.0-beta.exe", "https://github.com/dzpsy/MaseUtility/releases/download/v0.12.0-beta/MaseUtility-Setup-0.12.0-beta.exe")
             };
             var pickSetup = UpdateService.SelectReleaseAsset(releaseAssets, isInstalledBuild: true);
             var pickPortable = UpdateService.SelectReleaseAsset(releaseAssets, isInstalledBuild: false);
             var sampleSums =
                 "1111111111111111111111111111111111111111111111111111111111111111  MaseUtility.exe\n" +
-                "2222222222222222222222222222222222222222222222222222222222222222  MaseUtility-Setup-0.11.1-beta.exe\n";
-            bool shaSetupOk = UpdateService.ExtractSha256ForAsset(sampleSums, "MaseUtility-Setup-0.11.1-beta.exe")
+                "2222222222222222222222222222222222222222222222222222222222222222  MaseUtility-Setup-0.12.0-beta.exe\n";
+            bool shaSetupOk = UpdateService.ExtractSha256ForAsset(sampleSums, "MaseUtility-Setup-0.12.0-beta.exe")
                               == "2222222222222222222222222222222222222222222222222222222222222222";
             bool shaPortableOk = UpdateService.ExtractSha256ForAsset(sampleSums, "MaseUtility.exe")
                                  == "1111111111111111111111111111111111111111111111111111111111111111";
-            bool bumpCheck = UpdateService.IsNewerVersion("0.11.0-beta", "0.11.1-beta");
-            Check(pickSetup.IsSetupAsset && pickSetup.AssetName == "MaseUtility-Setup-0.11.1-beta.exe"
+            bool bumpCheck = UpdateService.IsNewerVersion("0.11.1-beta", "0.12.0-beta");
+            Check(pickSetup.IsSetupAsset && pickSetup.AssetName == "MaseUtility-Setup-0.12.0-beta.exe"
                   && !pickPortable.IsSetupAsset && pickPortable.AssetName == "MaseUtility.exe"
                   && shaSetupOk && shaPortableOk && bumpCheck,
                 "Installer-aware UpdateService asset & SHA-256 selection verified (offline)",

@@ -10,7 +10,7 @@
     <ApplicationIcon>Assets\mase_logo.ico</ApplicationIcon>
     <AssemblyName>MaseUtility</AssemblyName>
     <RootNamespace>Win11GamingOptimizer</RootNamespace>
-    <Version>0.11.1</Version>
+    <Version>0.12.0</Version>
     <Product>Mase Utility</Product>
     <Authors>dzpsy</Authors>
     <Company>dzpsy</Company>

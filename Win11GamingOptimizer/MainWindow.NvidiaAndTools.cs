@@ -288,6 +288,18 @@ public partial class MainWindow
                 $"Processes: {status.ActiveProcessCount}  ·  RAM: {status.ActiveRamMb:0} MB  ·  Startup: {startModeLabel}  ·  NVDisplay: {driverLabel}");
             BtnNvAppStopForGaming.IsEnabled = !status.IsFullyStopped;
             BtnNvAppStart.IsEnabled = true;
+
+            if (TxtSimpleGpuStatus != null && _hw.IsNvidia)
+            {
+                TxtSimpleGpuStatus.Text = status.IsFullyStopped
+                    ? Localizer.T("○ Gestoppt — bereit fürs Zocken", "○ Stopped -- ready for gaming")
+                    : Localizer.T($"● Läuft ({status.ActiveRamMb:0} MB RAM)", $"● Running ({status.ActiveRamMb:0} MB RAM)");
+            }
+            if (BtnSimpleNvStop != null && BtnSimpleNvStart != null && _hw.IsNvidia)
+            {
+                BtnSimpleNvStop.IsEnabled = !status.IsFullyStopped;
+                BtnSimpleNvStart.IsEnabled = true;
+            }
         }
         catch (Exception ex)
         {

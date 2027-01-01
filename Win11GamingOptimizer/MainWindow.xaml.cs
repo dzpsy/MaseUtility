@@ -94,6 +94,7 @@ public partial class MainWindow : Window
         LogEntriesList.ItemsSource = _logger.Entries;
         SyncAppearanceButtons(ThemeManagerService.LoadSavedTheme());
         SyncLanguageButtons(Localizer.Current);
+        _uiMode = ThemeManagerService.LoadUiExperienceMode();
 
         _telemetryTimer = new DispatcherTimer
         {
@@ -603,6 +604,7 @@ public partial class MainWindow : Window
         RefreshTrayAndAutoStartUi();
         InitBenchmarkHotkeyUi();
         ListCompleteGuide.ItemsSource = TutorialGuideService.GetCompleteGuide();
+        ApplyUiExperienceMode(_uiMode, persist: false);
 
         if (!_benchmarkLoaded)
         {
@@ -919,6 +921,7 @@ public partial class MainWindow : Window
         // Keep main sidebar RadioButton in sync (e.g. when navigating from Dashboard DETAILS or a sub-item)
         RadioButton? navTarget = pageTag switch
         {
+            "SimpleHome" => NavSimpleHome,
             "Dashboard" => NavDashboard,
             "Benchmark" => NavBenchmark,
             "GamingCore" => NavGamingCore,
@@ -936,6 +939,7 @@ public partial class MainWindow : Window
             navTarget.IsChecked = true;
         }
 
+        PageSimple.Visibility = pageTag == "SimpleHome" ? Visibility.Visible : Visibility.Collapsed;
         PageDashboard.Visibility = pageTag == "Dashboard" ? Visibility.Visible : Visibility.Collapsed;
         PageBenchmark.Visibility = pageTag == "Benchmark" ? Visibility.Visible : Visibility.Collapsed;
         PageGamingCore.Visibility = pageTag == "GamingCore" ? Visibility.Visible : Visibility.Collapsed;
@@ -971,6 +975,7 @@ public partial class MainWindow : Window
         var subLabel = GetSubSectionLabel(pageTag, resolvedSub);
         BreadcrumbText.Text = pageTag switch
         {
+            "SimpleHome" => Localizer.T("Schnellstart (Einfach)", "Quick Start (Simple)"),
             "Dashboard" => Localizer.T("Dashboard", "Dashboard"),
             "Benchmark" => $"{Localizer.T("Benchmark & Diagnose", "Benchmark & Diagnosis")} › {subLabel}",
             "GamingCore" => $"{Localizer.T("Optimierung › Gaming & Display", "Optimization › Gaming & Display")} › {subLabel}",
@@ -1020,6 +1025,7 @@ public partial class MainWindow : Window
             {
                 UIElement? target = activeSection ?? (pageTag switch
                 {
+                    "SimpleHome" => PageSimple,
                     "Dashboard" => PageDashboard,
                     "Expert" => PageExpert,
                     _ => null
@@ -1334,6 +1340,7 @@ public partial class MainWindow : Window
 
         BtnEcoModeDashboard.Style = eco ? ecoActive : secondary;
         BtnGamingPowerDashboard.Style = eco ? secondary : gamingActive;
+        RefreshSimpleModeUi();
     }
 
     // ==================== POWER MODES ====================

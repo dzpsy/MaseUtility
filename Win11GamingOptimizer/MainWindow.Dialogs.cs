@@ -58,6 +58,10 @@ public partial class MainWindow
 
         ChkWizardTray.IsChecked = ThemeManagerService.LoadMinimizeToTray();
         SyncWizardProfileButtons();
+        var wizGhost = (Style)FindResource("AccentGhostButton");
+        var wizSec = (Style)FindResource("SecondaryButton");
+        BtnWizModeSimple.Style = _uiMode == UiExperienceMode.Simple ? wizGhost : wizSec;
+        BtnWizModePro.Style = _uiMode == UiExperienceMode.Pro ? wizGhost : wizSec;
         SyncWizardStepUi();
         OnboardingOverlay.Visibility = Visibility.Visible;
         if (!SuppressEntranceAnimations) MotionHelper.AnimatePageEntrance(OnboardingOverlay);
@@ -90,6 +94,14 @@ public partial class MainWindow
         BtnWizardNext.Content = _wizardStep == 3
             ? Localizer.S("S.Wizard.Finish")
             : Localizer.S("S.Wizard.Next");
+    }
+
+    private void WizardSelectMode_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && Enum.TryParse<UiExperienceMode>(btn.Tag?.ToString(), out var mode))
+        {
+            ApplyUiExperienceMode(mode, persist: true);
+        }
     }
 
     private void WizardFormFactor_Click(object sender, RoutedEventArgs e)

@@ -21,7 +21,7 @@ public sealed record UpdateCheckResult(
 
 public static partial class UpdateService
 {
-    public const string CurrentVersion = "0.11.1-beta";
+    public const string CurrentVersion = "0.12.0-beta";
     public const string DefaultUpdateRepo = "dzpsy/MaseUtility";
 
     private static readonly HttpClient SharedHttp = CreateSharedHttpClient();
@@ -41,9 +41,15 @@ public static partial class UpdateService
     }
 
     public static string CurrentChangelog => Localizer.T(
-        "Mase Utility v0.11.1-beta (Testphase)\n" +
+        "Mase Utility v0.12.0-beta (Testphase)\n" +
         "──────────────────────────────────────────────\n" +
-        "• Neu in v0.11.1-beta:\n" +
+        "• Neu in v0.12.0-beta:\n" +
+        "  - Neuer Einfach- vs. Profi-Modus mit 1-Klick-Umschalter oben links in der Sidebar (Standard: Einfach)\n" +
+        "  - Ruhige Schnellstart-Seite (nur 3 Menüpunkte statt 10): 1-Klick 'Meinen PC sicher optimieren'\n" +
+        "    (ausschließlich 100 % sichere Tweaks mit Vorschau & Auto-Snapshot), 'Alles wieder zurücksetzen'\n" +
+        "    sowie 3 Alltagskarten (Leistungsmodus, NVIDIA App Pause / AMD Guide, Spiele-Automatik)\n" +
+        "  - Auswahl 'Einfach & Sicher (Empfohlen)' vs. 'Profi-Modus' direkt in Schritt 1 des Onboarding-Wizards\n" +
+        "• Vorher in v0.11.1-beta:\n" +
         "  - Auto-ISLC (Wagnardsoft): erkennt 16 / 32 / 64+ GB RAM automatisch (1024/2048, 2048/4096, 4096/8192 MB),\n" +
         "    inkl. nativer 0,5-ms-Timer-Resolution (NtSetTimerResolution) & 1-Klick-Reset 'Auto (Wagnardsoft)'\n" +
         "  - NVIDIA Profile Inspector auf v3.0.2.1 aktualisiert (inkl. neuer Reference.xml & sicherem -mergeImport)\n" +
@@ -89,9 +95,15 @@ public static partial class UpdateService
         "• Schnellstart-Cache (kein wiederholter Vollscan bis zum nächsten Windows-Neustart)\n" +
         "• Stealth Dark & White Mode mit benutzerdefiniertem M-Logo\n" +
         "• GitHub-Releases Auto-Update (Standard-Repo: dzpsy/MaseUtility) mit SHA-256-Prüfung",
-        "Mase Utility v0.11.1-beta\n" +
+        "Mase Utility v0.12.0-beta\n" +
         "──────────────────────────────────────────────\n" +
-        "New in v0.11.1-beta:\n" +
+        "New in v0.12.0-beta:\n" +
+        "- New Simple Mode vs. Pro Mode toggle in the top-left sidebar (defaults to Simple Mode for new users)\n" +
+        "- Guided Quick Start page (3 menu items instead of 10): one-click safe-only optimization with preview\n" +
+        "  and automatic backup, Undo/Restore button, and 3 everyday cards (Power Mode, NVIDIA App Pause / AMD Guide,\n" +
+        "  Auto Game Mode with quick-add game buttons)\n" +
+        "- Simple vs. Pro mode selector directly in Step 1 of the First-Run Onboarding Wizard\n\n" +
+        "Previously in v0.11.1-beta:\n" +
         "- Auto-ISLC (Wagnardsoft): auto-detects 16 / 32 / 64+ GB RAM (1024/2048, 2048/4096, 4096/8192 MB),\n" +
         "  native 0.5 ms timer resolution (NtSetTimerResolution), and one-click 'Auto (Wagnardsoft)' reset\n" +
         "- Upgraded embedded NVIDIA Profile Inspector from v2.4.0.19 to v3.0.2.1 (updated Reference.xml & -mergeImport)\n" +

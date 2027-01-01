@@ -169,6 +169,25 @@ public partial class MainWindow
             "All 10 tabs, 26 collapsible sub-sections & Eco/Gaming button styles verified",
             $"tabs={pages.Length}, subs={subSections.Length}, exclusiveSubNav={exclusiveSubNavOk}, expertCollapsed={expertHasZeroSubNavs}, distinctPowerStyles={powerModeButtonsDistinct}");
 
+        // Verify Simple Mode layout & switch cleanly into Pro Mode (no persist)
+        var origUiMode = _uiMode;
+        ApplyUiExperienceMode(UiExperienceMode.Simple, persist: false);
+        NavigateToPage("SimpleHome");
+        await PumpRenderAsync();
+        bool simpleModeOk = PageSimple.Visibility == Visibility.Visible
+                            && NavSimpleHome.Visibility == Visibility.Visible
+                            && SidebarProTweaksSection.Visibility == Visibility.Collapsed
+                            && BtnSimpleOptimizeNow != null && BtnSimpleUndoAll != null
+                            && BtnModeSimple != null && BtnModePro != null
+                            && BtnWizModeSimple != null && BtnWizModePro != null;
+        ApplyUiExperienceMode(UiExperienceMode.Pro, persist: false);
+        await PumpRenderAsync();
+        bool proModeOk = SidebarProTweaksSection.Visibility == Visibility.Visible && NavDashboard.Visibility == Visibility.Visible;
+        ApplyUiExperienceMode(origUiMode, persist: false);
+        Check(simpleModeOk && proModeOk,
+            "Simple Mode (Quick Start, 3 tabs) & Pro Mode (full 10 tabs) toggle verified",
+            $"simpleOk={simpleModeOk}, proOk={proModeOk}");
+
         // 7. Cycle Hardware-Profile selector (Desktop/Laptop × Low/Mid/High)
         var origFf = _selectedFormFactor;
         var origTier = _selectedTier;

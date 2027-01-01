@@ -6,6 +6,7 @@ Mase Utility is a Windows 11 (24H2 / 25H2) desktop app for gaming and stability 
 
 ## What it does
 
+- **Simple Mode vs. Pro Mode:** first-time users start in a calm Quick Start view (3 menu items instead of 10) with one-click safe-only optimization, automatic backup preview, Undo/Restore, and 3 everyday quick cards (Power Mode, NVIDIA App Pause / AMD Guide, Auto Game Mode). Switch to Pro Mode anytime in the top-left sidebar for all 10 tabs and 44 tweaks.
 - **44 reversible tweaks** grouped into Gaming & Display (including a `Win32PrioritySeparation` profile selector), NVIDIA GPU, CPU/Power/Storage, RAM, Input & Audio, Network, Debloat, and Expert. Each switch shows a safety label (`Safe`, `Conditional`, `Risk`), explains why to turn it on or off, opens a change preview listing the exact registry/command targets before applying, and reverts back to Windows defaults.
 - **Benchmark & Diagnosis:** native ~10-second before/after system test (1 ms gaming timer jitter, CPU consistency pinned to core 0, kernel DPC/interrupts via `NtQuerySystemInformation`, RAM, top background processes), anti-cheat-safe Intel PresentMon v2.6.1 in-game FPS/frametime capture with manual ON/OFF control and global `F10` hotkey, dual frametime graph, `1200x675` PNG share-card export, and automatic bottleneck diagnosis.
 - **Auto Game Mode (per game):** anti-cheat-safe process watcher that switches between your idle/eco and gaming power plans automatically (with optional standby RAM purge on launch, 5 s exit debounce, automatic NVIDIA App pause/restart, and per-game **Auto Digital Vibrance** via `nvapi64.dll` with 0 MB overlay).
@@ -47,7 +48,7 @@ Requirements: Windows 10/11 x64, [.NET 8 SDK](https://dotnet.microsoft.com/downl
 Build both the portable EXE, the setup EXE, and `SHA256SUMS.txt`:
 
 ```powershell
-.\build\build-release.ps1 -Version "0.11.1-beta"
+.\build\build-release.ps1 -Version "0.12.0-beta"
 ```
 
 Portable EXE only:

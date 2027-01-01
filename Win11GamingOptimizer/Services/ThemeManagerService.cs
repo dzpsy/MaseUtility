@@ -12,6 +12,12 @@ public enum AppTheme
     StealthLight
 }
 
+public enum UiExperienceMode
+{
+    Simple,
+    Pro
+}
+
 public sealed class IslcSettingsData
 {
     public bool AutoCleanerEnabled { get; set; }
@@ -48,6 +54,7 @@ public static class ThemeManagerService
     private sealed class UiSettings
     {
         public string Theme { get; set; } = nameof(AppTheme.StealthDark);
+        public string UiMode { get; set; } = nameof(UiExperienceMode.Simple);
         public bool HideAlphaNotice { get; set; }
         public bool HideCloseMinimizePrompt { get; set; }
         public bool OnboardingCompleted { get; set; }
@@ -119,6 +126,16 @@ public static class ThemeManagerService
     }
 
     public static void SaveTheme(AppTheme theme) => SaveSettings(s => s.Theme = theme.ToString());
+
+    public static UiExperienceMode LoadUiExperienceMode()
+    {
+        var saved = LoadSettings().UiMode;
+        if (saved != null && saved.Equals(nameof(UiExperienceMode.Pro), StringComparison.OrdinalIgnoreCase))
+            return UiExperienceMode.Pro;
+        return UiExperienceMode.Simple;
+    }
+
+    public static void SaveUiExperienceMode(UiExperienceMode mode) => SaveSettings(s => s.UiMode = mode.ToString());
 
     public static bool LoadHideAlphaNotice() => LoadSettings().HideAlphaNotice;
 
