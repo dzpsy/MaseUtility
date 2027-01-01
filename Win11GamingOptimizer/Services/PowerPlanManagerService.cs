@@ -25,8 +25,38 @@ public static partial class PowerPlanManagerService
     [GeneratedRegex(@"([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})")]
     private static partial Regex GuidRegex();
 
-    public static List<PowerPlanItem> GetInstalledPlans()
+    private static readonly object CacheLock = new();
+    private static List<PowerPlanItem>? _cachedPlans;
+    private static DateTime _cacheExpiresUtc = DateTime.MinValue;
+    private static readonly TimeSpan CacheTtl = TimeSpan.FromSeconds(4);
+
+    public static void InvalidateCache()
     {
+        lock (CacheLock)
+        {
+            _cachedPlans = null;
+            _cacheExpiresUtc = DateTime.MinValue;
+        }
+    }
+
+    public static PowerPlanItem? GetActivePlan(bool forceRefresh = false)
+        => GetInstalledPlans(forceRefresh).FirstOrDefault(p => p.IsActive);
+
+    public static List<PowerPlanItem> GetInstalledPlans() => GetInstalledPlans(forceRefresh: false);
+
+    public static List<PowerPlanItem> GetInstalledPlans(bool forceRefresh)
+    {
+        if (!forceRefresh)
+        {
+            lock (CacheLock)
+            {
+                if (_cachedPlans != null && DateTime.UtcNow < _cacheExpiresUtc)
+                {
+                    return _cachedPlans.ToList();
+                }
+            }
+        }
+
         var list = new List<PowerPlanItem>();
         var res = CommandRunner.Run("powercfg.exe", "/list", 10000);
         if (!res.Success || string.IsNullOrWhiteSpace(res.StdOut))
@@ -59,22 +89,40 @@ public static partial class PowerPlanManagerService
             });
         }
 
-        return list
+        var sorted = list
             .OrderByDescending(p => p.IsActive)
             .ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
+
+        lock (CacheLock)
+        {
+            _cachedPlans = sorted;
+            _cacheExpiresUtc = DateTime.UtcNow.Add(CacheTtl);
+        }
+
+        return sorted.ToList();
     }
 
     public static bool ActivatePlan(string guid, Action<string>? log = null)
     {
-        if (string.IsNullOrWhiteSpace(guid)) return false;
-        var res = CommandRunner.Run("powercfg.exe", $"/setactive {guid}", 10000);
+        if (string.IsNullOrWhiteSpace(guid) || !Guid.TryParse(guid, out var parsed))
+        {
+            log?.Invoke(Localizer.T(
+                $"Ungültige Energieplan-GUID blockiert: '{guid}'",
+                $"Blocked invalid power plan GUID: '{guid}'"));
+            return false;
+        }
+        var normalized = parsed.ToString("D").ToLowerInvariant();
+        var res = CommandRunner.Run("powercfg.exe", $"/setactive {normalized}", 10000);
         if (res.Success)
-            log?.Invoke(Localizer.T($"Energieplan aktiviert: {guid}", $"Power plan activated: {guid}"));
+        {
+            InvalidateCache();
+            log?.Invoke(Localizer.T($"Energieplan aktiviert: {normalized}", $"Power plan activated: {normalized}"));
+        }
         else
             log?.Invoke(Localizer.T(
-                $"Energieplan-Aktivierung fehlgeschlagen ({guid}): {res.StdErr} {res.StdOut}".Trim(),
-                $"Failed to activate power plan ({guid}): {res.StdErr} {res.StdOut}".Trim()));
+                $"Energieplan-Aktivierung fehlgeschlagen ({normalized}): {res.StdErr} {res.StdOut}".Trim(),
+                $"Failed to activate power plan ({normalized}): {res.StdErr} {res.StdOut}".Trim()));
         return res.Success;
     }
 
@@ -85,14 +133,21 @@ public static partial class PowerPlanManagerService
                 "Der aktuell aktive Energieplan kann nicht gelöscht werden. Aktiviere zuerst einen anderen Plan.",
                 "Cannot delete the active power plan. Activate another plan first."));
 
-        if (plan.IsBuiltInProtected || BuiltInProtectedGuids.Contains(plan.Guid))
+        if (!Guid.TryParse(plan.Guid, out var parsed))
+            return (false, Localizer.T(
+                $"Ungültige Energieplan-GUID blockiert: '{plan.Guid}'",
+                $"Blocked invalid power plan GUID: '{plan.Guid}'"));
+
+        var normalized = parsed.ToString("D").ToLowerInvariant();
+        if (plan.IsBuiltInProtected || BuiltInProtectedGuids.Contains(normalized))
             return (false, Localizer.T(
                 "Standard-Energiepläne von Windows sind geschützt und können nicht gelöscht werden.",
                 "Built-in Windows power plans are protected and cannot be deleted."));
 
-        var res = CommandRunner.Run("powercfg.exe", $"/delete {plan.Guid}", 10000);
+        var res = CommandRunner.Run("powercfg.exe", $"/delete {normalized}", 10000);
         if (res.Success)
         {
+            InvalidateCache();
             var msg = Localizer.T(
                 $"Energieplan gelöscht: {plan.Name} ({plan.Guid})",
                 $"Power plan deleted: {plan.Name} ({plan.Guid})");
@@ -118,6 +173,7 @@ public static partial class PowerPlanManagerService
         var combined = $"{res.StdOut} {res.StdErr}".Trim();
         if (res.Success)
         {
+            InvalidateCache();
             var m = GuidRegex().Match(combined);
             var guid = m.Success ? m.Groups[1].Value.ToLowerInvariant() : null;
             var msg = Localizer.T(
@@ -136,7 +192,13 @@ public static partial class PowerPlanManagerService
 
     public static (bool Success, string Message) ExportPlanToPow(PowerPlanItem plan, string destFilePath, Action<string>? log = null)
     {
-        var res = CommandRunner.Run("powercfg.exe", $"/export \"{destFilePath}\" {plan.Guid}", 15000);
+        if (!Guid.TryParse(plan.Guid, out var parsed))
+            return (false, Localizer.T(
+                $"Ungültige Energieplan-GUID blockiert: '{plan.Guid}'",
+                $"Blocked invalid power plan GUID: '{plan.Guid}'"));
+
+        var normalized = parsed.ToString("D").ToLowerInvariant();
+        var res = CommandRunner.Run("powercfg.exe", $"/export \"{destFilePath}\" {normalized}", 15000);
         if (res.Success && File.Exists(destFilePath))
         {
             var msg = Localizer.T(
@@ -218,6 +280,7 @@ public static partial class PowerPlanManagerService
         }
 
         bool activated = ActivatePlan(newGuid, log);
+        if (activated) InvalidateCache();
         var msg = activated
             ? Localizer.T(
                 $"Eigener Gaming-Plan '{planName}' erstellt & aktiviert ({newGuid}).",

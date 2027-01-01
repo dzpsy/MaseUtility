@@ -21,13 +21,38 @@ public sealed record UpdateCheckResult(
 
 public static partial class UpdateService
 {
-    public const string CurrentVersion = "0.10.1-alpha";
+    public const string CurrentVersion = "0.10.2-alpha";
     public const string DefaultUpdateRepo = "dzpsy/MaseUtility";
 
+    private static readonly HttpClient SharedHttp = CreateSharedHttpClient();
+
+    private static HttpClient CreateSharedHttpClient()
+    {
+        var handler = new SocketsHttpHandler
+        {
+            PooledConnectionLifetime = TimeSpan.FromMinutes(2)
+        };
+        var client = new HttpClient(handler)
+        {
+            Timeout = TimeSpan.FromMinutes(3)
+        };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd($"MaseUtility/{CurrentVersion}");
+        return client;
+    }
+
     public static string CurrentChangelog => Localizer.T(
-        "Mase Utility v0.10.1-alpha (Testphase)\n" +
+        "Mase Utility v0.10.2-alpha (Testphase)\n" +
         "──────────────────────────────────────────────\n" +
-        "• Neu in v0.10.1-alpha:\n" +
+        "• Neu in v0.10.2-alpha:\n" +
+        "  - AMD Radeon Adrenalin & Ryzen / Dual-CCD X3D Support (inkl. Shader-Cache-Bereinigung)\n" +
+        "  - Auto-Game-Mode: automatischer Wechsel zwischen Eco- und Gaming-Energieplan pro Spiel (anti-cheat-sicher)\n" +
+        "  - 1-Klick-Zeitreise (Snapshots): automatische & manuelle Sicherungen mit Änderungs-Vorschau\n" +
+        "  - Benchmark-Überarbeitung: manuelle EIN/AUS-Aufnahme ohne Timer, echte Kernel-DPC-/Interrupt-Messung,\n" +
+        "    1-ms-Gaming-Timer-Test, verbesserter PresentMon-Filter & sichtbare Prozess-Auswahl (ComboBox-Fix)\n" +
+        "  - Sicherheits- & Code-Härtung: SHA-256 + MZ-Prüfung für alle Updates, Streaming-Download, atomare JSON-Saves,\n" +
+        "    CommandRunner-Flush-Fix, Encoder-sichere Defender-Befehle & Powerplan-Cache\n" +
+        "  - Portable EXE um ~60 % verkleinert (~168 MB → ~68 MB) und Codebase sauber modularisiert\n" +
+        "• Vorher in v0.10.1-alpha:\n" +
         "  - Neuer Tab 'Benchmark & Diagnose': nativer System-Test (Timer-Jitter, CPU-Konstanz,\n" +
         "    DPC/Interrupts, RAM), Intel PresentMon v2.6.1 Ingame-FPS-Aufnahme mit Frametime-Graph\n" +
         "    und automatische Bottleneck-Diagnose\n" +
@@ -49,9 +74,19 @@ public static partial class UpdateService
         "• Schnellstart-Cache (kein wiederholter Vollscan bis zum nächsten Windows-Neustart)\n" +
         "• Stealth Dark & White Mode mit benutzerdefiniertem M-Logo\n" +
         "• GitHub-Releases Auto-Update (Standard-Repo: dzpsy/MaseUtility) mit SHA-256-Prüfung",
-        "Mase Utility v0.10.1-alpha\n" +
+        "Mase Utility v0.10.2-alpha\n" +
         "──────────────────────────────────────────────\n" +
-        "New in v0.10.1-alpha:\n" +
+        "New in v0.10.2-alpha:\n" +
+        "- AMD Radeon Adrenalin & Ryzen / dual-CCD X3D support (incl. shader cache cleanup)\n" +
+        "- Auto Game Mode: automatic eco <-> gaming power plan switching per game (anti-cheat safe)\n" +
+        "- One-click Time Travel (Snapshots): automatic and manual backups with change preview\n" +
+        "- Benchmark overhaul: manual ON/OFF PresentMon capture without fixed timers, kernel DPC/interrupt\n" +
+        "  measurement via NtQuerySystemInformation, 1 ms gaming timer test, improved process filter,\n" +
+        "  and visible editable ComboBox target selection\n" +
+        "- Security & code hardening: enforced SHA-256 + MZ check for all updates, streaming download,\n" +
+        "  atomic JSON writes, CommandRunner flush fix, Base64 Defender commands, and power-plan caching\n" +
+        "- Portable EXE ~60% smaller (~168 MB -> ~68 MB) and modularized MainWindow / TweakCatalog\n\n" +
+        "Previously in v0.10.1-alpha:\n" +
         "- New Benchmark & Diagnosis tab: native system test (timer jitter, CPU consistency,\n" +
         "  DPC/interrupts, RAM), Intel PresentMon v2.6.1 in-game FPS/frametime capture with\n" +
         "  dual frametime graph, and automatic bottleneck diagnosis\n" +
@@ -205,12 +240,13 @@ public static partial class UpdateService
 
         try
         {
-            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
-            client.DefaultRequestHeaders.UserAgent.ParseAdd($"MaseUtility/{CurrentVersion}");
-            client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeoutCts.CancelAfter(TimeSpan.FromSeconds(8));
 
             var apiUrl = $"https://api.github.com/repos/{slug}/releases/latest";
-            using var resp = await client.GetAsync(apiUrl, ct);
+            using var req = new HttpRequestMessage(HttpMethod.Get, apiUrl);
+            req.Headers.Accept.ParseAdd("application/vnd.github+json");
+            using var resp = await SharedHttp.SendAsync(req, timeoutCts.Token);
             if (!resp.IsSuccessStatusCode)
             {
                 return new UpdateCheckResult(
@@ -222,8 +258,8 @@ public static partial class UpdateService
                         $"GitHub returned HTTP {(int)resp.StatusCode} ({resp.ReasonPhrase})."));
             }
 
-            await using var stream = await resp.Content.ReadAsStreamAsync(ct);
-            using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
+            await using var stream = await resp.Content.ReadAsStreamAsync(timeoutCts.Token);
+            using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: timeoutCts.Token);
             var root = doc.RootElement;
 
             var tagName = root.TryGetProperty("tag_name", out var tProp) ? tProp.GetString() ?? "" : "";
@@ -262,12 +298,12 @@ public static partial class UpdateService
             {
                 try
                 {
-                    var shaText = await client.GetStringAsync(shaUrl, ct);
+                    var shaText = await SharedHttp.GetStringAsync(shaUrl, timeoutCts.Token);
                     expectedSha = ExtractSha256ForAsset(shaText, selectedName);
                 }
                 catch
                 {
-                    // Non-fatal here; DownloadAndLaunchSelfReplaceAsync enforces SHA-256 for installer updates.
+                    // Non-fatal here; DownloadAndLaunchSelfReplaceAsync enforces SHA-256 for all updates.
                 }
             }
 
@@ -310,11 +346,11 @@ public static partial class UpdateService
                 "Update download blocked: not a trusted GitHub HTTPS URL."));
         }
 
-        if (update.IsInstallerPackage && string.IsNullOrWhiteSpace(update.ExpectedSha256))
+        if (string.IsNullOrWhiteSpace(update.ExpectedSha256))
         {
             return (false, Localizer.T(
-                "SHA-256-Prüfsumme fehlt in SHA256SUMS.txt — Installer-Update wurde aus Sicherheitsgründen abgebrochen.",
-                "Missing SHA-256 checksum in SHA256SUMS.txt — installer update cancelled."));
+                "SHA-256-Prüfsumme fehlt in SHA256SUMS.txt — Update wurde aus Sicherheitsgründen abgebrochen.",
+                "Missing SHA-256 checksum in SHA256SUMS.txt — update cancelled."));
         }
 
         var currentExe = Environment.ProcessPath;
@@ -326,40 +362,78 @@ public static partial class UpdateService
         }
 
         var safeVer = Regex.Replace(update.LatestVersion, @"[^A-Za-z0-9._-]", "_");
-        var tempDir = Path.Combine(Path.GetTempPath(), "MaseUtility-Update");
-        Directory.CreateDirectory(tempDir);
+        var updatesRoot = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Win11GamingOptimizer",
+            "Updates",
+            Guid.NewGuid().ToString("N")[..12]);
+        Directory.CreateDirectory(updatesRoot);
 
         var fileName = update.IsInstallerPackage
             ? $"MaseUtility-Setup-{safeVer}.exe"
             : $"MaseUtility_update_{safeVer}.exe";
-        var tempExe = Path.Combine(tempDir, fileName);
+        var partExe = Path.Combine(updatesRoot, fileName + ".part");
+        var tempExe = Path.Combine(updatesRoot, fileName);
 
         try
         {
-            using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(3) };
-            client.DefaultRequestHeaders.UserAgent.ParseAdd($"MaseUtility/{CurrentVersion}");
-
             log?.Invoke(Localizer.T($"Lade Update herunter: {update.DownloadUrl}", $"Downloading update: {update.DownloadUrl}"));
-            var bytes = await client.GetByteArrayAsync(update.DownloadUrl!);
-            await File.WriteAllBytesAsync(tempExe, bytes);
+            using var resp = await SharedHttp.GetAsync(update.DownloadUrl!, HttpCompletionOption.ResponseHeadersRead);
+            resp.EnsureSuccessStatusCode();
 
-            if (!string.IsNullOrEmpty(update.ExpectedSha256))
+            long totalBytes = 0;
+            using var hasher = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            await using (var netStream = await resp.Content.ReadAsStreamAsync())
+            await using (var fileStream = new FileStream(partExe, FileMode.Create, FileAccess.Write, FileShare.None))
             {
-                var actualHash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
-                if (!actualHash.Equals(update.ExpectedSha256, StringComparison.OrdinalIgnoreCase))
+                var buffer = new byte[65536];
+                int read;
+                while ((read = await netStream.ReadAsync(buffer)) > 0)
                 {
-                    File.Delete(tempExe);
-                    log?.Invoke(Localizer.T(
-                        $"SICHERHEITSSTOPP: SHA-256 stimmt nicht überein! Erwartet {update.ExpectedSha256}, erhalten {actualHash}",
-                        $"SECURITY STOP: SHA-256 mismatch! Expected {update.ExpectedSha256}, got {actualHash}"));
-                    return (false, Localizer.T(
-                        "SHA-256-Prüfsumme stimmt nicht überein — Update wurde aus Sicherheitsgründen abgebrochen.",
-                        "SHA-256 checksum mismatch — update cancelled."));
+                    await fileStream.WriteAsync(buffer.AsMemory(0, read));
+                    hasher.AppendData(buffer, 0, read);
+                    totalBytes += read;
                 }
-                log?.Invoke($"SHA-256 OK: {actualHash}");
             }
 
-            var scriptPath = Path.Combine(tempDir, "apply_update.ps1");
+            if (totalBytes < 200_000)
+            {
+                try { File.Delete(partExe); } catch { }
+                return (false, Localizer.T(
+                    $"Heruntergeladene Update-Datei ist zu klein ({totalBytes} Bytes) — abgebrochen.",
+                    $"Downloaded update file is unexpectedly small ({totalBytes} bytes) — cancelled."));
+            }
+
+            // Verify PE "MZ" header
+            var magic = new byte[2];
+            await using (var fs = File.OpenRead(partExe))
+            {
+                _ = await fs.ReadAsync(magic.AsMemory(0, 2));
+            }
+            if (magic[0] != (byte)'M' || magic[1] != (byte)'Z')
+            {
+                try { File.Delete(partExe); } catch { }
+                return (false, Localizer.T(
+                    "Update-Datei ist keine gültige Windows-EXE (MZ-Header fehlt).",
+                    "Update file is not a valid Windows executable (missing MZ header)."));
+            }
+
+            var actualHash = Convert.ToHexString(hasher.GetHashAndReset()).ToLowerInvariant();
+            if (!actualHash.Equals(update.ExpectedSha256, StringComparison.OrdinalIgnoreCase))
+            {
+                try { File.Delete(partExe); } catch { }
+                log?.Invoke(Localizer.T(
+                    $"SICHERHEITSSTOPP: SHA-256 stimmt nicht überein! Erwartet {update.ExpectedSha256}, erhalten {actualHash}",
+                    $"SECURITY STOP: SHA-256 mismatch! Expected {update.ExpectedSha256}, got {actualHash}"));
+                return (false, Localizer.T(
+                    "SHA-256-Prüfsumme stimmt nicht überein — Update wurde aus Sicherheitsgründen abgebrochen.",
+                    "SHA-256 checksum mismatch — update cancelled."));
+            }
+
+            File.Move(partExe, tempExe, overwrite: true);
+            log?.Invoke($"SHA-256 OK: {actualHash}");
+
+            var scriptPath = Path.Combine(updatesRoot, "apply_update.ps1");
             int pid = Environment.ProcessId;
             string psScript;
 
@@ -372,7 +446,7 @@ public static partial class UpdateService
                     $"$targetPid = {pid}\n" +
                     "while (Get-Process -Id $targetPid -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 250 }\n" +
                     $"$p = Start-Process -FilePath '{tempExe.Replace("'", "''")}' -ArgumentList '{args}' -Verb RunAs -Wait -PassThru\n" +
-                    $"Remove-Item -Path '{tempExe.Replace("'", "''")}' -Force -ErrorAction SilentlyContinue\n";
+                    $"Remove-Item -Path '{updatesRoot.Replace("'", "''")}' -Recurse -Force -ErrorAction SilentlyContinue\n";
             }
             else
             {
@@ -382,7 +456,7 @@ public static partial class UpdateService
                     "while (Get-Process -Id $targetPid -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 250 }\n" +
                     $"Copy-Item -Path '{tempExe.Replace("'", "''")}' -Destination '{currentExe.Replace("'", "''")}' -Force\n" +
                     $"Start-Process -FilePath '{currentExe.Replace("'", "''")}'\n" +
-                    $"Remove-Item -Path '{tempExe.Replace("'", "''")}' -Force -ErrorAction SilentlyContinue\n";
+                    $"Remove-Item -Path '{updatesRoot.Replace("'", "''")}' -Recurse -Force -ErrorAction SilentlyContinue\n";
             }
 
             await File.WriteAllTextAsync(scriptPath, psScript);
@@ -404,7 +478,7 @@ public static partial class UpdateService
         }
         catch (Exception ex)
         {
-            try { if (File.Exists(tempExe)) File.Delete(tempExe); } catch { }
+            try { if (Directory.Exists(updatesRoot)) Directory.Delete(updatesRoot, recursive: true); } catch { }
             log?.Invoke(Localizer.T($"Update-Fehler: {ex.Message}", $"Update error: {ex.Message}"));
             return (false, Localizer.T($"Update fehlgeschlagen: {ex.Message}", $"Update failed: {ex.Message}"));
         }

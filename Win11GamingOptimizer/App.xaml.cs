@@ -619,20 +619,20 @@ public partial class App : Application
             // 16. Installer-aware UpdateService asset selection & SHA-256 matching (offline)
             var releaseAssets = new List<(string Name, string Url)>
             {
-                ("MaseUtility.exe", "https://github.com/dzpsy/MaseUtility/releases/download/v0.10.1-alpha/MaseUtility.exe"),
-                ("MaseUtility-Setup-0.10.1-alpha.exe", "https://github.com/dzpsy/MaseUtility/releases/download/v0.10.1-alpha/MaseUtility-Setup-0.10.1-alpha.exe")
+                ("MaseUtility.exe", "https://github.com/dzpsy/MaseUtility/releases/download/v0.10.2-alpha/MaseUtility.exe"),
+                ("MaseUtility-Setup-0.10.2-alpha.exe", "https://github.com/dzpsy/MaseUtility/releases/download/v0.10.2-alpha/MaseUtility-Setup-0.10.2-alpha.exe")
             };
             var pickSetup = UpdateService.SelectReleaseAsset(releaseAssets, isInstalledBuild: true);
             var pickPortable = UpdateService.SelectReleaseAsset(releaseAssets, isInstalledBuild: false);
             var sampleSums =
                 "1111111111111111111111111111111111111111111111111111111111111111  MaseUtility.exe\n" +
-                "2222222222222222222222222222222222222222222222222222222222222222  MaseUtility-Setup-0.10.1-alpha.exe\n";
-            bool shaSetupOk = UpdateService.ExtractSha256ForAsset(sampleSums, "MaseUtility-Setup-0.10.1-alpha.exe")
+                "2222222222222222222222222222222222222222222222222222222222222222  MaseUtility-Setup-0.10.2-alpha.exe\n";
+            bool shaSetupOk = UpdateService.ExtractSha256ForAsset(sampleSums, "MaseUtility-Setup-0.10.2-alpha.exe")
                               == "2222222222222222222222222222222222222222222222222222222222222222";
             bool shaPortableOk = UpdateService.ExtractSha256ForAsset(sampleSums, "MaseUtility.exe")
                                  == "1111111111111111111111111111111111111111111111111111111111111111";
-            bool bumpCheck = UpdateService.IsNewerVersion("0.10.0-alpha", "0.10.1-alpha");
-            Check(pickSetup.IsSetupAsset && pickSetup.AssetName == "MaseUtility-Setup-0.10.1-alpha.exe"
+            bool bumpCheck = UpdateService.IsNewerVersion("0.10.1-alpha", "0.10.2-alpha");
+            Check(pickSetup.IsSetupAsset && pickSetup.AssetName == "MaseUtility-Setup-0.10.2-alpha.exe"
                   && !pickPortable.IsSetupAsset && pickPortable.AssetName == "MaseUtility.exe"
                   && shaSetupOk && shaPortableOk && bumpCheck,
                 "Installer-aware UpdateService asset & SHA-256 selection verified (offline)",
@@ -698,12 +698,167 @@ public partial class App : Application
                 bool diagClean = enDiag.Count >= 4 && enDiag.All(d =>
                     (d.Title + d.Explanation + d.SeverityBadge + d.ActionLabel).IndexOfAny(umlautsCheck) < 0);
 
+                // Verify real NtQuerySystemInformation(8) kernel DPC/Interrupt sampling
+                var kernelDpc = BenchmarkService.MeasureKernelDpcSample(200, CancellationToken.None);
+                bool dpcApiOk = kernelDpc.Ok && kernelDpc.CpuCount > 0 && kernelDpc.DpcPercent >= 0 && kernelDpc.InterruptPercent >= 0;
+
+                // Verify PresentMon 2.6.1 ignore filter & real default-header CSV parsing (with NA + noise apps)
+                bool ignoreFilterOk = PresentMonService.IsIgnoredProcess("chrome.exe")
+                                      && PresentMonService.IsIgnoredProcess("Discord.exe")
+                                      && PresentMonService.IsIgnoredProcess("steamwebhelper.exe")
+                                      && !PresentMonService.IsIgnoredProcess("cs2.exe");
+
+                var realPmCsv = Path.Combine(tempBenchDir, "pm_261_default.csv");
+                var realPmLines = new List<string>
+                {
+                    "Application,ProcessID,SwapChainAddress,PresentRuntime,SyncInterval,PresentFlags,AllowsTearing,PresentMode,TimeInMs,MsBetweenSimulationStart,MsBetweenPresents,MsBetweenDisplayChange,MsInPresentAPI,MsRenderPresentLatency,MsUntilDisplayed,CPUStartTimeInMs,MsBetweenAppStart,MsCPUBusy,MsCPUWait,MsGPULatency,MsGPUTime,MsGPUBusy,MsGPUWait,MsAnimationError,AnimationTime,MsFlipDelay,MsAllInputToPhotonLatency,MsClickToPhotonLatency"
+                };
+                for (int i = 0; i < 60; i++)
+                {
+                    realPmLines.Add("dwm.exe,2088,0x0,Other,-1,0,0,Hardware: Legacy Flip,10.0,NA,7.2,7.1,0,1.0,2.0,10.0,7.2,7.2,0,0.4,8.0,1.2,6.8,NA,10.0,NA,NA,NA");
+                    realPmLines.Add("chrome.exe,4420,0x1,DXGI,0,0,1,Hardware: Independent Flip,10.0,NA,16.6,16.6,0,1.0,2.0,10.0,16.6,2.0,0,0.4,2.0,1.5,0.5,NA,10.0,NA,NA,NA");
+                    realPmLines.Add("Discord.exe,5510,0x2,DXGI,0,0,1,Hardware: Independent Flip,10.0,NA,16.6,16.6,0,1.0,2.0,10.0,16.6,2.0,0,0.4,2.0,1.1,0.9,NA,10.0,NA,NA,NA");
+                    double ft = (i == 20) ? 28.0 : 8.0;
+                    double gb = (i == 20) ? 26.5 : 7.5;
+                    realPmLines.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                        "cs2.exe,9000,0x3,DXGI,0,0,1,Hardware: Independent Flip,10.0,NA,{0:0.0000},{0:0.0000},0.1,1.0,2.0,10.0,{0:0.0000},3.5,0,0.4,{1:0.0000},{1:0.0000},0.2,NA,10.0,NA,NA,NA",
+                        ft, gb));
+                }
+                File.WriteAllLines(realPmCsv, realPmLines);
+                var appsInCsv = PresentMonService.ListAppsInCsv(realPmCsv);
+                var realPmRes = PresentMonService.ParsePresentMonCsv(realPmCsv, "Baseline", null, 240);
+                bool realPmOk = realPmRes.ProcessName == "cs2.exe"
+                                && realPmRes.FrameCount == 60
+                                && realPmRes.Bottleneck == BottleneckKind.GpuBound
+                                && appsInCsv.Count == 4
+                                && realPmRes.CapturedAppsSummary.Count == 4;
+
                 bool newTweaksOk = tweaks.Any(t => t.Id == "privacy_activity_input_off")
                                    && tweaks.Any(t => t.Id == "explorer_speedup")
                                    && TweakCatalogService.ReadWin32PrioritySeparation() >= 0;
-                Check(timerOk && storeOk && gpuOk && cpuOk && diagClean && newTweaksOk,
+                Check(timerOk && storeOk && gpuOk && cpuOk && diagClean && dpcApiOk && ignoreFilterOk && realPmOk && newTweaksOk,
                     "BenchmarkService, PresentMon CSV parser, new Debloat/Win32 tweaks & Diagnosis verified",
-                    $"timer={timerOk}, store={storeOk}, gpuBound={gpuOk}, cpuBound={cpuOk}, enDiagClean={diagClean} (n={enDiag.Count}), newTweaks={newTweaksOk}");
+                    $"timer={timerOk}, store={storeOk}, gpuBound={gpuOk}, cpuBound={cpuOk}, dpcApi={dpcApiOk} (cpus={kernelDpc.CpuCount}, dpc={kernelDpc.DpcPercent:0.00}%, int={kernelDpc.InterruptPercent:0.00}%), ignore={ignoreFilterOk}, pm261={realPmOk}, enDiagClean={diagClean} (n={enDiag.Count}), newTweaks={newTweaksOk}");
+
+                // 18. AMD Radeon & Ryzen X3D support checks (read-only, offline)
+                var amdHw = new HardwareInfo
+                {
+                    CpuName = "AMD Ryzen 9 9950X3D",
+                    IsAmdCpu = true,
+                    IsAmdX3D = true,
+                    IsDualCcdX3D = true,
+                    Amd3dVCacheServiceRunning = false,
+                    GameModeEnabled = false,
+                    IsAmdGpu = true,
+                    IsNvidia = false,
+                    GpuName = "AMD Radeon RX 9070 XT",
+                    MonitorRefreshHz = 240,
+                    ActivePowerPlanName = "High Performance"
+                };
+                List<AmdSettingRecommendation> amdGpuRecs;
+                List<AmdSettingRecommendation> amdCpuChecks;
+                List<BottleneckDiagnosisItem> amdDiag;
+                try
+                {
+                    Localizer.SetCurrent(AppLanguage.English);
+                    amdGpuRecs = AmdSupportService.BuildAdrenalinRecommendations(amdHw);
+                    amdCpuChecks = AmdSupportService.BuildRyzenX3DChecklist(amdHw);
+                    amdDiag = BenchmarkService.BuildBottleneckDiagnosis(amdHw, tweaks, q2, gpuRes);
+                }
+                finally
+                {
+                    Localizer.SetCurrent(origLangDiag);
+                }
+                bool amdClean = amdGpuRecs.Count >= 6
+                                && amdCpuChecks.Count >= 4
+                                && amdDiag.Any(d => d.Severity is "CRITICAL" or "WARN" && d.Title.Contains("X3D", StringComparison.OrdinalIgnoreCase))
+                                && amdGpuRecs.All(r => (r.Setting + r.RecommendedValue + r.Reason + r.SourceNote).IndexOfAny(umlautsCheck) < 0)
+                                && amdCpuChecks.All(r => (r.Setting + r.RecommendedValue + r.Reason + r.SourceNote).IndexOfAny(umlautsCheck) < 0);
+                Check(amdClean,
+                    "AMD Radeon Adrenalin & Dual-CCD Ryzen X3D support checks verified",
+                    $"gpuRecs={amdGpuRecs.Count}, cpuChecks={amdCpuChecks.Count}, cleanEn={amdClean}");
+
+                // 19. Auto-Game-Mode & Snapshot Time Travel checks (isolated temp dir, offline)
+                var agDir = Path.Combine(Path.GetTempPath(), $"mase_selftest_ag_{Guid.NewGuid():N}");
+                Directory.CreateDirectory(agDir);
+                try
+                {
+                    bool normOk = AutoGameModeService.NormalizeProcessName(@"C:\Games\CS2\cs2.exe") == "cs2.exe"
+                                  && AutoGameModeService.NormalizeProcessName("VALORANT-Win64-Shipping") == "VALORANT-Win64-Shipping.exe"
+                                  && AutoGameModeService.NormalizeProcessName("MaseUtility.exe") == string.Empty
+                                  && AutoGameModeService.NormalizeProcessName("explorer.exe") == string.Empty
+                                  && AutoGameModeService.NormalizeProcessName("svchost.exe") == string.Empty;
+
+                    var watchList = new List<AutoGameEntry>
+                    {
+                        new() { ProcessName = "cs2.exe", DisplayName = "CS2", Enabled = false },
+                        new() { ProcessName = "r5apex.exe", DisplayName = "Apex Legends", Enabled = true }
+                    };
+                    var matchEnabled = AutoGameModeService.FindRunningWatchedGame(watchList, ["cs2.exe", "R5APEX"]);
+                    var matchNone = AutoGameModeService.FindRunningWatchedGame(watchList, ["cs2.exe", "notepad.exe"]);
+                    bool matchOk = matchEnabled?.ProcessName == "r5apex.exe" && matchNone == null;
+
+                    var agFile = Path.Combine(agDir, "auto_game_mode.json");
+                    var agCfg = new AutoGameModeConfig
+                    {
+                        Enabled = true,
+                        RestoreEcoOnExit = true,
+                        PurgeStandbyOnLaunch = false,
+                        GamingPlanGuid = PowerProfileService.BalancedGuid,
+                        IdlePlanGuid = PowerProfileService.PowerSaverGuid,
+                        Games = watchList
+                    };
+                    AutoGameModeService.SaveConfig(agCfg, agFile);
+                    var agLoaded = AutoGameModeService.LoadConfig(agFile);
+                    bool agRoundTripOk = agLoaded.Enabled && !agLoaded.PurgeStandbyOnLaunch && agLoaded.Games.Count == 2;
+
+                    // Snapshot Timeline round-trip, prune (26 -> 25), diff & EN umlaut check
+                    var fakeNip = new NvidiaProfileOptions { SyncMode = NipSyncMode.GSyncReflexOptimal, CustomFpsCap = 240 };
+                    var snapList = new List<SystemSnapshot>();
+                    var baseTime = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+                    for (int i = 0; i < 25; i++)
+                    {
+                        var s = SnapshotTimelineService.CaptureSnapshot($"Snap {i}", i % 2 == 0 ? "Auto" : "Manual", tweaks, PowerProfileService.BalancedGuid, "Balanced", 2, fakeNip);
+                        s.CreatedAtUtc = baseTime.AddMinutes(i);
+                        snapList.Add(s);
+                    }
+                    var newestSnap = SnapshotTimelineService.CaptureSnapshot("Newest Snap", "Manual", tweaks, PowerProfileService.PowerSaverGuid, "Power Saver", 38, fakeNip);
+                    newestSnap.CreatedAtUtc = baseTime.AddMinutes(99);
+                    var pruned = SnapshotTimelineService.AddAndPrune(snapList, newestSnap, SnapshotTimelineService.MaxSnapshots);
+
+                    var snapFile = Path.Combine(agDir, "snapshots.json");
+                    SnapshotTimelineService.SaveSnapshots(pruned, snapFile);
+                    var loadedSnaps = SnapshotTimelineService.LoadSnapshots(snapFile);
+                    bool pruneOk = pruned.Count == 25 && pruned[0].Name == "Newest Snap" && loadedSnaps.Count == 25 && loadedSnaps[0].Name == "Newest Snap";
+
+                    var diffTarget = SnapshotTimelineService.CaptureSnapshot("Diff Test", "Manual", tweaks, PowerProfileService.PowerSaverGuid, "Power Saver", 38, fakeNip);
+                    if (tweaks.Count > 0)
+                    {
+                        var firstId = tweaks[0].Id;
+                        diffTarget.TweakStates[firstId] = !(tweaks[0].SystemState ?? tweaks[0].IsEnabled);
+                    }
+                    var diffRes = SnapshotTimelineService.ComputeDiff(diffTarget, tweaks, PowerProfileService.BalancedGuid, 2);
+                    bool diffOk = diffRes.TweakChanges.Count == 1 && diffRes.PowerPlanDiffers && diffRes.Win32Differs;
+
+                    bool snapEnClean;
+                    try
+                    {
+                        Localizer.SetCurrent(AppLanguage.English);
+                        snapEnClean = loadedSnaps.All(s => (s.TriggerBadge + s.SummaryLine).IndexOfAny(umlautsCheck) < 0);
+                    }
+                    finally
+                    {
+                        Localizer.SetCurrent(origLangDiag);
+                    }
+
+                    Check(normOk && matchOk && agRoundTripOk && pruneOk && diffOk && snapEnClean,
+                        "Auto-Game-Mode & Snapshot Time Travel services verified",
+                        $"norm={normOk}, match={matchOk}, agJson={agRoundTripOk}, prune={pruneOk}, diff={diffOk}, snapEnClean={snapEnClean}");
+                }
+                finally
+                {
+                    try { Directory.Delete(agDir, recursive: true); } catch { }
+                }
             }
             finally
             {

@@ -13,24 +13,108 @@ public static class PresentMonService
     public const string PresentMonAssetName = "PresentMon-2.6.1-x64.exe";
     public const string PresentMonDownloadUrl = "https://github.com/GameTechDev/PresentMon/releases/download/v2.6.1/PresentMon-2.6.1-x64.exe";
     public const string PresentMonReleasesUrl = "https://github.com/GameTechDev/PresentMon/releases";
+    public const string SessionName = "MaseUtilityBench";
+
+    private static readonly HttpClient SharedHttp = CreateSharedHttpClient();
+
+    private static HttpClient CreateSharedHttpClient()
+    {
+        var handler = new SocketsHttpHandler
+        {
+            PooledConnectionLifetime = TimeSpan.FromMinutes(2)
+        };
+        var client = new HttpClient(handler)
+        {
+            Timeout = TimeSpan.FromMinutes(2)
+        };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd($"MaseUtility/{UpdateService.CurrentVersion}");
+        return client;
+    }
 
     private static readonly HashSet<string> IgnoredDesktopProcesses = new(StringComparer.OrdinalIgnoreCase)
     {
-        "dwm", "dwm.exe",
-        "explorer", "explorer.exe",
-        "MaseUtility", "MaseUtility.exe",
-        "TextInputHost", "TextInputHost.exe",
-        "SearchHost", "SearchHost.exe",
-        "ShellExperienceHost", "ShellExperienceHost.exe",
-        "StartMenuExperienceHost", "StartMenuExperienceHost.exe",
-        "ApplicationFrameHost", "ApplicationFrameHost.exe",
-        "SystemSettings", "SystemSettings.exe",
-        "svchost", "svchost.exe",
-        "csrss", "csrss.exe",
-        "winlogon", "winlogon.exe",
-        "ctfmon", "ctfmon.exe",
-        "LockApp", "LockApp.exe"
+        // Windows shell & system
+        "dwm", "explorer", "MaseUtility", "TextInputHost", "SearchHost",
+        "ShellExperienceHost", "StartMenuExperienceHost", "ApplicationFrameHost",
+        "SystemSettings", "svchost", "csrss", "winlogon", "ctfmon", "LockApp",
+        "PhoneExperienceHost", "WidgetBoard", "Widgets", "ShellHost",
+        "ScreenClippingHost", "SnippingTool", "Taskmgr",
+        // Browsers
+        "chrome", "msedge", "firefox", "brave", "opera", "opera_gx", "vivaldi", "arc",
+        // Chat, overlays, capture & media
+        "Discord", "DiscordPTB", "DiscordCanary", "Spotify", "obs64", "obs32",
+        "NVIDIA Overlay", "NvidiaShare", "nvcontainer", "NVIDIA Broadcast",
+        "RTSS", "MSIAfterburner", "GameBar", "XboxPcApp", "CrosshairX",
+        "Overwolf", "OverwolfBrowser", "Medal", "MedalEncoder",
+        // Launchers
+        "steam", "steamwebhelper", "EpicGamesLauncher", "EpicWebHelper",
+        "RiotClientUx", "RiotClientServices", "Battle.net", "EADesktop",
+        "UbisoftConnect", "upc", "GOGGalaxy",
+        // Wallpaper, editors & terminals
+        "wallpaper32", "wallpaper64", "Code", "Antigravity", "devenv",
+        "WindowsTerminal", "cmd", "powershell", "pwsh"
     };
+
+    public static bool IsIgnoredProcess(string? processName)
+    {
+        if (string.IsNullOrWhiteSpace(processName)) return true;
+        var clean = processName.Trim();
+        if (IgnoredDesktopProcesses.Contains(clean)) return true;
+        var noExt = Path.GetFileNameWithoutExtension(clean);
+        return !string.IsNullOrWhiteSpace(noExt) && IgnoredDesktopProcesses.Contains(noExt);
+    }
+
+    public static bool IsProcessCurrentlyRunning(string? processName)
+    {
+        if (string.IsNullOrWhiteSpace(processName)) return false;
+        var target = Path.GetFileNameWithoutExtension(processName.Trim());
+        if (string.IsNullOrWhiteSpace(target)) return false;
+
+        try
+        {
+            foreach (var p in Process.GetProcesses())
+            {
+                try
+                {
+                    if (string.Equals(p.ProcessName, target, StringComparison.OrdinalIgnoreCase))
+                        return true;
+                }
+                catch { }
+                finally { p.Dispose(); }
+            }
+        }
+        catch { }
+
+        return false;
+    }
+
+    public static List<(string AppName, int FrameCount)> ListAppsInCsv(string csvPath)
+    {
+        if (!File.Exists(csvPath)) return [];
+        using var reader = new StreamReader(csvPath);
+        string? headerLine = reader.ReadLine();
+        if (string.IsNullOrWhiteSpace(headerLine)) return [];
+        var headers = SplitCsvLine(headerLine);
+        int idxApp = FindColumn(headers, "Application");
+        if (idxApp < 0) return [];
+
+        var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        string? line;
+        while ((line = reader.ReadLine()) != null)
+        {
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            var cols = SplitCsvLine(line);
+            if (cols.Length <= idxApp) continue;
+            string app = cols[idxApp].Trim();
+            if (string.IsNullOrEmpty(app)) continue;
+            counts[app] = counts.TryGetValue(app, out int c) ? c + 1 : 1;
+        }
+
+        return counts
+            .OrderByDescending(kv => kv.Value)
+            .Select(kv => (kv.Key, kv.Value))
+            .ToList();
+    }
 
     public static string DefaultExePath => Path.Combine(ToolsAndDriversService.ToolsDirectory, PresentMonAssetName);
 
@@ -62,66 +146,71 @@ public static class PresentMonService
         Directory.CreateDirectory(ToolsAndDriversService.ToolsDirectory);
         var partPath = DefaultExePath + ".part";
 
-        using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd($"MaseUtility/{UpdateService.CurrentVersion}");
-
         log(Localizer.T(
             $"Lade offizielles Intel PresentMon {PresentMonVersion} von GitHub…",
             $"Downloading official Intel PresentMon {PresentMonVersion} from GitHub…"));
 
-        using var resp = await http.GetAsync(PresentMonDownloadUrl, HttpCompletionOption.ResponseHeadersRead, ct);
-        resp.EnsureSuccessStatusCode();
-
-        var totalBytes = resp.Content.Headers.ContentLength;
-        await using (var netStream = await resp.Content.ReadAsStreamAsync(ct))
-        await using (var fileStream = new FileStream(partPath, FileMode.Create, FileAccess.Write, FileShare.None))
+        try
         {
-            var buffer = new byte[65536];
-            long readTotal = 0;
-            int read;
-            while ((read = await netStream.ReadAsync(buffer, ct)) > 0)
+            using var resp = await SharedHttp.GetAsync(PresentMonDownloadUrl, HttpCompletionOption.ResponseHeadersRead, ct);
+            resp.EnsureSuccessStatusCode();
+
+            var totalBytes = resp.Content.Headers.ContentLength;
+            await using (var netStream = await resp.Content.ReadAsStreamAsync(ct))
+            await using (var fileStream = new FileStream(partPath, FileMode.Create, FileAccess.Write, FileShare.None))
             {
-                await fileStream.WriteAsync(buffer.AsMemory(0, read), ct);
-                readTotal += read;
-                if (totalBytes.HasValue && totalBytes.Value > 0)
+                var buffer = new byte[65536];
+                long readTotal = 0;
+                int read;
+                while ((read = await netStream.ReadAsync(buffer, ct)) > 0)
                 {
-                    progress?.Report((int)Math.Clamp((readTotal * 100L) / totalBytes.Value, 0, 100));
+                    await fileStream.WriteAsync(buffer.AsMemory(0, read), ct);
+                    readTotal += read;
+                    if (totalBytes.HasValue && totalBytes.Value > 0)
+                    {
+                        progress?.Report((int)Math.Clamp((readTotal * 100L) / totalBytes.Value, 0, 100));
+                    }
                 }
             }
-        }
 
-        var fi = new FileInfo(partPath);
-        if (!fi.Exists || fi.Length < 200_000 || fi.Length > 50_000_000)
+            var fi = new FileInfo(partPath);
+            if (!fi.Exists || fi.Length < 200_000 || fi.Length > 50_000_000)
+            {
+                TryDelete(partPath);
+                throw new InvalidDataException(Localizer.T(
+                    $"Heruntergeladene Datei hat unerwartete Größe ({fi.Length} Bytes).",
+                    $"Downloaded file has an unexpected size ({fi.Length} bytes)."));
+            }
+
+            // Verify PE "MZ" magic header
+            var magic = new byte[2];
+            await using (var fs = File.OpenRead(partPath))
+            {
+                _ = await fs.ReadAsync(magic.AsMemory(0, 2), ct);
+            }
+            if (magic[0] != (byte)'M' || magic[1] != (byte)'Z')
+            {
+                TryDelete(partPath);
+                throw new InvalidDataException(Localizer.T(
+                    "Datei ist keine gültige Windows-EXE (MZ-Header fehlt).",
+                    "File is not a valid Windows executable (missing MZ header)."));
+            }
+
+            var hashHex = Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(partPath, ct))).ToLowerInvariant();
+            if (File.Exists(DefaultExePath)) File.Delete(DefaultExePath);
+            File.Move(partPath, DefaultExePath);
+
+            progress?.Report(100);
+            log(Localizer.T(
+                $"Intel PresentMon {PresentMonVersion} gespeichert ({fi.Length / 1024} KB, SHA-256: {hashHex[..16]}…).",
+                $"Saved Intel PresentMon {PresentMonVersion} ({fi.Length / 1024} KB, SHA-256: {hashHex[..16]}…)."));
+            return DefaultExePath;
+        }
+        catch
         {
             TryDelete(partPath);
-            throw new InvalidDataException(Localizer.T(
-                $"Heruntergeladene Datei hat unerwartete Größe ({fi.Length} Bytes).",
-                $"Downloaded file has an unexpected size ({fi.Length} bytes)."));
+            throw;
         }
-
-        // Verify PE "MZ" magic header
-        var magic = new byte[2];
-        await using (var fs = File.OpenRead(partPath))
-        {
-            _ = await fs.ReadAsync(magic.AsMemory(0, 2), ct);
-        }
-        if (magic[0] != (byte)'M' || magic[1] != (byte)'Z')
-        {
-            TryDelete(partPath);
-            throw new InvalidDataException(Localizer.T(
-                "Datei ist keine gültige Windows-EXE (MZ-Header fehlt).",
-                "File is not a valid Windows executable (missing MZ header)."));
-        }
-
-        var hashHex = Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(partPath, ct))).ToLowerInvariant();
-        if (File.Exists(DefaultExePath)) File.Delete(DefaultExePath);
-        File.Move(partPath, DefaultExePath);
-
-        progress?.Report(100);
-        log(Localizer.T(
-            $"Intel PresentMon {PresentMonVersion} gespeichert ({fi.Length / 1024} KB, SHA-256: {hashHex[..16]}…).",
-            $"Saved Intel PresentMon {PresentMonVersion} ({fi.Length / 1024} KB, SHA-256: {hashHex[..16]}…)."));
-        return DefaultExePath;
     }
 
     public static List<string> GetCandidateGameProcesses()
@@ -133,7 +222,7 @@ public static class PresentMonService
             {
                 try
                 {
-                    if (IgnoredDesktopProcesses.Contains(p.ProcessName)) continue;
+                    if (IsIgnoredProcess(p.ProcessName)) continue;
                     bool hasWindow = p.MainWindowHandle != IntPtr.Zero;
                     bool largeMem = p.WorkingSet64 > 250L * 1024L * 1024L;
                     if (!hasWindow && !largeMem) continue;
@@ -151,14 +240,13 @@ public static class PresentMonService
     public static async Task<IngameBenchmarkResult> RunCaptureAsync(
         string presentMonExe,
         string? processName,
-        int durationSeconds,
-        int startDelaySeconds,
         bool playBeep,
         int monitorRefreshHz,
         string label,
-        IProgress<(int Percent, string Status)>? progress,
+        IProgress<(bool IsRecording, string Status)>? progress,
         Action<string> log,
-        CancellationToken ct = default)
+        CancellationToken stopAndAnalyzeCt = default,
+        CancellationToken abortCt = default)
     {
         if (!File.Exists(presentMonExe))
         {
@@ -167,21 +255,9 @@ public static class PresentMonService
                 "Intel PresentMon executable was not found."), presentMonExe);
         }
 
-        int safeDuration = Math.Clamp(durationSeconds, 10, 300);
-        int safeDelay = Math.Clamp(startDelaySeconds, 0, 30);
         string? cleanProc = string.IsNullOrWhiteSpace(processName) ? null : Path.GetFileName(processName.Trim());
         if (cleanProc != null && !cleanProc.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
             cleanProc += ".exe";
-
-        // Countdown before starting capture (lets user Alt+Tab into the game)
-        for (int s = safeDelay; s > 0; s--)
-        {
-            ct.ThrowIfCancellationRequested();
-            progress?.Report((0, Localizer.T(
-                $"Starte Messung in {s}s — jetzt ins Spiel wechseln!",
-                $"Starting capture in {s}s -- switch to your game now!")));
-            await Task.Delay(1000, ct);
-        }
 
         if (playBeep)
         {
@@ -201,56 +277,93 @@ public static class PresentMonService
             RedirectStandardError = true,
             WorkingDirectory = Path.GetDirectoryName(presentMonExe) ?? ToolsAndDriversService.ToolsDirectory
         };
+        psi.ArgumentList.Add("--session_name");
+        psi.ArgumentList.Add(SessionName);
+        psi.ArgumentList.Add("--stop_existing_session");
         psi.ArgumentList.Add("--output_file");
         psi.ArgumentList.Add(csvPath);
-        psi.ArgumentList.Add("--timed");
-        psi.ArgumentList.Add(safeDuration.ToString(CultureInfo.InvariantCulture));
-        psi.ArgumentList.Add("--terminate_after_timed");
         psi.ArgumentList.Add("--no_console_stats");
-        psi.ArgumentList.Add("--stop_existing_session");
 
         if (!string.IsNullOrWhiteSpace(cleanProc))
         {
             psi.ArgumentList.Add("--process_name");
             psi.ArgumentList.Add(cleanProc);
         }
+        else
+        {
+            psi.ArgumentList.Add("--exclude");
+            psi.ArgumentList.Add("dwm.exe");
+            psi.ArgumentList.Add("--exclude");
+            psi.ArgumentList.Add("explorer.exe");
+            psi.ArgumentList.Add("--exclude");
+            psi.ArgumentList.Add("MaseUtility.exe");
+        }
 
         log(Localizer.T(
-            $"Starte PresentMon-Aufnahme ({safeDuration}s, Ziel: {cleanProc ?? "Auto"})…",
-            $"Starting PresentMon capture ({safeDuration}s, target: {cleanProc ?? "Auto"})…"));
+            $"Starte PresentMon-Aufnahme (EIN/AUS, Ziel: {cleanProc ?? "Auto"}, Session: {SessionName})…",
+            $"Starting PresentMon capture (ON/OFF, target: {cleanProc ?? "Auto"}, session: {SessionName})…"));
 
         using var proc = Process.Start(psi)
             ?? throw new InvalidOperationException(Localizer.T(
                 "PresentMon konnte nicht gestartet werden.",
                 "Could not start PresentMon."));
 
+        var outTask = proc.StandardOutput.ReadToEndAsync(CancellationToken.None);
         var errTask = proc.StandardError.ReadToEndAsync(CancellationToken.None);
-        _ = proc.StandardOutput.ReadToEndAsync(CancellationToken.None);
 
         var sw = Stopwatch.StartNew();
-        try
+        bool stopTriggered = false;
+
+        progress?.Report((true, Localizer.T(
+            $"Aufnahme EIN (00:00, Ziel: {cleanProc ?? "Auto"}) · warte auf Spiel-Frames…",
+            $"Recording ON (00:00, target: {cleanProc ?? "Auto"}) · waiting for game frames…")));
+
+        while (!proc.HasExited)
         {
-            while (!proc.HasExited)
+            if (abortCt.IsCancellationRequested)
             {
-                if (ct.IsCancellationRequested)
+                TerminatePresentMonSession(presentMonExe);
+                try { if (!proc.WaitForExit(1500)) proc.Kill(entireProcessTree: true); } catch { }
+                abortCt.ThrowIfCancellationRequested();
+            }
+
+            if (stopAndAnalyzeCt.IsCancellationRequested && !stopTriggered)
+            {
+                stopTriggered = true;
+                progress?.Report((false, Localizer.T(
+                    "Stoppe Aufnahme sauber & werte aus…",
+                    "Stopping capture cleanly & analyzing…")));
+                TerminatePresentMonSession(presentMonExe);
+                if (!proc.WaitForExit(5000))
                 {
                     try { proc.Kill(entireProcessTree: true); } catch { }
-                    ct.ThrowIfCancellationRequested();
                 }
-
-                double elapsed = sw.Elapsed.TotalSeconds;
-                int pct = (int)Math.Clamp((elapsed / safeDuration) * 100.0, 1, 99);
-                int remain = Math.Max(0, (int)Math.Ceiling(safeDuration - elapsed));
-                progress?.Report((pct, Localizer.T(
-                    $"Aufnahme läuft ({remain}s verbleibend, Ziel: {cleanProc ?? "Auto"})…",
-                    $"Recording ({remain}s remaining, target: {cleanProc ?? "Auto"})…")));
-                await Task.Delay(350, ct);
+                break;
             }
-        }
-        catch (OperationCanceledException)
-        {
-            try { if (!proc.HasExited) proc.Kill(entireProcessTree: true); } catch { }
-            throw;
+
+            long csvBytes = 0;
+            try { if (File.Exists(csvPath)) csvBytes = new FileInfo(csvPath).Length; } catch { }
+
+            string elapsedText = sw.Elapsed.ToString(@"mm\:ss");
+            string sizeInfo;
+            if (csvBytes > 0)
+            {
+                sizeInfo = Localizer.T($"{csvBytes / 1024} KB erfasst", $"{csvBytes / 1024} KB captured");
+            }
+            else if (cleanProc != null && !IsProcessCurrentlyRunning(cleanProc))
+            {
+                sizeInfo = Localizer.T($"warte auf {cleanProc}…", $"waiting for {cleanProc}…");
+            }
+            else
+            {
+                sizeInfo = Localizer.T("warte auf Spiel-Frames…", "waiting for game frames…");
+            }
+
+            progress?.Report((true, Localizer.T(
+                $"Aufnahme EIN ({elapsedText}, Ziel: {cleanProc ?? "Auto"}) · {sizeInfo}",
+                $"Recording ON ({elapsedText}, target: {cleanProc ?? "Auto"}) · {sizeInfo}")));
+
+            await Task.Delay(400, CancellationToken.None);
         }
 
         if (playBeep)
@@ -258,22 +371,52 @@ public static class PresentMonService
             try { Console.Beep(1320, 160); } catch { }
         }
 
+        string stdout = string.Empty;
         string stderr = string.Empty;
+        try { stdout = (await outTask).Trim(); } catch { }
         try { stderr = (await errTask).Trim(); } catch { }
 
         if (!File.Exists(csvPath) || new FileInfo(csvPath).Length < 50)
         {
+            var diagParts = new List<string>();
+            if (!string.IsNullOrWhiteSpace(stdout)) diagParts.Add($"stdout: {stdout}");
+            if (!string.IsNullOrWhiteSpace(stderr)) diagParts.Add($"stderr: {stderr}");
+            var diagText = diagParts.Count > 0 ? $"\nPresentMon: {string.Join(" | ", diagParts)}" : string.Empty;
+
             throw new InvalidOperationException(Localizer.T(
-                $"Keine Frames aufgezeichnet. Stelle sicher, dass das Spiel im Vollbild/Randlos lief.{(string.IsNullOrEmpty(stderr) ? "" : $"\nPresentMon: {stderr}")}",
-                $"No frames captured. Make sure the game was actively rendering.{(string.IsNullOrEmpty(stderr) ? "" : $"\nPresentMon: {stderr}")}"));
+                $"Keine Frames aufgezeichnet. Prüfe, ob das Spiel aktiv gerendert hat. Hinweis: Bei Unreal-Engine-Spielen heißt der echte Prozess oft '*Win64-Shipping.exe' (nicht der Launcher) — alternativ 'Auto' wählen.{diagText}",
+                $"No frames captured. Make sure the game was actively rendering. Note: Unreal Engine games often run as '*Win64-Shipping.exe' instead of the launcher name -- or use 'Auto' mode.{diagText}"));
         }
 
         var result = ParsePresentMonCsv(csvPath, label, cleanProc, monitorRefreshHz);
         log(Localizer.T(
             $"PresentMon fertig: {result.ProcessName} — Avg {result.AvgFps:0.0} FPS, 1% Low {result.OnePercentLowFps:0.0}, 0.1% Low {result.PointOnePercentLowFps:0.0}, Limit: {result.Bottleneck}.",
             $"PresentMon done: {result.ProcessName} -- Avg {result.AvgFps:0.0} FPS, 1% Low {result.OnePercentLowFps:0.0}, 0.1% Low {result.PointOnePercentLowFps:0.0}, Limit: {result.Bottleneck}."));
-        progress?.Report((100, Localizer.T("Aufnahme ausgewertet.", "Capture analyzed.")));
+        progress?.Report((false, Localizer.T("Aufnahme ausgewertet.", "Capture analyzed.")));
         return result;
+    }
+
+    private static void TerminatePresentMonSession(string presentMonExe)
+    {
+        try
+        {
+            var stopPsi = new ProcessStartInfo
+            {
+                FileName = presentMonExe,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                WorkingDirectory = Path.GetDirectoryName(presentMonExe) ?? ToolsAndDriversService.ToolsDirectory
+            };
+            stopPsi.ArgumentList.Add("--session_name");
+            stopPsi.ArgumentList.Add(SessionName);
+            stopPsi.ArgumentList.Add("--terminate_existing_session");
+
+            using var stopProc = Process.Start(stopPsi);
+            stopProc?.WaitForExit(4000);
+        }
+        catch { }
     }
 
     public static IngameBenchmarkResult ParsePresentMonCsv(
@@ -296,9 +439,9 @@ public static class PresentMonService
 
         var headers = SplitCsvLine(headerLine);
         int idxApp = FindColumn(headers, "Application");
-        int idxFt = FindColumn(headers, "FrameTime", "MsBetweenPresents");
-        int idxGpu = FindColumn(headers, "GPUBusy", "msGPUBusy");
-        int idxCpu = FindColumn(headers, "CPUBusy", "msCPUBusy");
+        int idxFt = FindColumn(headers, "FrameTime", "MsBetweenPresents", "MsBetweenDisplayChange");
+        int idxGpu = FindColumn(headers, "GPUBusy", "MsGPUBusy", "msGPUBusy");
+        int idxCpu = FindColumn(headers, "CPUBusy", "MsCPUBusy", "msCPUBusy");
 
         if (idxApp < 0 || idxFt < 0)
         {
@@ -354,17 +497,28 @@ public static class PresentMonService
         if (selectedApp == null)
         {
             selectedApp = byApp
-                .Where(kv => !IgnoredDesktopProcesses.Contains(kv.Key) && !IgnoredDesktopProcesses.Contains(Path.GetFileNameWithoutExtension(kv.Key)))
+                .Where(kv => !IsIgnoredProcess(kv.Key))
                 .OrderByDescending(kv => kv.Value.Ft.Count)
                 .Select(kv => kv.Key)
                 .FirstOrDefault();
         }
 
+        var capturedSummary = byApp
+            .OrderByDescending(kv => kv.Value.Ft.Count)
+            .Take(5)
+            .Select(kv => $"{kv.Key} ({kv.Value.Ft.Count})")
+            .ToList();
+
         if (selectedApp == null || byApp[selectedApp].Ft.Count < 20)
         {
+            var seenNote = capturedSummary.Count > 0
+                ? Localizer.T(
+                    $"\nErkannte Prozesse in der CSV: {string.Join(", ", capturedSummary)}.",
+                    $"\nProcesses found in CSV: {string.Join(", ", capturedSummary)}.")
+                : string.Empty;
             throw new InvalidDataException(Localizer.T(
-                "Zu wenige gültige Frames in der Messung gefunden (< 20). Wähle das laufende Spiel direkt aus und versuche es erneut.",
-                "Too few valid frames captured (< 20). Select the running game process directly and try again."));
+                $"Zu wenige gültige Spiel-Frames in der Messung gefunden (< 20). Wähle das laufende Spiel direkt aus und versuche es erneut.{seenNote}",
+                $"Too few valid game frames captured (< 20). Select the running game process directly and try again.{seenNote}"));
         }
 
         var raw = byApp[selectedApp];
@@ -402,6 +556,8 @@ public static class PresentMonService
             DurationSeconds = Math.Round(totalMs / 1000.0, 1),
             FrameCount = ftRaw.Count,
             SourceFile = Path.GetFileName(csvPath),
+            SourceCsvPath = csvPath,
+            CapturedAppsSummary = capturedSummary,
             AvgFps = Math.Round(avgFps, 1),
             MedianFps = Math.Round(medFps, 1),
             OnePercentLowFps = Math.Round(p1Low, 1),

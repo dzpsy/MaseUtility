@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
@@ -56,9 +57,9 @@ public static class ThemeManagerService
                 return JsonSerializer.Deserialize<UiSettings>(json) ?? new UiSettings();
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // Fallback to default
+            Debug.WriteLine($"[ThemeManagerService] LoadSettings failed: {ex.Message}");
         }
         return new UiSettings();
     }
@@ -70,11 +71,11 @@ public static class ThemeManagerService
             var settings = LoadSettings();
             mutator(settings);
             var json = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
-            File.WriteAllText(SettingsPath, json);
+            AtomicFileHelper.WriteAllText(SettingsPath, json);
         }
-        catch
+        catch (Exception ex)
         {
-            // Non-fatal
+            Debug.WriteLine($"[ThemeManagerService] SaveSettings failed: {ex.Message}");
         }
     }
 

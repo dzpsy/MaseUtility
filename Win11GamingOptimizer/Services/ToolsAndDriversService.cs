@@ -322,10 +322,35 @@ public static class ToolsAndDriversService
             nvBadgeBg = "#172554";
         }
 
-        return
-        [
-            new()
+        var list = new List<DriverRecommendationItem>();
+        if (hw.IsAmdGpu && !hw.IsNvidia)
+        {
+            list.Add(new()
             {
+                Category = "AMD GPU",
+                Title = Localizer.T("AMD Software: Adrenalin Edition", "AMD Software: Adrenalin Edition"),
+                CurrentInfo = Localizer.T(
+                    $"Installiert: {hw.GpuDriverVersion}{(string.IsNullOrEmpty(hw.GpuDriverDate) ? "" : $" ({hw.GpuDriverDate})")}",
+                    $"Installed: {hw.GpuDriverVersion}{(string.IsNullOrEmpty(hw.GpuDriverDate) ? "" : $" ({hw.GpuDriverDate})")}"),
+                RecommendedVersion = Localizer.T(
+                    "Aktueller WHQL-Treiber direkt von amd.com",
+                    "Latest WHQL driver directly from amd.com"),
+                StatusBadge = Localizer.T("EMPFOHLEN", "RECOMMENDED"),
+                StatusColorHex = "#4ADE80",
+                StatusBgHex = "#0D261B",
+                WhyRecommended = Localizer.T(
+                    "Für AMD Radeon bietet die offizielle 'Minimal Install' oder 'Driver Only' Option den saubersten Treiber ohne unnötiges Overlay/Bloat. Bei Bedarf hilft Radeon Software Slimmer.",
+                    "For AMD Radeon, the official 'Minimal Install' or 'Driver Only' option gives the cleanest setup without extra overlays. Radeon Software Slimmer is available if you want further trimming."),
+                InstallNotes = Localizer.T(
+                    "Vor einem größeren Versionssprung ggf. DDU (abgesicherter Modus) nutzen. Registry-Hacks wie EnableUlps=0 oder Thermal-Throttling-Aus meiden.",
+                    "For major jumps, optionally use DDU (Safe Mode). Avoid registry hacks like EnableUlps=0 or disabling thermal throttling."),
+                DownloadUrl = AmdSupportService.AmdDriversOfficialUrl,
+                SafetyBadge = Localizer.T("🛡 SICHER", "🛡 SAFE")
+            });
+        }
+
+        list.Add(new()
+        {
                 Category = "NVIDIA GPU",
                 Title = Localizer.T("NVIDIA Game Ready Treiber (Ranking 2026)", "NVIDIA Game Ready Driver (2026 Ranking)"),
                 CurrentInfo = hw.IsNvidia
@@ -354,7 +379,10 @@ public static class ToolsAndDriversService
                     "Clean Install: DDU (abgesicherter Modus, ohne Internet) → NVCleanstall 1.19.0 + Windows-Update-Sperre (ExcludeWUDriversInQualityUpdate=1). ReBAR möglichst pro Spiel testen; Ausgabedynamikbereich im Control Panel auf Voll (0–255).",
                     "Clean install: DDU (Safe Mode, offline) -> NVCleanstall 1.19.0 + block WU drivers (ExcludeWUDriversInQualityUpdate=1). Test ReBAR per game; set Output Dynamic Range to Full (0-255) in Control Panel."),
                 SafetyBadge = Localizer.T("🛡 SICHER", "🛡 SAFE")
-            },
+        });
+
+        list.AddRange(
+        [
             new()
             {
                 Category = Localizer.T("CHIPSATZ", "CHIPSET"),
@@ -397,7 +425,8 @@ public static class ToolsAndDriversService
                     "Block Windows Update driver overwrites in the 'CPU, Power & SSD' tab so your clean driver stays installed."),
                 SafetyBadge = Localizer.T("🛡 SICHER", "🛡 SAFE")
             }
-        ];
+        ]);
+        return list;
     }
 }
 

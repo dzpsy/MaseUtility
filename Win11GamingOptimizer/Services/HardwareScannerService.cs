@@ -54,7 +54,14 @@ public static class HardwareScannerService
                 info.CpuCores = Convert.ToInt32(obj["NumberOfCores"] ?? 0);
                 break;
             }
+            info.IsAmdCpu = info.CpuName.Contains("AMD", StringComparison.OrdinalIgnoreCase)
+                         || info.CpuName.Contains("Ryzen", StringComparison.OrdinalIgnoreCase);
             info.IsAmdX3D = info.CpuName.Contains("X3D", StringComparison.OrdinalIgnoreCase);
+            info.IsDualCcdX3D = info.IsAmdX3D && (
+                info.CpuName.Contains("7900X3D", StringComparison.OrdinalIgnoreCase) ||
+                info.CpuName.Contains("7950X3D", StringComparison.OrdinalIgnoreCase) ||
+                info.CpuName.Contains("9900X3D", StringComparison.OrdinalIgnoreCase) ||
+                info.CpuName.Contains("9950X3D", StringComparison.OrdinalIgnoreCase));
             info.IsIntelHybrid =
                 info.CpuName.Contains("Intel", StringComparison.OrdinalIgnoreCase) &&
                 (info.CpuName.Contains("Core(TM) Ultra", StringComparison.OrdinalIgnoreCase) ||
@@ -92,6 +99,9 @@ public static class HardwareScannerService
             var gpus = new List<string>();
             string firstDriverVer = "";
             string firstDriverDate = "";
+            string amdGpuName = "";
+            string amdDriverVer = "";
+            string amdDriverDate = "";
             using var searcher = new ManagementObjectSearcher("SELECT Name, PNPDeviceID, DriverVersion, DriverDate FROM Win32_VideoController");
             foreach (ManagementObject obj in searcher.Get())
             {
@@ -116,8 +126,24 @@ public static class HardwareScannerService
                     info.GpuDriverVersion = FormatNvidiaDriverVersion(rawVer);
                     info.GpuDriverDate = FormatWmiDate(rawDate);
                 }
+                else if (string.IsNullOrEmpty(amdGpuName) &&
+                         (name.Contains("Radeon", StringComparison.OrdinalIgnoreCase) ||
+                          name.Contains("AMD", StringComparison.OrdinalIgnoreCase) ||
+                          pnp.Contains("VEN_1002", StringComparison.OrdinalIgnoreCase)))
+                {
+                    amdGpuName = name;
+                    amdDriverVer = rawVer;
+                    amdDriverDate = rawDate;
+                }
             }
-            if (string.IsNullOrWhiteSpace(info.GpuName) || info.GpuName == "Unbekannt")
+            if (!info.IsNvidia && !string.IsNullOrEmpty(amdGpuName))
+            {
+                info.IsAmdGpu = true;
+                info.GpuName = amdGpuName;
+                info.GpuDriverVersion = string.IsNullOrWhiteSpace(amdDriverVer) ? Localizer.T("Unbekannt", "Unknown") : amdDriverVer;
+                info.GpuDriverDate = FormatWmiDate(amdDriverDate);
+            }
+            else if (string.IsNullOrWhiteSpace(info.GpuName) || info.GpuName == "Unbekannt")
             {
                 info.GpuName = gpus.FirstOrDefault() ?? Localizer.T("Unbekannt", "Unknown");
                 info.GpuDriverVersion = string.IsNullOrWhiteSpace(firstDriverVer) ? Localizer.T("Unbekannt", "Unknown") : firstDriverVer;
@@ -264,7 +290,7 @@ public static class HardwareScannerService
         }
         catch { }
 
-        // HAGS & HVCI
+        // HAGS, HVCI & Game Mode (crucial for Dual-CCD AMD X3D parking)
         info.HagsEnabled = RegistryHelper.ReadDword(
             RegistryHive.LocalMachine,
             @"SYSTEM\CurrentControlSet\Control\GraphicsDrivers",
@@ -273,6 +299,10 @@ public static class HardwareScannerService
             RegistryHive.LocalMachine,
             @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity",
             "Enabled") == 1;
+        info.GameModeEnabled = RegistryHelper.ReadDword(
+            RegistryHive.CurrentUser,
+            @"Software\Microsoft\GameBar",
+            "AutoGameModeEnabled") != 0;
 
         // ReBAR hint via registry (EnableResizableBar / large BAR hint)
         info.ReBarDetectedHint = DetectReBarHint();
@@ -593,29 +623,40 @@ public static class HardwareScannerService
             Severity = info.IsSsdFullWarning ? HealthSeverity.Warning : HealthSeverity.Ok
         });
 
-        var cpuDetail = info.IsAmdX3D
+        bool isBalanced = info.ActivePowerPlanName.Contains("Balanced", StringComparison.OrdinalIgnoreCase)
+                       || info.ActivePowerPlanName.Contains("Ausbalanciert", StringComparison.OrdinalIgnoreCase);
+
+        var cpuDetail = info.IsDualCcdX3D
             ? Localizer.T(
-                $"AMD X3D erkannt{(info.Amd3dVCacheServiceRunning ? " (3D V-Cache Dienst aktiv)" : " (3D V-Cache Dienst prüfen!)")}. Unbedingt Balanced-Powerplan behalten!",
-                $"AMD X3D detected{(info.Amd3dVCacheServiceRunning ? " (3D V-Cache service running)" : " (check 3D V-Cache service!)")}. Keep the Balanced power plan.")
-            : info.IsIntelHybrid
+                $"AMD Dual-CCD X3D erkannt — Dienst amd3dvcache: {(info.Amd3dVCacheServiceRunning ? "AN" : "AUS/FEHLT")}, Game Mode: {(info.GameModeEnabled ? "AN" : "AUS")}. Balanced ist Pflicht & Game Bar nicht entfernen!",
+                $"AMD dual-CCD X3D detected -- amd3dvcache service: {(info.Amd3dVCacheServiceRunning ? "ON" : "OFF/MISSING")}, Game Mode: {(info.GameModeEnabled ? "ON" : "OFF")}. Balanced plan is required & keep Game Bar installed!")
+            : info.IsAmdX3D
                 ? Localizer.T(
-                    "Intel Hybrid-CPU erkannt (P-/E-Cores). Balanced-Powerplan empfohlen für Thread Director.",
-                    "Intel hybrid CPU detected (P/E cores). Balanced power plan recommended for Thread Director.")
-                : info.IsLaptop
+                    $"AMD X3D erkannt{(info.Amd3dVCacheServiceRunning ? " (3D V-Cache Dienst aktiv)" : " (Chipsatz-Treiber prüfen)")}. Balanced-Powerplan + EXPO empfohlen.",
+                    $"AMD X3D detected{(info.Amd3dVCacheServiceRunning ? " (3D V-Cache service running)" : " (check chipset driver)")}. Balanced power plan + EXPO recommended.")
+                : info.IsAmdCpu
                     ? Localizer.T(
-                        "Mobilgerät erkannt — Energiespar-Tweaks wie GlobalTimerResolution & PowerThrottling optional halten.",
-                        "Laptop detected -- keep tweaks like GlobalTimerResolution and PowerThrottling optional.")
-                    : Localizer.T(
-                        "Desktop-CPU erkannt.",
-                        "Desktop CPU detected.");
+                        "AMD Ryzen erkannt. Aktuellen AMD Chipsatz-Treiber von amd.com & EXPO nutzen; Balanced-Plan empfohlen.",
+                        "AMD Ryzen detected. Use the latest AMD chipset driver from amd.com & EXPO; Balanced plan recommended.")
+                    : info.IsIntelHybrid
+                        ? Localizer.T(
+                            "Intel Hybrid-CPU erkannt (P-/E-Cores). Balanced-Powerplan empfohlen für Thread Director.",
+                            "Intel hybrid CPU detected (P/E cores). Balanced power plan recommended for Thread Director.")
+                        : info.IsLaptop
+                            ? Localizer.T(
+                                "Mobilgerät erkannt — Energiespar-Tweaks wie GlobalTimerResolution & PowerThrottling optional halten.",
+                                "Laptop detected -- keep tweaks like GlobalTimerResolution and PowerThrottling optional.")
+                            : Localizer.T(
+                                "Desktop-CPU erkannt.",
+                                "Desktop CPU detected.");
+        bool amdCpuWarn = (info.IsDualCcdX3D && (!isBalanced || !info.Amd3dVCacheServiceRunning || !info.GameModeEnabled))
+                       || (info.IsAmdX3D && !isBalanced);
         checks.Add(new HealthCheckItem
         {
             Title = Localizer.T("CPU & Energieplan", "CPU & Power Plan"),
             Value = info.ActivePowerPlanName,
             Detail = cpuDetail,
-            Severity = (info.IsAmdX3D && !info.ActivePowerPlanName.Contains("Balanced", StringComparison.OrdinalIgnoreCase) && !info.ActivePowerPlanName.Contains("Ausbalanciert", StringComparison.OrdinalIgnoreCase))
-                ? HealthSeverity.Warning
-                : HealthSeverity.Info
+            Severity = amdCpuWarn ? HealthSeverity.Warning : HealthSeverity.Info
         });
 
         checks.Add(new HealthCheckItem
@@ -636,18 +677,24 @@ public static class HardwareScannerService
 
         checks.Add(new HealthCheckItem
         {
-            Title = Localizer.T("NVIDIA GPU & Resizable BAR", "NVIDIA GPU & Resizable BAR"),
+            Title = Localizer.T("GPU & Resizable BAR / SAM", "GPU & Resizable BAR / SAM"),
             Value = info.IsNvidia
                 ? Localizer.T($"{info.GpuName} (Treiber {info.GpuDriverVersion})", $"{info.GpuName} (driver {info.GpuDriverVersion})")
-                : info.GpuName,
+                : info.IsAmdGpu
+                    ? Localizer.T($"{info.GpuName} (Treiber {info.GpuDriverVersion})", $"{info.GpuName} (driver {info.GpuDriverVersion})")
+                    : info.GpuName,
             Detail = info.IsNvidia
                 ? Localizer.T(
                     "Eingebettetes new_global.nip + NVCleanstall 1.19.0 sind bereit. ReBAR möglichst pro Spiel statt blind global testen.",
                     "Bundled new_global.nip + NVCleanstall 1.19.0 are ready. Test ReBAR per game rather than globally.")
-                : Localizer.T(
-                    "Keine NVIDIA-GPU erkannt — NVIDIA-.nip-Import ist deaktiviert.",
-                    "No NVIDIA GPU detected -- NVIDIA .nip import is disabled."),
-            Severity = info.IsNvidia ? HealthSeverity.Ok : HealthSeverity.Info
+                : info.IsAmdGpu
+                    ? Localizer.T(
+                        "AMD Radeon erkannt — siehe Tab 'AMD Radeon & Ryzen' für Adrenalin-Settings (Anti-Lag 2, FreeSync Cap, Shader-Cache). SAM im BIOS aktivieren.",
+                        "AMD Radeon detected -- see 'AMD Radeon & Ryzen' tab for Adrenalin settings (Anti-Lag 2, FreeSync cap, shader cache). Enable SAM in BIOS.")
+                    : Localizer.T(
+                        "Keine diskrete NVIDIA-/AMD-GPU erkannt.",
+                        "No discrete NVIDIA/AMD GPU detected."),
+            Severity = (info.IsNvidia || info.IsAmdGpu) ? HealthSeverity.Ok : HealthSeverity.Info
         });
 
         checks.Add(new HealthCheckItem

@@ -7,9 +7,11 @@ Mase Utility is a Windows 11 (24H2 / 25H2) desktop app for gaming and stability 
 ## What it does
 
 - **44 reversible tweaks** grouped into Gaming & Display (including a `Win32PrioritySeparation` profile selector), NVIDIA GPU, CPU/Power/Storage, RAM, Input & Audio, Network, Debloat, and Expert. Each switch shows a safety label (`Safe`, `Conditional`, `Risk`), explains why to turn it on or off, opens a change preview listing the exact registry/command targets before applying, and reverts back to Windows defaults.
-- **Benchmark & Diagnosis:** native ~10-second before/after system test (timer jitter, CPU consistency, DPC/interrupts, RAM, top background processes), optional anti-cheat-safe Intel PresentMon v2.6.1 in-game FPS/frametime capture with a dual frametime graph, and automatic bottleneck diagnosis.
+- **Benchmark & Diagnosis:** native ~10-second before/after system test (1 ms gaming timer jitter, CPU consistency pinned to core 0, kernel DPC/interrupts via `NtQuerySystemInformation`, RAM, top background processes), anti-cheat-safe Intel PresentMon v2.6.1 in-game FPS/frametime capture with manual ON/OFF control (no fixed timers), dual frametime graph, and automatic bottleneck diagnosis.
+- **Auto Game Mode (per game):** anti-cheat-safe process watcher that switches between your idle/eco and gaming power plans automatically (with optional standby RAM purge on launch and 5 s exit debounce).
+- **One-Click Time Travel (Snapshots):** stores automatic (pre-change) and manual snapshots of all tweaks, active power plan, `Win32PrioritySeparation`, and NVIDIA `.nip` settings with a full preview before restoring.
 - **Hardware profiles and score:** detects Desktop vs. Laptop and Low-End / Mid-Tier / High-End hardware. The optimization score (0-1000) measures the tweaks recommended for the selected profile (750 points) plus four basic checks (250 points: Windows 11, RAM speed, refresh rate > 60 Hz, SSD free space >= 15%).
-- **NVIDIA tools:** embedded `new_global.nip` preset with open mode buttons (including `Monitor FPS - 3 (only for G-Sync monitors)`), saved selections, NVIDIA Profile Inspector, NVCleanstall 1.19.0, and driver notes.
+- **GPU & driver tools (NVIDIA + AMD):** embedded `new_global.nip` preset with open mode buttons (including `Monitor FPS - 3 (only for G-Sync monitors)`), NVIDIA Profile Inspector, NVCleanstall 1.19.0, driver notes, plus an AMD Radeon Adrenalin & Ryzen / dual-CCD X3D checklist with shader cache cleanup.
 - **RAM tools:** live kernel memory breakdown, native standby list cleaner (`MemoryPurgeStandbyList` — does not empty working sets), 6-point RAM check, top RAM processes with protected-process guards, and a Task-Manager-compatible startup manager.
 - **Power plan manager:** lists installed plans, switches plans, imports/exports `.pow` files, deletes custom plans, and creates a custom gaming plan tuned for Intel Hybrid or AMD X3D CPUs.
 - **Portable profiles (`.maseprofile`):** export all tweak states, NVIDIA options, RAM cleaner thresholds, and appearance mode as plain JSON and import them on another PC with safety warnings for low RAM, laptops, and expert tweaks.
@@ -43,7 +45,7 @@ Requirements: Windows 10/11 x64, [.NET 8 SDK](https://dotnet.microsoft.com/downl
 Build both the portable EXE, the setup EXE, and `SHA256SUMS.txt`:
 
 ```powershell
-.\build\build-release.ps1 -Version "0.10.1-alpha"
+.\build\build-release.ps1 -Version "0.10.2-alpha"
 ```
 
 Portable EXE only:
@@ -54,6 +56,7 @@ dotnet publish "Win11GamingOptimizer\Win11GamingOptimizer.csproj" `
   -r win-x64 `
   --self-contained true `
   -p:PublishSingleFile=true `
+  -p:EnableCompressionInSingleFile=true `
   -p:IncludeNativeLibrariesForSelfExtract=true `
   -o "publish"
 ```

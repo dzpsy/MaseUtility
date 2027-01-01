@@ -33,10 +33,25 @@ public sealed class LiveTelemetryService : IDisposable
         public ulong ullAvailExtendedVirtual;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct FILETIME
+    {
+        public uint dwLowDateTime;
+        public uint dwHighDateTime;
+    }
+
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX lpBuffer);
 
-    private PerformanceCounter? _cpuCounter;
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetSystemTimes(out FILETIME idleTime, out FILETIME kernelTime, out FILETIME userTime);
+
+    private static ulong ToUInt64(FILETIME ft) => ((ulong)ft.dwHighDateTime << 32) | ft.dwLowDateTime;
+
+    private ulong _prevIdle;
+    private ulong _prevKernel;
+    private ulong _prevUser;
+    private bool _cpuPrimed;
     private readonly List<PerformanceCounter> _gpuCounters = [];
     private bool _countersInitAttempted;
 
@@ -63,14 +78,12 @@ public sealed class LiveTelemetryService : IDisposable
         if (_countersInitAttempted) return;
         _countersInitAttempted = true;
 
-        try
+        if (GetSystemTimes(out var idle, out var kernel, out var user))
         {
-            _cpuCounter = new PerformanceCounter("Processor", "% Processor Time", "_Total", true);
-            _ = _cpuCounter.NextValue(); // prime counter
-        }
-        catch
-        {
-            _cpuCounter = null;
+            _prevIdle = ToUInt64(idle);
+            _prevKernel = ToUInt64(kernel);
+            _prevUser = ToUInt64(user);
+            _cpuPrimed = true;
         }
 
         // Best-effort 3D GPU Engine utilization (non-fatal if unsupported/restricted)
@@ -94,18 +107,38 @@ public sealed class LiveTelemetryService : IDisposable
         }
     }
 
-    public (double CpuPercent, double? GpuPercent, RamSnapshot Ram) Sample()
+    public (double CpuPercent, double? GpuPercent, RamSnapshot Ram) Sample(bool sampleGpu = true)
     {
         EnsureCountersInitialized();
 
         double cpu = 0;
-        if (_cpuCounter != null)
+        if (GetSystemTimes(out var idleFt, out var kernelFt, out var userFt))
         {
-            try { cpu = Math.Clamp(_cpuCounter.NextValue(), 0, 100); } catch { cpu = 0; }
+            ulong idle = ToUInt64(idleFt);
+            ulong kernel = ToUInt64(kernelFt);
+            ulong user = ToUInt64(userFt);
+
+            if (_cpuPrimed && kernel >= _prevKernel && user >= _prevUser && idle >= _prevIdle)
+            {
+                ulong dIdle = idle - _prevIdle;
+                ulong dKernel = kernel - _prevKernel;
+                ulong dUser = user - _prevUser;
+                ulong total = dKernel + dUser;
+                ulong busy = (dKernel >= dIdle ? dKernel - dIdle : 0) + dUser;
+                if (total > 0)
+                {
+                    cpu = Math.Clamp((busy * 100.0) / total, 0, 100);
+                }
+            }
+
+            _prevIdle = idle;
+            _prevKernel = kernel;
+            _prevUser = user;
+            _cpuPrimed = true;
         }
 
         double? gpu = null;
-        if (_gpuCounters.Count > 0)
+        if (sampleGpu && _gpuCounters.Count > 0)
         {
             try
             {
@@ -195,8 +228,6 @@ public sealed class LiveTelemetryService : IDisposable
 
     public void Dispose()
     {
-        try { _cpuCounter?.Dispose(); } catch { }
-        _cpuCounter = null;
         DisposeGpuCounters();
     }
 }

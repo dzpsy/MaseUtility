@@ -10,9 +10,15 @@
     <ApplicationIcon>Assets\mase_logo.ico</ApplicationIcon>
     <AssemblyName>MaseUtility</AssemblyName>
     <RootNamespace>Win11GamingOptimizer</RootNamespace>
-    <Version>0.10.1</Version>
+    <Version>0.10.2</Version>
     <Product>Mase Utility</Product>
     <Description>Mase Utility — Windows 11 24H2/25H2 Gaming &amp; Stability Utility</Description>
+    <SatelliteResourceLanguages>en;de</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>
 
   <ItemGroup>

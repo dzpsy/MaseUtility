@@ -1,5 +1,5 @@
 param(
-    [string]$Version = "0.10.1-alpha"
+    [string]$Version = "0.10.2-alpha"
 )
 
 $ErrorActionPreference = "Stop"
@@ -17,6 +17,7 @@ if ($running) {
 Write-Host "==> Publishing MaseUtility.exe ($Version)..." -ForegroundColor Cyan
 dotnet publish $proj -c Release -r win-x64 --self-contained true `
     -p:PublishSingleFile=true `
+    -p:EnableCompressionInSingleFile=true `
     -p:IncludeNativeLibrariesForSelfExtract=true `
     -o $publishDir
 if ($LASTEXITCODE -ne 0) {
@@ -53,8 +54,10 @@ $sumsPath = Join-Path $publishDir "SHA256SUMS.txt"
     "$setupHash  MaseUtility-Setup-$Version.exe"
 ) | Set-Content -Path $sumsPath -Encoding ascii
 
+$portableMb = [Math]::Round((Get-Item $portableExe).Length / 1MB, 1)
+$setupMb = [Math]::Round((Get-Item $setupExe).Length / 1MB, 1)
 Write-Host "==> Done:" -ForegroundColor Green
-Write-Host "    Portable: $portableExe ($portableHash)"
-Write-Host "    Setup:    $setupExe ($setupHash)"
+Write-Host "    Portable: $portableExe ($portableMb MB, $portableHash)"
+Write-Host "    Setup:    $setupExe ($setupMb MB, $setupHash)"
 Write-Host "    Sums:     $sumsPath"
 

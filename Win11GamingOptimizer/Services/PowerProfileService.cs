@@ -26,6 +26,14 @@ public static class PowerProfileService
     {
         try
         {
+            var active = PowerPlanManagerService.GetActivePlan();
+            if (active != null)
+            {
+                return active.Guid.Equals(PowerSaverGuid, StringComparison.OrdinalIgnoreCase)
+                    || active.Name.Contains("Energiesparmodus", StringComparison.OrdinalIgnoreCase)
+                    || active.Name.Contains("Power saver", StringComparison.OrdinalIgnoreCase);
+            }
+
             var res = CommandRunner.Run("powercfg.exe", "/getactivescheme", 10000);
             if (!res.Success) return false;
             var outText = res.StdOut;
@@ -172,6 +180,7 @@ public static class PowerProfileService
             }
         }
 
+        PowerPlanManagerService.InvalidateCache();
         log(allOk
             ? Localizer.T(
                 "=== Energiespar-Modus vollständig aktiviert ===",
@@ -302,6 +311,7 @@ public static class PowerProfileService
             }
         }
 
+        PowerPlanManagerService.InvalidateCache();
         log(allOk
             ? Localizer.T(
                 "=== Gaming-Power-Modus vollständig aktiviert ===",

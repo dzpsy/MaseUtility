@@ -27,9 +27,22 @@ public static class CommandRunner
 
         var stdout = new StringBuilder();
         var stderr = new StringBuilder();
+        var outputLock = new object();
 
-        process.OutputDataReceived += (_, e) => { if (e.Data != null) stdout.AppendLine(e.Data); };
-        process.ErrorDataReceived += (_, e) => { if (e.Data != null) stderr.AppendLine(e.Data); };
+        process.OutputDataReceived += (_, e) =>
+        {
+            if (e.Data != null)
+            {
+                lock (outputLock) { stdout.AppendLine(e.Data); }
+            }
+        };
+        process.ErrorDataReceived += (_, e) =>
+        {
+            if (e.Data != null)
+            {
+                lock (outputLock) { stderr.AppendLine(e.Data); }
+            }
+        };
 
         try
         {
@@ -40,10 +53,24 @@ public static class CommandRunner
             if (!process.WaitForExit(timeoutMs))
             {
                 try { process.Kill(true); } catch { }
-                return new CommandResult(-1, stdout.ToString().Trim(), $"Timeout nach {timeoutMs} ms");
+                string timedOutStdOut, timedOutStdErr;
+                lock (outputLock)
+                {
+                    timedOutStdOut = stdout.ToString().Trim();
+                    timedOutStdErr = stderr.ToString().Trim();
+                }
+                return new CommandResult(-1, timedOutStdOut, string.IsNullOrEmpty(timedOutStdErr) ? $"Timeout nach {timeoutMs} ms" : $"{timedOutStdErr} (Timeout nach {timeoutMs} ms)");
             }
 
-            return new CommandResult(process.ExitCode, stdout.ToString().Trim(), stderr.ToString().Trim());
+            // Parameterless WaitForExit guarantees async stdout/stderr events have finished flushing
+            process.WaitForExit();
+            string finalStdOut, finalStdErr;
+            lock (outputLock)
+            {
+                finalStdOut = stdout.ToString().Trim();
+                finalStdErr = stderr.ToString().Trim();
+            }
+            return new CommandResult(process.ExitCode, finalStdOut, finalStdErr);
         }
         catch (Exception ex)
         {

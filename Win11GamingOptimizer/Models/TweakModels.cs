@@ -507,11 +507,15 @@ public class HardwareInfo
     public bool IsWindows11 { get; set; }
     public string CpuName { get; set; } = "Unbekannt";
     public int CpuCores { get; set; }
+    public bool IsAmdCpu { get; set; }
     public bool IsAmdX3D { get; set; }
+    public bool IsDualCcdX3D { get; set; }
     public bool IsIntelHybrid { get; set; }
     public bool Amd3dVCacheServiceRunning { get; set; }
+    public bool GameModeEnabled { get; set; } = true;
     public string GpuName { get; set; } = "Unbekannt";
     public bool IsNvidia { get; set; }
+    public bool IsAmdGpu { get; set; }
     public string GpuDriverVersion { get; set; } = "Unbekannt";
     public string GpuDriverDate { get; set; } = "";
     public string MotherboardInfo { get; set; } = "Unbekannt";

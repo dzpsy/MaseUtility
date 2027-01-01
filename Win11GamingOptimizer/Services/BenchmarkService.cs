@@ -8,11 +8,42 @@ namespace Win11GamingOptimizer.Services;
 
 public static class BenchmarkService
 {
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION
+    {
+        public long IdleTime;
+        public long KernelTime;
+        public long UserTime;
+        public long DpcTime;
+        public long InterruptTime;
+        public uint InterruptCount;
+        public uint Reserved;
+    }
+
     [DllImport("ntdll.dll")]
     private static extern int NtQueryTimerResolution(
         out uint minimumResolution,
         out uint maximumResolution,
         out uint currentResolution);
+
+    [DllImport("ntdll.dll")]
+    private static extern int NtQuerySystemInformation(
+        int infoClass,
+        IntPtr buffer,
+        int length,
+        out int returnLength);
+
+    [DllImport("winmm.dll")]
+    private static extern uint timeBeginPeriod(uint uPeriod);
+
+    [DllImport("winmm.dll")]
+    private static extern uint timeEndPeriod(uint uPeriod);
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr GetCurrentThread();
+
+    [DllImport("kernel32.dll")]
+    private static extern UIntPtr SetThreadAffinityMask(IntPtr hThread, UIntPtr dwThreadAffinityMask);
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -43,8 +74,9 @@ public static class BenchmarkService
             var json = File.ReadAllText(target);
             return JsonSerializer.Deserialize<BenchmarkStore>(json, JsonOptions) ?? new BenchmarkStore();
         }
-        catch
+        catch (Exception ex)
         {
+            Debug.WriteLine($"[BenchmarkService] LoadStore failed: {ex.Message}");
             return new BenchmarkStore();
         }
     }
@@ -56,7 +88,7 @@ public static class BenchmarkService
         if (!string.IsNullOrWhiteSpace(dir))
             Directory.CreateDirectory(dir);
         var json = JsonSerializer.Serialize(store, JsonOptions);
-        File.WriteAllText(target, json);
+        AtomicFileHelper.WriteAllText(target, json);
     }
 
     public static void ExportReportJson(
@@ -129,10 +161,21 @@ public static class BenchmarkService
     {
         return await Task.Run(() =>
         {
-            // Phase 1 (0 -> 30%): Timer & Scheduler Jitter
+            // Phase 1 (0 -> 30%): Timer & Scheduler Jitter (under real game-requested 1ms timer)
             progress?.Report((4, Localizer.T("Messe Timer-Auflösung & Scheduler-Jitter…", "Measuring timer resolution & scheduler jitter…")));
-            var (_, _, curTimerMs) = QueryTimerResolution();
-            var sleepSamples = MeasureSleepWakeups(140, progress, ct);
+            var (_, _, idleTimerMs) = QueryTimerResolution();
+            double curTimerMs = idleTimerMs;
+            List<double> sleepSamples;
+            bool timerRequested = timeBeginPeriod(1) == 0;
+            try
+            {
+                (_, _, curTimerMs) = QueryTimerResolution();
+                sleepSamples = MeasureSleepWakeups(140, progress, ct);
+            }
+            finally
+            {
+                if (timerRequested) timeEndPeriod(1);
+            }
             sleepSamples.Sort();
             double medWake = ComputePercentile(sleepSamples, 50);
             double p99Wake = ComputePercentile(sleepSamples, 99);
@@ -153,7 +196,7 @@ public static class BenchmarkService
             progress?.Report((65, Localizer.T("Messe DPC / Interrupts & Hintergrundlast…", "Measuring DPC / interrupts & background load…")));
 
             // Phase 3 (65 -> 90%): DPC / Interrupts & Background Process CPU
-            var (avgDpc, avgIntr, avgCs, topProcs) = SampleDpcAndBackgroundLoad(samples: 5, intervalMs: 450, ct);
+            var (avgDpc, avgIntr, avgIntrPerSec, avgCs, topProcs) = SampleDpcAndBackgroundLoad(samples: 5, intervalMs: 450, ct);
             progress?.Report((90, Localizer.T("Lese RAM- & Powerplan-Snapshot…", "Reading RAM & power plan snapshot…")));
 
             // Phase 4 (90 -> 100%): RAM & Power Plan
@@ -172,6 +215,7 @@ public static class BenchmarkService
                 PowerPlanName = activePlan,
                 HardwareSummary = $"{hw.CpuName} | {hw.GpuName} | {hw.RamTotalGb:0.#} GB",
                 OsBuild = hw.OsBuild.ToString(),
+                IdleTimerResolutionMs = Math.Round(idleTimerMs, 3),
                 TimerResolutionMs = Math.Round(curTimerMs, 3),
                 MedianWakeupMs = Math.Round(medWake, 3),
                 P99WakeupMs = Math.Round(p99Wake, 3),
@@ -182,8 +226,9 @@ public static class BenchmarkService
                 CpuFrameMedianMs = Math.Round(cpuMedMs, 3),
                 CpuFrameP99Ms = Math.Round(cpuP99Ms, 3),
                 CpuConsistencyPct = Math.Round(cpuConsistency, 1),
-                AvgDpcPercent = Math.Round(avgDpc, 2),
-                AvgInterruptPercent = Math.Round(avgIntr, 2),
+                AvgDpcPercent = Math.Round(avgDpc, 3),
+                AvgInterruptPercent = Math.Round(avgIntr, 3),
+                InterruptsPerSec = Math.Round(avgIntrPerSec, 0),
                 ContextSwitchesPerSec = Math.Round(avgCs, 0),
                 TopBackgroundProcesses = topProcs,
                 RamInUseMb = Math.Round(ram.InUseMb, 0),
@@ -264,26 +309,51 @@ public static class BenchmarkService
         IProgress<(int Percent, string Status)>? progress,
         CancellationToken ct)
     {
-        // Warmup once so JIT compilation does not skew the first frame
-        _ = RunCpuWorkKernel(Math.Min(4000, innerWork), 1);
-
         var list = new List<double>(frames);
-        var sw = new Stopwatch();
-        for (int i = 0; i < frames; i++)
+        var prevPriority = Thread.CurrentThread.Priority;
+        UIntPtr prevAffinity = UIntPtr.Zero;
+        IntPtr threadHandle = IntPtr.Zero;
+        bool pinned = false;
+
+        try
         {
-            ct.ThrowIfCancellationRequested();
-            sw.Restart();
-            double checksum = RunCpuWorkKernel(innerWork, i + 1);
-            sw.Stop();
-            if (checksum == 1.234567890123) list.Add(0); // prevents dead-code elimination
-            list.Add(sw.Elapsed.TotalMilliseconds);
-            if (progress != null && i % 10 == 0)
+            Thread.CurrentThread.Priority = ThreadPriority.AboveNormal;
+            if (Environment.ProcessorCount <= 64)
             {
-                int pct = 32 + (int)(i * 18.0 / Math.Max(1, frames));
-                progress.Report((pct, Localizer.T(
-                    $"Messe CPU-Konstanz ({i + 1}/{frames})…",
-                    $"Measuring CPU consistency ({i + 1}/{frames})…")));
+                threadHandle = GetCurrentThread();
+                prevAffinity = SetThreadAffinityMask(threadHandle, (UIntPtr)1);
+                pinned = prevAffinity != UIntPtr.Zero;
             }
+
+            // Warmup twice so JIT compilation and CPU boost ramp do not skew the first frame
+            _ = RunCpuWorkKernel(Math.Min(8000, innerWork), 1);
+            _ = RunCpuWorkKernel(Math.Min(8000, innerWork), 2);
+
+            var sw = new Stopwatch();
+            for (int i = 0; i < frames; i++)
+            {
+                ct.ThrowIfCancellationRequested();
+                sw.Restart();
+                double checksum = RunCpuWorkKernel(innerWork, i + 1);
+                sw.Stop();
+                if (checksum == 1.234567890123) list.Add(0); // prevents dead-code elimination
+                list.Add(sw.Elapsed.TotalMilliseconds);
+                if (progress != null && i % 10 == 0)
+                {
+                    int pct = 32 + (int)(i * 18.0 / Math.Max(1, frames));
+                    progress.Report((pct, Localizer.T(
+                        $"Messe CPU-Konstanz ({i + 1}/{frames})…",
+                        $"Measuring CPU consistency ({i + 1}/{frames})…")));
+                }
+            }
+        }
+        finally
+        {
+            if (pinned && threadHandle != IntPtr.Zero && prevAffinity != UIntPtr.Zero)
+            {
+                SetThreadAffinityMask(threadHandle, prevAffinity);
+            }
+            try { Thread.CurrentThread.Priority = prevPriority; } catch { }
         }
         return list;
     }
@@ -306,42 +376,103 @@ public static class BenchmarkService
         int threads = Math.Max(1, Environment.ProcessorCount);
         long totalBatches = 0;
         var sw = Stopwatch.StartNew();
-        Parallel.For(0, threads, new ParallelOptions { MaxDegreeOfParallelism = threads, CancellationToken = ct }, idx =>
+        try
         {
-            long local = 0;
-            while (sw.Elapsed < duration && !ct.IsCancellationRequested)
+            Parallel.For(0, threads, new ParallelOptions { MaxDegreeOfParallelism = threads, CancellationToken = ct }, idx =>
             {
-                _ = RunCpuWorkKernel(8000, idx + (int)local);
-                local++;
-            }
-            Interlocked.Add(ref totalBatches, local);
-        });
+                long local = 0;
+                while (sw.Elapsed < duration && !ct.IsCancellationRequested)
+                {
+                    _ = RunCpuWorkKernel(8000, idx + (int)local);
+                    local++;
+                }
+                Interlocked.Add(ref totalBatches, local);
+            });
+        }
+        catch (OperationCanceledException)
+        {
+            ct.ThrowIfCancellationRequested();
+        }
         sw.Stop();
         double seconds = Math.Max(0.1, sw.Elapsed.TotalSeconds);
         return Math.Round((totalBatches / seconds) * 10.0, 0);
     }
 
-    private static (double AvgDpc, double AvgIntr, double AvgCs, List<BackgroundProcessLoad> TopProcs)
+    private static SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION[]? ReadProcessorPerformanceInfo()
+    {
+        int n = Math.Max(1, Environment.ProcessorCount);
+        int stride = Marshal.SizeOf<SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION>();
+        int bytes = n * stride;
+        IntPtr buf = Marshal.AllocHGlobal(bytes);
+        try
+        {
+            int status = NtQuerySystemInformation(8, buf, bytes, out int retLen);
+            if (status != 0 || retLen < stride) return null;
+            int count = Math.Min(n, retLen / stride);
+            var arr = new SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION[count];
+            for (int i = 0; i < count; i++)
+            {
+                arr[i] = Marshal.PtrToStructure<SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION>(IntPtr.Add(buf, i * stride));
+            }
+            return arr;
+        }
+        catch
+        {
+            return null;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buf);
+        }
+    }
+
+    public static (bool Ok, int CpuCount, double DpcPercent, double InterruptPercent, double InterruptsPerSec)
+        MeasureKernelDpcSample(int sampleMs, CancellationToken ct)
+    {
+        var a = ReadProcessorPerformanceInfo();
+        if (a == null || a.Length == 0) return (false, 0, 0, 0, 0);
+
+        var sw = Stopwatch.StartNew();
+        int waited = 0;
+        int safeMs = Math.Clamp(sampleMs, 50, 5000);
+        while (waited < safeMs)
+        {
+            ct.ThrowIfCancellationRequested();
+            int step = Math.Min(50, safeMs - waited);
+            Thread.Sleep(step);
+            waited += step;
+        }
+        sw.Stop();
+
+        var b = ReadProcessorPerformanceInfo();
+        if (b == null || b.Length == 0) return (false, 0, 0, 0, 0);
+
+        int count = Math.Min(a.Length, b.Length);
+        long dKernel = 0, dUser = 0, dDpc = 0, dIntr = 0, dIntrCount = 0;
+        for (int i = 0; i < count; i++)
+        {
+            dKernel += Math.Max(0, b[i].KernelTime - a[i].KernelTime);
+            dUser += Math.Max(0, b[i].UserTime - a[i].UserTime);
+            dDpc += Math.Max(0, b[i].DpcTime - a[i].DpcTime);
+            dIntr += Math.Max(0, b[i].InterruptTime - a[i].InterruptTime);
+            dIntrCount += unchecked((uint)(b[i].InterruptCount - a[i].InterruptCount));
+        }
+
+        // KernelTime already includes IdleTime, DpcTime, and InterruptTime on Windows
+        long total = Math.Max(1, dKernel + dUser);
+        double elapsedSec = Math.Max(0.05, sw.Elapsed.TotalSeconds);
+        return (
+            true,
+            count,
+            Math.Clamp((dDpc * 100.0) / total, 0, 100),
+            Math.Clamp((dIntr * 100.0) / total, 0, 100),
+            dIntrCount / elapsedSec);
+    }
+
+    private static (double AvgDpc, double AvgIntr, double AvgIntrPerSec, double AvgCs, List<BackgroundProcessLoad> TopProcs)
         SampleDpcAndBackgroundLoad(int samples, int intervalMs, CancellationToken ct)
     {
-        PerformanceCounter? dpcCounter = null;
-        PerformanceCounter? intrCounter = null;
         PerformanceCounter? csCounter = null;
-
-        try
-        {
-            dpcCounter = new PerformanceCounter("Processor", "% DPC Time", "_Total", true);
-            _ = dpcCounter.NextValue();
-        }
-        catch { dpcCounter = null; }
-
-        try
-        {
-            intrCounter = new PerformanceCounter("Processor", "% Interrupt Time", "_Total", true);
-            _ = intrCounter.NextValue();
-        }
-        catch { intrCounter = null; }
-
         try
         {
             csCounter = new PerformanceCounter("System", "Context Switches/sec", true);
@@ -351,6 +482,7 @@ public static class BenchmarkService
 
         var selfPid = Environment.ProcessId;
         var startCpu = new Dictionary<int, (string Name, TimeSpan Cpu, double MemMb)>();
+        var kernelStart = ReadProcessorPerformanceInfo();
         var swTotal = Stopwatch.StartNew();
         try
         {
@@ -367,22 +499,39 @@ public static class BenchmarkService
         }
         catch { }
 
-        double dpcSum = 0, intrSum = 0, csSum = 0;
-        int dpcN = 0, intrN = 0, csN = 0;
+        double csSum = 0;
+        int csN = 0;
 
         for (int i = 0; i < samples; i++)
         {
             ct.ThrowIfCancellationRequested();
             Thread.Sleep(intervalMs);
-            if (dpcCounter != null) { try { dpcSum += dpcCounter.NextValue(); dpcN++; } catch { } }
-            if (intrCounter != null) { try { intrSum += intrCounter.NextValue(); intrN++; } catch { } }
             if (csCounter != null) { try { csSum += csCounter.NextValue(); csN++; } catch { } }
         }
 
         swTotal.Stop();
-        dpcCounter?.Dispose();
-        intrCounter?.Dispose();
+        var kernelEnd = ReadProcessorPerformanceInfo();
         csCounter?.Dispose();
+
+        double dpcPct = 0, intrPct = 0, intrPerSec = 0;
+        if (kernelStart != null && kernelEnd != null && kernelStart.Length > 0 && kernelEnd.Length > 0)
+        {
+            int count = Math.Min(kernelStart.Length, kernelEnd.Length);
+            long dKernel = 0, dUser = 0, dDpc = 0, dIntr = 0, dIntrCount = 0;
+            for (int i = 0; i < count; i++)
+            {
+                dKernel += Math.Max(0, kernelEnd[i].KernelTime - kernelStart[i].KernelTime);
+                dUser += Math.Max(0, kernelEnd[i].UserTime - kernelStart[i].UserTime);
+                dDpc += Math.Max(0, kernelEnd[i].DpcTime - kernelStart[i].DpcTime);
+                dIntr += Math.Max(0, kernelEnd[i].InterruptTime - kernelStart[i].InterruptTime);
+                dIntrCount += unchecked((uint)(kernelEnd[i].InterruptCount - kernelStart[i].InterruptCount));
+            }
+            // KernelTime already includes IdleTime, DpcTime, and InterruptTime on Windows
+            long total = Math.Max(1, dKernel + dUser);
+            dpcPct = Math.Clamp((dDpc * 100.0) / total, 0, 100);
+            intrPct = Math.Clamp((dIntr * 100.0) / total, 0, 100);
+            intrPerSec = dIntrCount / Math.Max(0.2, swTotal.Elapsed.TotalSeconds);
+        }
 
         double elapsedMs = Math.Max(200.0, swTotal.Elapsed.TotalMilliseconds);
         int cpuCount = Math.Max(1, Environment.ProcessorCount);
@@ -423,11 +572,7 @@ public static class BenchmarkService
             })
             .ToList();
 
-        return (
-            dpcN > 0 ? dpcSum / dpcN : 0,
-            intrN > 0 ? intrSum / intrN : 0,
-            csN > 0 ? csSum / csN : 0,
-            top);
+        return (dpcPct, intrPct, intrPerSec, csN > 0 ? csSum / csN : 0, top);
     }
 
     public static double ComputePercentile(IReadOnlyList<double> sortedAsc, double percentile)
@@ -646,8 +791,8 @@ public static class BenchmarkService
                 Localizer.T("Noch keine Ingame-Messung vorhanden", "No in-game capture yet"),
                 "PresentMon",
                 Localizer.T(
-                    "Ohne Ingame-Test lässt sich CPU- vs. GPU-Limit nicht sicher unterscheiden. Starte im Tab 'Ingame FPS (PresentMon)' eine kurze 60-Sekunden-Messung.",
-                    "Without an in-game capture, CPU vs. GPU limits cannot be separated accurately. Run a quick 60-second capture in 'In-Game FPS (PresentMon)'."),
+                    "Ohne Ingame-Test lässt sich CPU- vs. GPU-Limit nicht sicher unterscheiden. Schalte im Tab 'Ingame FPS (PresentMon)' eine kurze Aufnahme ein und wieder aus.",
+                    "Without an in-game capture, CPU vs. GPU limits cannot be separated accurately. Toggle a quick in-game capture ON/OFF in 'In-Game FPS (PresentMon)'."),
                 Localizer.T("Ingame-Test öffnen", "Open In-Game Test"), "Benchmark", "Ingame"));
         }
 
@@ -674,27 +819,27 @@ public static class BenchmarkService
                 Localizer.T("FPS-Limit prüfen", "Check FPS Cap"), "NvidiaGpu", "Preset"));
         }
 
-        // 4. Timer & Scheduler jitter (if system benchmark exists)
+        // 4. Timer & Scheduler jitter (if system benchmark exists — measured with game-requested 1ms timer)
         if (sysLatest != null)
         {
-            if (sysLatest.P99WakeupMs >= 15.0 || sysLatest.JitterMs >= 3.0)
+            if (sysLatest.P99WakeupMs >= 4.0 || sysLatest.JitterMs >= 2.0)
             {
                 items.Add(MakeDiag("WARN",
                     Localizer.T("Erhöhter Timer- / Scheduler-Jitter", "Elevated timer / scheduler jitter"),
-                    $"P99 {sysLatest.P99WakeupMs:0.0} ms · Jitter {sysLatest.JitterMs:0.0} ms",
+                    $"Res {sysLatest.TimerResolutionMs:0.00} ms · P99 {sysLatest.P99WakeupMs:0.0} ms · Jitter {sysLatest.JitterMs:0.00} ms",
                     Localizer.T(
-                        "Stark schwankende Wakeup-Zeiten führen zu unruhigen Frametimes. Prüfe 'Global Timer Resolution' und bcdedit-Timer-Overrides.",
-                        "Irregular wakeup timings can cause uneven frametimes. Check 'Global Timer Resolution' and bcdedit timer overrides."),
+                        "Selbst bei angefordertem 1-ms-Timer schwanken die Wakeup-Zeiten deutlich. Prüfe 'Global Timer Resolution' und bcdedit-Timer-Overrides.",
+                        "Even with a requested 1 ms timer, wakeup timings fluctuate noticeably. Check 'Global Timer Resolution' and bcdedit timer overrides."),
                     Localizer.T("Gaming-Kern öffnen", "Open Gaming Core"), "GamingCore", "Tweaks"));
             }
             else
             {
                 items.Add(MakeDiag("OK",
                     Localizer.T("Timer & Scheduler laufen sauber", "Timer & scheduler look steady"),
-                    $"Jitter {sysLatest.JitterMs:0.00} ms",
+                    $"Res {sysLatest.TimerResolutionMs:0.00} ms · P99 {sysLatest.P99WakeupMs:0.0} ms · Jitter {sysLatest.JitterMs:0.00} ms",
                     Localizer.T(
-                        $"Aktuelle Timer-Auflösung: {sysLatest.TimerResolutionMs:0.00} ms (Median Wakeup {sysLatest.MedianWakeupMs:0.00} ms).",
-                        $"Current timer resolution: {sysLatest.TimerResolutionMs:0.00} ms (median wakeup {sysLatest.MedianWakeupMs:0.00} ms)."),
+                        $"Aktive Gaming-Timer-Auflösung: {sysLatest.TimerResolutionMs:0.00} ms (Median Wakeup {sysLatest.MedianWakeupMs:0.00} ms).",
+                        $"Active gaming timer resolution: {sysLatest.TimerResolutionMs:0.00} ms (median wakeup {sysLatest.MedianWakeupMs:0.00} ms)."),
                     "", "", ""));
             }
 
@@ -776,6 +921,56 @@ public static class BenchmarkService
                         "Details and alternative versions are available in 'Driver Recommendations'."),
                     Localizer.T("Treiber ansehen", "View Drivers"), "NvidiaGpu", "Drivers"));
             }
+        }
+
+        // 7b. AMD Ryzen / X3D scheduling & Radeon Adrenalin check
+        if (hw.IsAmdCpu)
+        {
+            bool isBalanced = activePlan.Contains("Balanced", StringComparison.OrdinalIgnoreCase)
+                           || activePlan.Contains("Ausbalanciert", StringComparison.OrdinalIgnoreCase);
+            if (hw.IsDualCcdX3D && (!isBalanced || !hw.Amd3dVCacheServiceRunning || !hw.GameModeEnabled))
+            {
+                items.Add(MakeDiag("CRITICAL",
+                    Localizer.T("AMD Dual-CCD X3D Konfiguration prüfen", "Check AMD dual-CCD X3D configuration"),
+                    $"Plan: {(isBalanced ? "OK" : activePlan)} · 3DV: {(hw.Amd3dVCacheServiceRunning ? "ON" : "OFF")}",
+                    Localizer.T(
+                        "Für korrektes CCD-Core-Parking braucht dein Dual-CCD X3D den Plan 'Ausbalanciert', den aktiven Dienst 'amd3dvcache' (AMD Chipsatz-Treiber) und Game Mode AN (Xbox Game Bar nicht entfernen!).",
+                        "For proper CCD core parking, dual-CCD X3D requires the Balanced plan, running 'amd3dvcache' service (AMD chipset driver), and Game Mode ON (keep Xbox Game Bar installed)."),
+                    isBalanced ? Localizer.T("AMD-Checkliste", "AMD Checklist") : Localizer.T("Powerplan öffnen", "Open Power Plans"),
+                    isBalanced ? "NvidiaGpu" : "CpuPowerStorage",
+                    isBalanced ? "AmdRadeon" : "Plans"));
+            }
+            else if (hw.IsAmdX3D && !isBalanced)
+            {
+                items.Add(MakeDiag("WARN",
+                    Localizer.T("AMD X3D: Balanced-Powerplan empfohlen", "AMD X3D: Balanced power plan recommended"),
+                    activePlan,
+                    Localizer.T(
+                        "AMD validiert Boost-Verhalten und Core Parking auf Ryzen X3D für den Windows-Plan 'Ausbalanciert' (Balanced).",
+                        "AMD validates boost behavior and core parking on Ryzen X3D specifically for the Windows Balanced plan."),
+                    Localizer.T("Pläne öffnen", "Open Plans"), "CpuPowerStorage", "Plans"));
+            }
+            else
+            {
+                items.Add(MakeDiag("OK",
+                    Localizer.T("AMD Ryzen / X3D Setup sieht sauber aus", "AMD Ryzen / X3D setup looks clean"),
+                    hw.IsAmdX3D ? "X3D OK" : "Ryzen OK",
+                    Localizer.T(
+                        "Balanced-Powerplan ist aktiv. Halte Chipsatz-Treiber (amd.com) & BIOS/EXPO aktuell.",
+                        "Balanced power plan is active. Keep chipset drivers (amd.com) & BIOS/EXPO up to date."),
+                    Localizer.T("AMD-Guide", "AMD Guide"), "NvidiaGpu", "AmdRadeon"));
+            }
+        }
+
+        if (hw.IsAmdGpu && !hw.IsNvidia)
+        {
+            items.Add(MakeDiag("OK",
+                Localizer.T("AMD Radeon Guide verfügbar", "AMD Radeon guide available"),
+                hw.GpuDriverVersion,
+                Localizer.T(
+                    "Nutze Anti-Lag 2 (im Spiel), FreeSync + Hz-3-Limit und lasse ULPS/Thermal-Registry-Hacks unberührt.",
+                    "Use Anti-Lag 2 (in-game), FreeSync + Hz-3 cap, and leave ULPS/thermal registry hacks untouched."),
+                Localizer.T("Radeon öffnen", "Open Radeon"), "NvidiaGpu", "AmdRadeon"));
         }
 
         // 8. Profile alignment check

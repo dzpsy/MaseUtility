@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Text.Json;
@@ -77,8 +78,9 @@ public static class StartupScanCacheService
             payload = parsed;
             return true;
         }
-        catch
+        catch (Exception ex)
         {
+            Debug.WriteLine($"[StartupScanCacheService] TryLoadValidCache failed: {ex.Message}");
             payload = null;
             return false;
         }
@@ -121,11 +123,11 @@ public static class StartupScanCacheService
             if (!string.IsNullOrWhiteSpace(dir)) Directory.CreateDirectory(dir);
 
             var json = JsonSerializer.Serialize(payload, JsonOptions);
-            File.WriteAllText(path, json, Encoding.UTF8);
+            AtomicFileHelper.WriteAllText(path, json, Encoding.UTF8);
         }
-        catch
+        catch (Exception ex)
         {
-            // Non-fatal cache write failure
+            Debug.WriteLine($"[StartupScanCacheService] SaveCache failed: {ex.Message}");
         }
     }
 

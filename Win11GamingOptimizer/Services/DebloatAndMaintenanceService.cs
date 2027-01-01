@@ -290,7 +290,7 @@ public static class DebloatAndMaintenanceService
                         $"SAFETY STOP: Defender exclusion blocked ({item.Path}): {reason}"));
                     continue;
                 }
-                var res = CommandRunner.RunPowerShellPlain($"Add-MpPreference -ExclusionPath '{escaped}' -ErrorAction Stop", 20000);
+                var res = CommandRunner.RunPowerShell($"Add-MpPreference -ExclusionPath '{escaped}' -ErrorAction Stop", 20000);
                 if (res.Success)
                 {
                     item.IsExcluded = true;
@@ -307,7 +307,7 @@ public static class DebloatAndMaintenanceService
             }
             else if (!item.IsSelected && current.Contains(item.Path))
             {
-                var res = CommandRunner.RunPowerShellPlain($"Remove-MpPreference -ExclusionPath '{escaped}' -ErrorAction Stop", 20000);
+                var res = CommandRunner.RunPowerShell($"Remove-MpPreference -ExclusionPath '{escaped}' -ErrorAction Stop", 20000);
                 if (res.Success)
                 {
                     item.IsExcluded = false;

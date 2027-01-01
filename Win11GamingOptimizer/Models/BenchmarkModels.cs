@@ -30,6 +30,7 @@ public sealed class SystemBenchmarkResult
     public string OsBuild { get; set; } = string.Empty;
 
     // Timer & Scheduler
+    public double IdleTimerResolutionMs { get; set; }
     public double TimerResolutionMs { get; set; }
     public double MedianWakeupMs { get; set; }
     public double P99WakeupMs { get; set; }
@@ -46,6 +47,7 @@ public sealed class SystemBenchmarkResult
     // DPC / Interrupt & Background
     public double AvgDpcPercent { get; set; }
     public double AvgInterruptPercent { get; set; }
+    public double InterruptsPerSec { get; set; }
     public double ContextSwitchesPerSec { get; set; }
     public List<BackgroundProcessLoad> TopBackgroundProcesses { get; set; } = [];
 
@@ -64,6 +66,8 @@ public sealed class IngameBenchmarkResult
     public double DurationSeconds { get; set; }
     public int FrameCount { get; set; }
     public string SourceFile { get; set; } = string.Empty;
+    public string SourceCsvPath { get; set; } = string.Empty;
+    public List<string> CapturedAppsSummary { get; set; } = [];
 
     // FPS & Frametimes
     public double AvgFps { get; set; }
