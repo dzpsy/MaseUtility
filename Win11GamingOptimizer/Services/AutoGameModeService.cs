@@ -10,6 +10,12 @@ public sealed class AutoGameEntry
     public string ProcessName { get; set; } = string.Empty;
     public string DisplayName { get; set; } = string.Empty;
     public bool Enabled { get; set; } = true;
+    public int? VibrancePercent { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string VibranceChipText => VibrancePercent.HasValue
+        ? $"Vibrance {VibrancePercent.Value}%"
+        : Localizer.T("Vibrance: Std", "Vibrance: Default");
 }
 
 public sealed class AutoGameModeConfig
@@ -17,6 +23,12 @@ public sealed class AutoGameModeConfig
     public bool Enabled { get; set; }
     public bool RestoreEcoOnExit { get; set; } = true;
     public bool PurgeStandbyOnLaunch { get; set; } = true;
+    public bool StopNvidiaAppOnLaunch { get; set; }
+    public bool RestartNvidiaAppOnExit { get; set; }
+    public bool AutoVibranceEnabled { get; set; }
+    public int DesktopVibrancePercent { get; set; } = 50;
+    public int GamingVibrancePercent { get; set; } = 75;
+    public bool VibranceAllDisplays { get; set; }
     public string GamingPlanGuid { get; set; } = PowerProfileService.BalancedGuid;
     public string IdlePlanGuid { get; set; } = PowerProfileService.PowerSaverGuid;
     public List<AutoGameEntry> Games { get; set; } = [];
@@ -105,6 +117,13 @@ public static partial class AutoGameModeService
                 if (cfg != null)
                 {
                     cfg.Games ??= [];
+                    cfg.DesktopVibrancePercent = NvidiaVibranceService.ClampPercent(cfg.DesktopVibrancePercent);
+                    cfg.GamingVibrancePercent = NvidiaVibranceService.ClampPercent(cfg.GamingVibrancePercent);
+                    foreach (var g in cfg.Games)
+                    {
+                        if (g.VibrancePercent.HasValue)
+                            g.VibrancePercent = NvidiaVibranceService.ClampPercent(g.VibrancePercent.Value);
+                    }
                     if (!Guid.TryParse(cfg.GamingPlanGuid, out _))
                         cfg.GamingPlanGuid = PowerProfileService.BalancedGuid;
                     if (!Guid.TryParse(cfg.IdlePlanGuid, out _))
@@ -169,6 +188,22 @@ public static partial class AutoGameModeService
 
         return fileName;
     }
+
+    public static int ResolveGameVibrance(AutoGameModeConfig cfg, AutoGameEntry? game) =>
+        NvidiaVibranceService.ClampPercent(game?.VibrancePercent ?? cfg.GamingVibrancePercent);
+
+    public static int? CyclePerGameVibrance(int? current) => current switch
+    {
+        null => 65,
+        65 => 75,
+        75 => 80,
+        80 => 85,
+        85 => 90,
+        90 => 100,
+        100 => 50,
+        50 => null,
+        _ => null
+    };
 
     public static AutoGameEntry? FindRunningWatchedGame(
         IEnumerable<AutoGameEntry> games,

@@ -22,6 +22,17 @@ public partial class MainWindow
             ChkAutoGameEnabled.IsChecked = _autoGameConfig.Enabled;
             ChkAutoGameRestoreEco.IsChecked = _autoGameConfig.RestoreEcoOnExit;
             ChkAutoGamePurgeStandby.IsChecked = _autoGameConfig.PurgeStandbyOnLaunch;
+            ChkAutoGameStopNvidiaApp.IsChecked = _autoGameConfig.StopNvidiaAppOnLaunch;
+            ChkAutoGameRestartNvidiaApp.IsChecked = _autoGameConfig.RestartNvidiaAppOnExit;
+            ChkAutoGameRestartNvidiaApp.IsEnabled = _autoGameConfig.StopNvidiaAppOnLaunch;
+            ChkAutoGameVibrance.IsChecked = _autoGameConfig.AutoVibranceEnabled;
+            ChkAutoGameVibranceAllDisplays.IsChecked = _autoGameConfig.VibranceAllDisplays;
+            ChkAutoGameVibranceAllDisplays.IsEnabled = _autoGameConfig.AutoVibranceEnabled;
+            SldDesktopVibrance.Value = _autoGameConfig.DesktopVibrancePercent;
+            TxtDesktopVibranceVal.Text = $"{_autoGameConfig.DesktopVibrancePercent} %";
+            SldGamingVibrance.Value = _autoGameConfig.GamingVibrancePercent;
+            TxtGamingVibranceVal.Text = $"{_autoGameConfig.GamingVibrancePercent} %";
+            RefreshVibranceLiveBadge();
 
             var plans = _powerPlans.Count > 0 ? _powerPlans.ToList() : [];
             if (plans.Count == 0)
@@ -178,11 +189,114 @@ public partial class MainWindow
         _autoGameConfig.Enabled = ChkAutoGameEnabled.IsChecked == true;
         _autoGameConfig.RestoreEcoOnExit = ChkAutoGameRestoreEco.IsChecked == true;
         _autoGameConfig.PurgeStandbyOnLaunch = ChkAutoGamePurgeStandby.IsChecked == true;
+        _autoGameConfig.StopNvidiaAppOnLaunch = ChkAutoGameStopNvidiaApp.IsChecked == true;
+        _autoGameConfig.RestartNvidiaAppOnExit = ChkAutoGameRestartNvidiaApp.IsChecked == true;
+        ChkAutoGameRestartNvidiaApp.IsEnabled = _autoGameConfig.StopNvidiaAppOnLaunch;
+        _autoGameConfig.AutoVibranceEnabled = ChkAutoGameVibrance.IsChecked == true;
+        _autoGameConfig.VibranceAllDisplays = ChkAutoGameVibranceAllDisplays.IsChecked == true;
+        ChkAutoGameVibranceAllDisplays.IsEnabled = _autoGameConfig.AutoVibranceEnabled;
         PersistAutoGameConfig();
         UpdateAutoGameTimerState();
         _logger.Log(_autoGameConfig.Enabled
             ? Localizer.T("Auto-Game-Mode aktiviert.", "Auto Game Mode enabled.")
             : Localizer.T("Auto-Game-Mode deaktiviert.", "Auto Game Mode disabled."));
+    }
+
+    private void RefreshVibranceLiveBadge()
+    {
+        if (TxtVibranceLiveBadge == null) return;
+        if (SuppressThemePersistence)
+        {
+            TxtVibranceLiveBadge.Text = Localizer.T("● Smoke-Test", "● Smoke Test");
+            return;
+        }
+        _ = RefreshVibranceLiveBadgeAsync();
+    }
+
+    private async Task RefreshVibranceLiveBadgeAsync()
+    {
+        if (TxtVibranceLiveBadge == null) return;
+        try
+        {
+            var snap = await Task.Run(NvidiaVibranceService.GetStatus);
+            if (!snap.Available)
+            {
+                TxtVibranceLiveBadge.Text = Localizer.T("Nicht verfügbar", "Unavailable");
+                TxtVibranceLiveBadge.SetResourceReference(TextBlock.ForegroundProperty, "TextMutedBrush");
+                ChkAutoGameVibrance.IsEnabled = false;
+                ChkAutoGameVibranceAllDisplays.IsEnabled = false;
+                BtnTestGamingVibrance.IsEnabled = false;
+                BtnTestDesktopVibrance.IsEnabled = false;
+                BtnResetVibrance50.IsEnabled = false;
+                TxtVibranceLiveBadge.ToolTip = snap.Reason;
+                return;
+            }
+
+            TxtVibranceLiveBadge.Text = Localizer.T(
+                $"● Aktiv: {snap.PrimaryPercent} % ({snap.Displays.Count} Display{(snap.Displays.Count == 1 ? "" : "s")})",
+                $"● Current: {snap.PrimaryPercent}% ({snap.Displays.Count} display{(snap.Displays.Count == 1 ? "" : "s")})");
+            TxtVibranceLiveBadge.SetResourceReference(TextBlock.ForegroundProperty, "StatusSafeBrush");
+            TxtVibranceLiveBadge.ToolTip = string.Join("\n", snap.Displays.Select(d => $"{d.DisplayName}: {d.CurrentPercent}%"));
+            ChkAutoGameVibrance.IsEnabled = true;
+            ChkAutoGameVibranceAllDisplays.IsEnabled = _autoGameConfig.AutoVibranceEnabled;
+            BtnTestGamingVibrance.IsEnabled = true;
+            BtnTestDesktopVibrance.IsEnabled = true;
+            BtnResetVibrance50.IsEnabled = true;
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[AutoGame] RefreshVibranceLiveBadge failed: {ex.Message}");
+        }
+    }
+
+    private void AutoGameVibranceSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!_autoGameUiReady || TxtDesktopVibranceVal == null || TxtGamingVibranceVal == null) return;
+        if (ReferenceEquals(sender, SldDesktopVibrance))
+        {
+            _autoGameConfig.DesktopVibrancePercent = NvidiaVibranceService.ClampPercent((int)Math.Round(e.NewValue));
+            TxtDesktopVibranceVal.Text = $"{_autoGameConfig.DesktopVibrancePercent} %";
+        }
+        else if (ReferenceEquals(sender, SldGamingVibrance))
+        {
+            _autoGameConfig.GamingVibrancePercent = NvidiaVibranceService.ClampPercent((int)Math.Round(e.NewValue));
+            TxtGamingVibranceVal.Text = $"{_autoGameConfig.GamingVibrancePercent} %";
+        }
+        PersistAutoGameConfig();
+    }
+
+    private async void TestGamingVibrance_Click(object sender, RoutedEventArgs e)
+    {
+        int target = _autoGameConfig.GamingVibrancePercent;
+        bool all = _autoGameConfig.VibranceAllDisplays;
+        var (_, msg) = await Task.Run(() => NvidiaVibranceService.SetVibrancePercent(target, all, _logger.Log));
+        FooterStatusText.Text = msg;
+        await RefreshVibranceLiveBadgeAsync();
+    }
+
+    private async void TestDesktopVibrance_Click(object sender, RoutedEventArgs e)
+    {
+        int target = _autoGameConfig.DesktopVibrancePercent;
+        bool all = _autoGameConfig.VibranceAllDisplays;
+        var (_, msg) = await Task.Run(() => NvidiaVibranceService.SetVibrancePercent(target, all, _logger.Log));
+        FooterStatusText.Text = msg;
+        await RefreshVibranceLiveBadgeAsync();
+    }
+
+    private async void ResetVibrance50_Click(object sender, RoutedEventArgs e)
+    {
+        bool all = _autoGameConfig.VibranceAllDisplays;
+        var (_, msg) = await Task.Run(() => NvidiaVibranceService.SetVibrancePercent(50, all, _logger.Log));
+        FooterStatusText.Text = msg;
+        await RefreshVibranceLiveBadgeAsync();
+    }
+
+    private void CycleAutoGameVibrance_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not AutoGameEntry entry) return;
+        entry.VibrancePercent = AutoGameModeService.CyclePerGameVibrance(entry.VibrancePercent);
+        PersistAutoGameConfig();
+        RefreshAutoGameUi();
     }
 
     private void AutoGamePlan_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -302,6 +416,8 @@ public partial class MainWindow
 
                         var targetGamingGuid = _autoGameConfig.GamingPlanGuid;
                         bool purgeStandby = _autoGameConfig.PurgeStandbyOnLaunch;
+                        bool stopNvApp = _autoGameConfig.StopNvidiaAppOnLaunch;
+                        bool stoppedNv = false;
                         var newPlanName = await Task.Run(() =>
                         {
                             _autoGameSavedPlanGuid = AutoGameModeService.GetActivePowerPlanGuid();
@@ -313,14 +429,40 @@ public partial class MainWindow
                             {
                                 RamOptimizerService.PurgeStandbyList(_logger.Log);
                             }
+                            if (stopNvApp)
+                            {
+                                var nvStatus = NvidiaAppControlService.GetStatus();
+                                if (nvStatus.ServiceRunning || nvStatus.ActiveProcessCount > 0)
+                                {
+                                    NvidiaAppControlService.StopForGaming(setManualStartup: true, _logger.Log);
+                                    stoppedNv = true;
+                                }
+                            }
                             return PowerPlanManagerService.GetActivePlan(forceRefresh: true)?.Name;
                         });
+                        if (stoppedNv)
+                        {
+                            _autoGameStoppedNvidiaApp = true;
+                            RefreshNvidiaAppControlUi();
+                        }
                         if (!string.IsNullOrWhiteSpace(newPlanName))
                         {
                             _hw.ActivePowerPlanName = newPlanName;
                             HeroPowerText.Text = newPlanName;
                         }
                         UpdateEcoModeBadge();
+                    }
+
+                    if (_autoGameConfig.AutoVibranceEnabled)
+                    {
+                        int targetVib = AutoGameModeService.ResolveGameVibrance(_autoGameConfig, matched);
+                        bool allDisplays = _autoGameConfig.VibranceAllDisplays;
+                        var (vibOk, _) = await Task.Run(() => NvidiaVibranceService.SetVibrancePercent(targetVib, allDisplays, _logger.Log));
+                        if (vibOk)
+                        {
+                            _autoGameVibranceApplied = true;
+                            RefreshVibranceLiveBadge();
+                        }
                     }
 
                     UpdateAutoGameLiveStatusText();
@@ -356,6 +498,22 @@ public partial class MainWindow
                             HeroPowerText.Text = restoredName;
                         }
                         UpdateEcoModeBadge();
+                    }
+
+                    if (_autoGameStoppedNvidiaApp && _autoGameConfig.RestartNvidiaAppOnExit)
+                    {
+                        await Task.Run(() => NvidiaAppControlService.StartNvidiaApp(launchUi: false, restoreAutoStart: false, _logger.Log));
+                        RefreshNvidiaAppControlUi();
+                    }
+                    _autoGameStoppedNvidiaApp = false;
+
+                    if (_autoGameVibranceApplied && _autoGameConfig.AutoVibranceEnabled)
+                    {
+                        int desktopVib = _autoGameConfig.DesktopVibrancePercent;
+                        bool allDisplays = _autoGameConfig.VibranceAllDisplays;
+                        await Task.Run(() => NvidiaVibranceService.SetVibrancePercent(desktopVib, allDisplays, _logger.Log));
+                        _autoGameVibranceApplied = false;
+                        RefreshVibranceLiveBadge();
                     }
 
                     _autoGameSavedPlanGuid = null;

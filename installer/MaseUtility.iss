@@ -1,8 +1,8 @@
 ; Mase Utility Inno Setup 6 script
-; Build via: build\build-release.ps1 -Version 0.10.2-alpha
+; Build via: build\build-release.ps1 -Version 0.11.0-beta
 
 #ifndef AppVersion
-  #define AppVersion "0.10.2-alpha"
+  #define AppVersion "0.11.0-beta"
 #endif
 
 #define AppName "Mase Utility"

@@ -222,6 +222,133 @@ public partial class MainWindow
         }
     }
 
+    // ==================== NVIDIA APP GAMING PAUSE ====================
+    private void RefreshNvidiaAppControlUi()
+    {
+        if (TxtNvAppStatusBadge == null || TxtNvAppStatusDetail == null) return;
+
+        if (SuppressThemePersistence)
+        {
+            TxtNvAppStatusBadge.Text = Localizer.T("● Bereit (Smoke-Test)", "● Ready (Smoke Test)");
+            TxtNvAppStatusDetail.Text = Localizer.T(
+                "Status wird im Live-Betrieb geprüft (NvContainerLocalSystem).",
+                "Status is checked live at runtime (NvContainerLocalSystem).");
+            return;
+        }
+
+        _ = RefreshNvidiaAppControlUiAsync();
+    }
+
+    private async Task RefreshNvidiaAppControlUiAsync()
+    {
+        if (TxtNvAppStatusBadge == null || TxtNvAppStatusDetail == null) return;
+
+        try
+        {
+            var status = await Task.Run(NvidiaAppControlService.GetStatus);
+
+            if (!status.IsInstalled)
+            {
+                TxtNvAppStatusBadge.Text = Localizer.T("Nicht installiert", "Not installed");
+                TxtNvAppStatusBadge.SetResourceReference(TextBlock.ForegroundProperty, "TextMutedBrush");
+                TxtNvAppStatusDetail.Text = Localizer.T(
+                    "NVIDIA App / NvContainerLocalSystem nicht auf diesem PC gefunden.",
+                    "NVIDIA App / NvContainerLocalSystem not found on this PC.");
+                BtnNvAppStopForGaming.IsEnabled = false;
+                BtnNvAppStart.IsEnabled = false;
+                return;
+            }
+
+            string startModeLabel = status.ServiceStartMode switch
+            {
+                "Automatic" => Localizer.T("Automatisch", "Automatic"),
+                "Manual" => Localizer.T("Manuell", "Manual"),
+                "Disabled" => Localizer.T("Deaktiviert", "Disabled"),
+                _ => status.ServiceStartMode
+            };
+            string driverLabel = status.DisplayDriverRunning
+                ? Localizer.T("Treiber aktiv", "Driver active")
+                : Localizer.T("Treiber unbekannt", "Driver unknown");
+
+            if (status.IsFullyStopped)
+            {
+                TxtNvAppStatusBadge.Text = Localizer.T("○ Gestoppt (Gaming-frei)", "○ Stopped (Gaming-ready)");
+                TxtNvAppStatusBadge.SetResourceReference(TextBlock.ForegroundProperty, "StatusSafeBrush");
+            }
+            else
+            {
+                TxtNvAppStatusBadge.Text = Localizer.T(
+                    $"● Läuft ({status.ActiveRamMb:0} MB)",
+                    $"● Running ({status.ActiveRamMb:0} MB)");
+                TxtNvAppStatusBadge.SetResourceReference(TextBlock.ForegroundProperty, "StatusCondBrush");
+            }
+
+            TxtNvAppStatusDetail.Text = Localizer.T(
+                $"Prozesse: {status.ActiveProcessCount}  ·  RAM: {status.ActiveRamMb:0} MB  ·  Starttyp: {startModeLabel}  ·  NVDisplay: {driverLabel}",
+                $"Processes: {status.ActiveProcessCount}  ·  RAM: {status.ActiveRamMb:0} MB  ·  Startup: {startModeLabel}  ·  NVDisplay: {driverLabel}");
+            BtnNvAppStopForGaming.IsEnabled = !status.IsFullyStopped;
+            BtnNvAppStart.IsEnabled = true;
+        }
+        catch (Exception ex)
+        {
+            TxtNvAppStatusDetail.Text = Localizer.T(
+                $"Status konnte nicht gelesen werden: {ex.Message}",
+                $"Could not read status: {ex.Message}");
+        }
+    }
+
+    private async void StopNvidiaAppForGaming_Click(object sender, RoutedEventArgs e)
+    {
+        if (BtnNvAppStopForGaming != null) BtnNvAppStopForGaming.IsEnabled = false;
+        SetBusy(true, Localizer.T("Stoppe NVIDIA App & Overlay…", "Stopping NVIDIA App & Overlay…"));
+        var (ok, msg, _) = await Task.Run(() => NvidiaAppControlService.StopForGaming(setManualStartup: true, _logger.Log));
+        SetBusy(false, msg);
+        await RefreshNvidiaAppControlUiAsync();
+        if (!ok)
+        {
+            await ShowStealthDialogAsync(
+                Localizer.T("NVIDIA App Gaming-Pause", "NVIDIA App Gaming Pause"),
+                msg,
+                StealthDialogTone.Warning);
+        }
+    }
+
+    private async void StartNvidiaApp_Click(object sender, RoutedEventArgs e)
+    {
+        if (BtnNvAppStart != null) BtnNvAppStart.IsEnabled = false;
+        SetBusy(true, Localizer.T("Starte NVIDIA-Dienst & App…", "Starting NVIDIA service & App…"));
+        var (ok, msg) = await Task.Run(() => NvidiaAppControlService.StartNvidiaApp(launchUi: true, restoreAutoStart: false, _logger.Log));
+        SetBusy(false, msg);
+        await RefreshNvidiaAppControlUiAsync();
+        if (!ok)
+        {
+            await ShowStealthDialogAsync(
+                Localizer.T("NVIDIA App starten", "Start NVIDIA App"),
+                msg,
+                StealthDialogTone.Warning);
+        }
+    }
+
+    private async void RefreshNvidiaAppStatus_Click(object sender, RoutedEventArgs e)
+    {
+        await RefreshNvidiaAppControlUiAsync();
+        FooterStatusText.Text = Localizer.T("NVIDIA App Status aktualisiert.", "NVIDIA App status refreshed.");
+    }
+
+    private async Task StopNvidiaAppFromTrayAsync()
+    {
+        var (_, msg, _) = await Task.Run(() => NvidiaAppControlService.StopForGaming(setManualStartup: true, _logger.Log));
+        FooterStatusText.Text = msg;
+        await RefreshNvidiaAppControlUiAsync();
+    }
+
+    private async Task StartNvidiaAppFromTrayAsync()
+    {
+        var (_, msg) = await Task.Run(() => NvidiaAppControlService.StartNvidiaApp(launchUi: true, restoreAutoStart: false, _logger.Log));
+        FooterStatusText.Text = msg;
+        await RefreshNvidiaAppControlUiAsync();
+    }
+
     // ==================== TOOLS & DRIVERS ====================
     private void LaunchNVCleanstall_Click(object sender, RoutedEventArgs e)
     {

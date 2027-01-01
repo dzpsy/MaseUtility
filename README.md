@@ -2,13 +2,15 @@
 
 Mase Utility is a Windows 11 (24H2 / 25H2) desktop app for gaming and stability tuning, built with C# and .NET 8 (WPF). It runs in German and English and supports both a normal installer and a portable single-file build.
 
-> Alpha status: back up your registry or create a restore point before applying changes.
+> Beta status: back up your registry or create a restore point before applying changes.
 
 ## What it does
 
 - **44 reversible tweaks** grouped into Gaming & Display (including a `Win32PrioritySeparation` profile selector), NVIDIA GPU, CPU/Power/Storage, RAM, Input & Audio, Network, Debloat, and Expert. Each switch shows a safety label (`Safe`, `Conditional`, `Risk`), explains why to turn it on or off, opens a change preview listing the exact registry/command targets before applying, and reverts back to Windows defaults.
-- **Benchmark & Diagnosis:** native ~10-second before/after system test (1 ms gaming timer jitter, CPU consistency pinned to core 0, kernel DPC/interrupts via `NtQuerySystemInformation`, RAM, top background processes), anti-cheat-safe Intel PresentMon v2.6.1 in-game FPS/frametime capture with manual ON/OFF control (no fixed timers), dual frametime graph, and automatic bottleneck diagnosis.
-- **Auto Game Mode (per game):** anti-cheat-safe process watcher that switches between your idle/eco and gaming power plans automatically (with optional standby RAM purge on launch and 5 s exit debounce).
+- **Benchmark & Diagnosis:** native ~10-second before/after system test (1 ms gaming timer jitter, CPU consistency pinned to core 0, kernel DPC/interrupts via `NtQuerySystemInformation`, RAM, top background processes), anti-cheat-safe Intel PresentMon v2.6.1 in-game FPS/frametime capture with manual ON/OFF control and global `F10` hotkey, dual frametime graph, `1200x675` PNG share-card export, and automatic bottleneck diagnosis.
+- **Auto Game Mode (per game):** anti-cheat-safe process watcher that switches between your idle/eco and gaming power plans automatically (with optional standby RAM purge on launch, 5 s exit debounce, automatic NVIDIA App pause/restart, and per-game **Auto Digital Vibrance** via `nvapi64.dll` with 0 MB overlay).
+- **NVIDIA App Gaming Pause:** stops `NvContainerLocalSystem` (startup set to Manual) and overlay processes from the NVIDIA tab, System Tray, or Auto Game Mode to free background RAM, while leaving `NVDisplay.ContainerLocalSystem` (driver, G-SYNC, Digital Vibrance) running.
+- **System Tray, Autostart & Onboarding:** native Win32 tray icon (`Shell_NotifyIconW`) with quick actions, admin-safe Task Scheduler autostart (`--minimized`), and an optional 3-step first-run onboarding wizard.
 - **One-Click Time Travel (Snapshots):** stores automatic (pre-change) and manual snapshots of all tweaks, active power plan, `Win32PrioritySeparation`, and NVIDIA `.nip` settings with a full preview before restoring.
 - **Hardware profiles and score:** detects Desktop vs. Laptop and Low-End / Mid-Tier / High-End hardware. The optimization score (0-1000) measures the tweaks recommended for the selected profile (750 points) plus four basic checks (250 points: Windows 11, RAM speed, refresh rate > 60 Hz, SSD free space >= 15%).
 - **GPU & driver tools (NVIDIA + AMD):** embedded `new_global.nip` preset with open mode buttons (including `Monitor FPS - 3 (only for G-Sync monitors)`), NVIDIA Profile Inspector, NVCleanstall 1.19.0, driver notes, plus an AMD Radeon Adrenalin & Ryzen / dual-CCD X3D checklist with shader cache cleanup.
@@ -45,7 +47,7 @@ Requirements: Windows 10/11 x64, [.NET 8 SDK](https://dotnet.microsoft.com/downl
 Build both the portable EXE, the setup EXE, and `SHA256SUMS.txt`:
 
 ```powershell
-.\build\build-release.ps1 -Version "0.10.2-alpha"
+.\build\build-release.ps1 -Version "0.11.0-beta"
 ```
 
 Portable EXE only:

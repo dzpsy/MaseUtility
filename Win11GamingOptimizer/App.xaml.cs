@@ -48,22 +48,35 @@ public partial class App : Application
             return;
         }
 
-        // Show SplashWindow first: "Looking for updates…" & preload all hardware/tweaks/power/RAM before MainWindow opens!
+        bool startMinimized = e.Args.Any(a => a.Equals("--minimized", StringComparison.OrdinalIgnoreCase));
+
+        // Show SplashWindow first (unless starting silently to tray via --minimized)
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         var splash = new SplashWindow();
-        MainWindow = splash;
-        splash.Show();
+        if (!startMinimized)
+        {
+            MainWindow = splash;
+            splash.Show();
+        }
 
         Dispatcher.InvokeAsync(async () =>
         {
             try
             {
                 var preloaded = await splash.RunPreloadAsync(skipNetwork: false);
-                var mainWindow = new MainWindow(preloaded);
+                var mainWindow = new MainWindow(preloaded, startMinimized);
                 MainWindow = mainWindow;
                 ShutdownMode = ShutdownMode.OnMainWindowClose;
                 mainWindow.Show();
-                splash.Close();
+                if (startMinimized)
+                {
+                    mainWindow.HideToTray();
+                    splash.Close();
+                }
+                else
+                {
+                    splash.Close();
+                }
             }
             catch (Exception ex)
             {
@@ -619,20 +632,20 @@ public partial class App : Application
             // 16. Installer-aware UpdateService asset selection & SHA-256 matching (offline)
             var releaseAssets = new List<(string Name, string Url)>
             {
-                ("MaseUtility.exe", "https://github.com/dzpsy/MaseUtility/releases/download/v0.10.2-alpha/MaseUtility.exe"),
-                ("MaseUtility-Setup-0.10.2-alpha.exe", "https://github.com/dzpsy/MaseUtility/releases/download/v0.10.2-alpha/MaseUtility-Setup-0.10.2-alpha.exe")
+                ("MaseUtility.exe", "https://github.com/dzpsy/MaseUtility/releases/download/v0.11.0-beta/MaseUtility.exe"),
+                ("MaseUtility-Setup-0.11.0-beta.exe", "https://github.com/dzpsy/MaseUtility/releases/download/v0.11.0-beta/MaseUtility-Setup-0.11.0-beta.exe")
             };
             var pickSetup = UpdateService.SelectReleaseAsset(releaseAssets, isInstalledBuild: true);
             var pickPortable = UpdateService.SelectReleaseAsset(releaseAssets, isInstalledBuild: false);
             var sampleSums =
                 "1111111111111111111111111111111111111111111111111111111111111111  MaseUtility.exe\n" +
-                "2222222222222222222222222222222222222222222222222222222222222222  MaseUtility-Setup-0.10.2-alpha.exe\n";
-            bool shaSetupOk = UpdateService.ExtractSha256ForAsset(sampleSums, "MaseUtility-Setup-0.10.2-alpha.exe")
+                "2222222222222222222222222222222222222222222222222222222222222222  MaseUtility-Setup-0.11.0-beta.exe\n";
+            bool shaSetupOk = UpdateService.ExtractSha256ForAsset(sampleSums, "MaseUtility-Setup-0.11.0-beta.exe")
                               == "2222222222222222222222222222222222222222222222222222222222222222";
             bool shaPortableOk = UpdateService.ExtractSha256ForAsset(sampleSums, "MaseUtility.exe")
                                  == "1111111111111111111111111111111111111111111111111111111111111111";
-            bool bumpCheck = UpdateService.IsNewerVersion("0.10.1-alpha", "0.10.2-alpha");
-            Check(pickSetup.IsSetupAsset && pickSetup.AssetName == "MaseUtility-Setup-0.10.2-alpha.exe"
+            bool bumpCheck = UpdateService.IsNewerVersion("0.10.2-alpha", "0.11.0-beta");
+            Check(pickSetup.IsSetupAsset && pickSetup.AssetName == "MaseUtility-Setup-0.11.0-beta.exe"
                   && !pickPortable.IsSetupAsset && pickPortable.AssetName == "MaseUtility.exe"
                   && shaSetupOk && shaPortableOk && bumpCheck,
                 "Installer-aware UpdateService asset & SHA-256 selection verified (offline)",
@@ -791,7 +804,7 @@ public partial class App : Application
 
                     var watchList = new List<AutoGameEntry>
                     {
-                        new() { ProcessName = "cs2.exe", DisplayName = "CS2", Enabled = false },
+                        new() { ProcessName = "cs2.exe", DisplayName = "CS2", Enabled = false, VibrancePercent = 85 },
                         new() { ProcessName = "r5apex.exe", DisplayName = "Apex Legends", Enabled = true }
                     };
                     var matchEnabled = AutoGameModeService.FindRunningWatchedGame(watchList, ["cs2.exe", "R5APEX"]);
@@ -804,13 +817,32 @@ public partial class App : Application
                         Enabled = true,
                         RestoreEcoOnExit = true,
                         PurgeStandbyOnLaunch = false,
+                        StopNvidiaAppOnLaunch = true,
+                        RestartNvidiaAppOnExit = true,
+                        AutoVibranceEnabled = true,
+                        DesktopVibrancePercent = 50,
+                        GamingVibrancePercent = 80,
+                        VibranceAllDisplays = true,
                         GamingPlanGuid = PowerProfileService.BalancedGuid,
                         IdlePlanGuid = PowerProfileService.PowerSaverGuid,
                         Games = watchList
                     };
                     AutoGameModeService.SaveConfig(agCfg, agFile);
                     var agLoaded = AutoGameModeService.LoadConfig(agFile);
-                    bool agRoundTripOk = agLoaded.Enabled && !agLoaded.PurgeStandbyOnLaunch && agLoaded.Games.Count == 2;
+                    bool vibCfgOk = agLoaded.AutoVibranceEnabled
+                                    && agLoaded.DesktopVibrancePercent == 50
+                                    && agLoaded.GamingVibrancePercent == 80
+                                    && agLoaded.VibranceAllDisplays
+                                    && AutoGameModeService.ResolveGameVibrance(agLoaded, agLoaded.Games[0]) == 85
+                                    && AutoGameModeService.ResolveGameVibrance(agLoaded, agLoaded.Games[1]) == 80
+                                    && AutoGameModeService.CyclePerGameVibrance(null) == 65
+                                    && AutoGameModeService.CyclePerGameVibrance(50) == null;
+                    bool agRoundTripOk = agLoaded.Enabled
+                                         && !agLoaded.PurgeStandbyOnLaunch
+                                         && agLoaded.StopNvidiaAppOnLaunch
+                                         && agLoaded.RestartNvidiaAppOnExit
+                                         && vibCfgOk
+                                         && agLoaded.Games.Count == 2;
 
                     // Snapshot Timeline round-trip, prune (26 -> 25), diff & EN umlaut check
                     var fakeNip = new NvidiaProfileOptions { SyncMode = NipSyncMode.GSyncReflexOptimal, CustomFpsCap = 240 };
@@ -859,6 +891,89 @@ public partial class App : Application
                 {
                     try { Directory.Delete(agDir, recursive: true); } catch { }
                 }
+
+                // 20. Tray & Global Benchmark Hotkey presets check (read-only, offline)
+                bool hkParseOk = TrayAndHotkeyService.ParsePreset("ShiftF10") == BenchmarkHotkeyPreset.ShiftF10
+                                 && TrayAndHotkeyService.ParsePreset("invalid") == BenchmarkHotkeyPreset.F10
+                                 && TrayAndHotkeyService.GetHotkeySpec(BenchmarkHotkeyPreset.F10).VirtualKey == 0x79
+                                 && TrayAndHotkeyService.GetHotkeySpec(BenchmarkHotkeyPreset.Disabled).VirtualKey == 0;
+                bool hkEnClean;
+                try
+                {
+                    Localizer.SetCurrent(AppLanguage.English);
+                    hkEnClean = Enum.GetValues<BenchmarkHotkeyPreset>().All(p =>
+                        (TrayAndHotkeyService.GetPresetLabel(p) + TrayAndHotkeyService.GetHotkeySpec(p).DisplayLabel).IndexOfAny(umlautsCheck) < 0);
+                }
+                finally
+                {
+                    Localizer.SetCurrent(origLangDiag);
+                }
+                Check(hkParseOk && hkEnClean,
+                    "Tray & Global Benchmark Hotkey presets verified (offline)",
+                    $"parseOk={hkParseOk}, enClean={hkEnClean}, presets={Enum.GetValues<BenchmarkHotkeyPreset>().Length}");
+
+                // 21. Benchmark Share-Card PNG renderer check (isolated temp file, offline)
+                var tmpPng = Path.Combine(Path.GetTempPath(), $"mase_selftest_card_{Guid.NewGuid():N}.png");
+                try
+                {
+                    var cardStore = new BenchmarkStore
+                    {
+                        IngameBaseline = gpuRes,
+                        IngameLatest = new IngameBenchmarkResult
+                        {
+                            ProcessName = "TestGame.exe",
+                            FrameCount = 120,
+                            DurationSeconds = 1.0,
+                            AvgFps = 132.5,
+                            OnePercentLowFps = 98.2,
+                            PointOnePercentLowFps = 79.4,
+                            AvgFrameTimeMs = 7.55,
+                            P99FrameTimeMs = 10.18,
+                            P999FrameTimeMs = 12.6,
+                            StutterPercent = 0.4,
+                            GpuBusyRatioPct = 92,
+                            Bottleneck = BottleneckKind.GpuBound,
+                            ChartFrameTimesMs = [7.6, 7.5, 8.9, 7.4, 7.6, 7.5]
+                        }
+                    };
+                    BenchmarkShareCardService.ExportShareCardPng(cardStore, hw, preferIngame: true, tmpPng);
+                    var bytes = File.ReadAllBytes(tmpPng);
+                    bool pngSigOk = bytes.Length > 5000
+                                    && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47
+                                    && bytes[4] == 0x0D && bytes[5] == 0x0A && bytes[6] == 0x1A && bytes[7] == 0x0A;
+                    Check(pngSigOk,
+                        "Benchmark Share-Card PNG renderer verified (1200x675)",
+                        $"bytes={bytes.Length}, pngSig={pngSigOk}");
+                }
+                finally
+                {
+                    try { if (File.Exists(tmpPng)) File.Delete(tmpPng); } catch { }
+                }
+
+                // 22. NVIDIA App Gaming-Pause guard & read-only status check (NEVER stops or starts services/apps!)
+                bool nvGuardOk = NvidiaAppControlService.IsSafeNvidiaAppProcessToStop("NVIDIA App")
+                                 && NvidiaAppControlService.IsSafeNvidiaAppProcessToStop("NVIDIA Overlay")
+                                 && NvidiaAppControlService.IsSafeNvidiaAppProcessToStop("nvsphelper64")
+                                 && NvidiaAppControlService.IsSafeNvidiaAppProcessToStop("nvcontainer")
+                                 && !NvidiaAppControlService.IsSafeNvidiaAppProcessToStop("NVDisplay.Container")
+                                 && !NvidiaAppControlService.IsSafeNvidiaAppProcessToStop("NVDisplay.Container.exe")
+                                 && !NvidiaAppControlService.IsSafeNvidiaAppProcessToStop("explorer.exe")
+                                 && !NvidiaAppControlService.IsSafeNvidiaAppProcessToStop("");
+                var nvStatusRo = NvidiaAppControlService.GetStatus();
+                bool nvStatusOk = nvStatusRo.ActiveProcessCount >= 0 && nvStatusRo.ActiveRamMb >= 0;
+                Check(nvGuardOk && nvStatusOk,
+                    "NvidiaAppControlService safety guard & read-only status verified",
+                    $"guard={nvGuardOk}, installed={nvStatusRo.IsInstalled}, procs={nvStatusRo.ActiveProcessCount}, ramMb={nvStatusRo.ActiveRamMb:0}, startMode={nvStatusRo.ServiceStartMode}, displayDrv={nvStatusRo.DisplayDriverRunning}");
+
+                // 23. NVIDIA Digital Vibrance (NVAPI) read-only check (NEVER calls SetVibrancePercent!)
+                bool vibClampOk = NvidiaVibranceService.ClampPercent(-5) == 0
+                                  && NvidiaVibranceService.ClampPercent(120) == 100
+                                  && NvidiaVibranceService.ClampPercent(75) == 75;
+                var vibSnap = NvidiaVibranceService.GetStatus();
+                bool vibHwOk = !hw.IsNvidia || (vibSnap.Available && vibSnap.Displays.Count >= 1 && vibSnap.PrimaryPercent is >= 0 and <= 100);
+                Check(vibClampOk && vibHwOk,
+                    "NvidiaVibranceService (NVAPI) read-only check verified",
+                    $"clamp={vibClampOk}, avail={vibSnap.Available}, displays={vibSnap.Displays.Count}, primary={vibSnap.PrimaryPercent}%");
             }
             finally
             {

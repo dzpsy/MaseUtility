@@ -1265,6 +1265,7 @@
                                             <Button x:Name="BtnBenchSysAfter" Content="{DynamicResource S.Bench.RunAfter}" Style="{StaticResource AccentGhostButton}" Padding="14,7" Margin="0,0,8,6" Click="RunSystemBenchmarkAfter_Click" />
                                             <Button x:Name="BtnBenchSysCancel" Content="{DynamicResource S.Bench.Cancel}" Style="{StaticResource DangerButton}" Padding="12,7" Margin="0,0,8,6" Visibility="Collapsed" Click="CancelSystemBenchmark_Click" />
                                             <Button x:Name="BtnBenchSysExport" Content="{DynamicResource S.Bench.ExportReport}" Style="{StaticResource SecondaryButton}" Padding="12,7" Margin="0,0,8,6" Click="ExportBenchmarkReport_Click" />
+                                            <Button x:Name="BtnBenchSysExportPng" Content="{DynamicResource S.Bench.ExportPng}" Style="{StaticResource SecondaryButton}" Padding="12,7" Margin="0,0,8,6" Click="ExportSystemShareCardPng_Click" />
                                             <Button x:Name="BtnBenchSysReset" Content="{DynamicResource S.Bench.Reset}" Style="{StaticResource SecondaryButton}" Padding="12,7" Margin="0,0,0,6" Click="ResetBenchmarks_Click" />
                                         </WrapPanel>
 
@@ -1378,7 +1379,8 @@
                                             <Button x:Name="BtnDownloadPresentMon" Content="{DynamicResource S.Bench.DownloadPm}" Style="{StaticResource PrimaryButton}" Padding="13,6.5" Margin="0,0,8,6" Click="DownloadPresentMon_Click" />
                                             <Button x:Name="BtnBrowsePresentMon" Content="{DynamicResource S.Bench.BrowsePm}" Style="{StaticResource SecondaryButton}" Padding="12,6.5" Margin="0,0,8,6" Click="BrowsePresentMon_Click" />
                                             <Button x:Name="BtnImportPresentMonCsv" Content="{DynamicResource S.Bench.ImportCsv}" Style="{StaticResource AccentGhostButton}" Padding="12,6.5" Margin="0,0,8,6" Click="ImportPresentMonCsv_Click" />
-                                            <Button x:Name="BtnOpenBenchCsvFolder" Content="{DynamicResource S.Bench.OpenCsvFolder}" Style="{StaticResource SecondaryButton}" Padding="12,6.5" Margin="0,0,0,6" Click="OpenBenchCsvFolder_Click" />
+                                            <Button x:Name="BtnOpenBenchCsvFolder" Content="{DynamicResource S.Bench.OpenCsvFolder}" Style="{StaticResource SecondaryButton}" Padding="12,6.5" Margin="0,0,8,6" Click="OpenBenchCsvFolder_Click" />
+                                            <Button x:Name="BtnBenchIngameExportPng" Content="{DynamicResource S.Bench.ExportPng}" Style="{StaticResource SecondaryButton}" Padding="12,6.5" Margin="0,0,0,6" Click="ExportIngameShareCardPng_Click" />
                                         </WrapPanel>
                                     </StackPanel>
                                 </Border>
@@ -1424,6 +1426,19 @@
                                                 <TextBlock x:Name="TxtIngameRecStateBadge" Text="○ AUS" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" FontWeight="Bold" />
                                             </Border>
                                             <CheckBox x:Name="ChkBenchBeep" Content="{DynamicResource S.Bench.BeepLabel}" IsChecked="True" VerticalAlignment="Center" Margin="0,0,0,6" />
+                                        </WrapPanel>
+
+                                        <WrapPanel VerticalAlignment="Center" Margin="0,0,0,10">
+                                            <TextBlock Text="{DynamicResource S.Bench.HotkeyLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                            <ComboBox x:Name="CmbBenchHotkey" Width="170" Height="30" SelectedValuePath="Tag" SelectionChanged="BenchHotkey_SelectionChanged" Margin="0,0,10,0">
+                                                <ComboBoxItem Content="F10 (Standard)" Tag="F10" />
+                                                <ComboBoxItem Content="F9" Tag="F9" />
+                                                <ComboBoxItem Content="F11" Tag="F11" />
+                                                <ComboBoxItem Content="Shift + F10" Tag="ShiftF10" />
+                                                <ComboBoxItem Content="Ctrl + Alt + F10" Tag="CtrlAltF10" />
+                                                <ComboBoxItem Content="Off" Tag="Disabled" />
+                                            </ComboBox>
+                                            <TextBlock x:Name="TxtBenchHotkeyStatus" Text="" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" VerticalAlignment="Center" TextWrapping="Wrap" />
                                         </WrapPanel>
 
                                         <TextBlock x:Name="TxtBenchIngameStatus" Text="—" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,6" />
@@ -1641,7 +1656,9 @@
 
                                         <CheckBox x:Name="ChkAutoGameEnabled" Content="{DynamicResource S.AutoGame.Enable}" Click="AutoGameOptionChanged_Click" Margin="0,0,0,8" />
                                         <CheckBox x:Name="ChkAutoGameRestoreEco" Content="{DynamicResource S.AutoGame.RestoreEco}" Click="AutoGameOptionChanged_Click" Margin="0,0,0,8" />
-                                        <CheckBox x:Name="ChkAutoGamePurgeStandby" Content="{DynamicResource S.AutoGame.PurgeStandby}" Click="AutoGameOptionChanged_Click" Margin="0,0,0,14" />
+                                        <CheckBox x:Name="ChkAutoGamePurgeStandby" Content="{DynamicResource S.AutoGame.PurgeStandby}" Click="AutoGameOptionChanged_Click" Margin="0,0,0,8" />
+                                        <CheckBox x:Name="ChkAutoGameStopNvidiaApp" Content="{DynamicResource S.AutoGame.StopNvidiaApp}" Click="AutoGameOptionChanged_Click" Margin="0,0,0,6" />
+                                        <CheckBox x:Name="ChkAutoGameRestartNvidiaApp" Content="{DynamicResource S.AutoGame.RestartNvidiaApp}" Click="AutoGameOptionChanged_Click" Margin="24,0,0,14" />
 
                                         <Grid>
                                             <Grid.ColumnDefinitions>
@@ -1658,6 +1675,58 @@
                                                 <ComboBox x:Name="CmbAutoGameIdlePlan" DisplayMemberPath="Name" SelectedValuePath="Guid" SelectionChanged="AutoGamePlan_SelectionChanged" />
                                             </StackPanel>
                                         </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Digital Vibrance (NVIDIA NVAPI) Card -->
+                                <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,16" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                                <TextBlock Text="{DynamicResource S.Vibrance.Title}" FontSize="14.5" FontWeight="SemiBold" />
+                                                <TextBlock Text="{DynamicResource S.Vibrance.Desc}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                            </StackPanel>
+                                            <Border Grid.Column="1" Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="6" Padding="10,4" VerticalAlignment="Top">
+                                                <TextBlock x:Name="TxtVibranceLiveBadge" Text="…" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" />
+                                            </Border>
+                                        </Grid>
+
+                                        <CheckBox x:Name="ChkAutoGameVibrance" Content="{DynamicResource S.Vibrance.Enable}" Click="AutoGameOptionChanged_Click" Margin="0,0,0,6" />
+                                        <CheckBox x:Name="ChkAutoGameVibranceAllDisplays" Content="{DynamicResource S.Vibrance.AllDisplays}" Click="AutoGameOptionChanged_Click" Margin="24,0,0,14" />
+
+                                        <Grid Margin="0,0,0,12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="18" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <StackPanel Grid.Column="0">
+                                                <Grid Margin="0,0,0,4">
+                                                    <TextBlock Text="{DynamicResource S.Vibrance.DesktopLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" FontWeight="Medium" />
+                                                    <TextBlock x:Name="TxtDesktopVibranceVal" Text="50 %" HorizontalAlignment="Right" FontSize="12" FontWeight="Bold" Typography.NumeralAlignment="Tabular" />
+                                                </Grid>
+                                                <Slider x:Name="SldDesktopVibrance" Minimum="0" Maximum="100" Value="50" TickFrequency="5" IsSnapToTickEnabled="False" ValueChanged="AutoGameVibranceSlider_ValueChanged" />
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="2">
+                                                <Grid Margin="0,0,0,4">
+                                                    <TextBlock Text="{DynamicResource S.Vibrance.GamingLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" FontWeight="Medium" TextTrimming="CharacterEllipsis" Margin="0,0,44,0" />
+                                                    <TextBlock x:Name="TxtGamingVibranceVal" Text="75 %" HorizontalAlignment="Right" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}" Typography.NumeralAlignment="Tabular" />
+                                                </Grid>
+                                                <Slider x:Name="SldGamingVibrance" Minimum="0" Maximum="100" Value="75" TickFrequency="5" IsSnapToTickEnabled="False" ValueChanged="AutoGameVibranceSlider_ValueChanged" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <WrapPanel>
+                                            <Button x:Name="BtnTestGamingVibrance" Content="{DynamicResource S.Vibrance.TestGaming}" Style="{StaticResource SecondaryButton}" Padding="12,5.5" FontSize="12" Margin="0,0,8,4" Click="TestGamingVibrance_Click" />
+                                            <Button x:Name="BtnTestDesktopVibrance" Content="{DynamicResource S.Vibrance.TestDesktop}" Style="{StaticResource SecondaryButton}" Padding="12,5.5" FontSize="12" Margin="0,0,8,4" Click="TestDesktopVibrance_Click" />
+                                            <Button x:Name="BtnResetVibrance50" Content="{DynamicResource S.Vibrance.Reset50}" Style="{StaticResource SecondaryButton}" Padding="12,5.5" FontSize="12" Margin="0,0,0,4" Click="ResetVibrance50_Click" />
+                                        </WrapPanel>
                                     </StackPanel>
                                 </Border>
 
@@ -1707,7 +1776,10 @@
                                                                     <TextBlock Text="{Binding ProcessName}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Cascadia Mono, Consolas" FontSize="11" />
                                                                 </StackPanel>
                                                             </CheckBox>
-                                                            <Button Grid.Column="1" Content="{DynamicResource S.Snap.DeleteBtn}" Tag="{Binding}" Style="{StaticResource DangerButton}" Padding="10,5" FontSize="11.5" Click="RemoveAutoGame_Click" VerticalAlignment="Center" />
+                                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                                <Button Content="{Binding VibranceChipText}" Tag="{Binding}" Style="{StaticResource MiniCardButton}" Margin="0,0,8,0" ToolTip="{DynamicResource S.Vibrance.PerGameTip}" Click="CycleAutoGameVibrance_Click" VerticalAlignment="Center" />
+                                                                <Button Content="{DynamicResource S.Snap.DeleteBtn}" Tag="{Binding}" Style="{StaticResource DangerButton}" Padding="10,5" FontSize="11.5" Click="RemoveAutoGame_Click" VerticalAlignment="Center" />
+                                                            </StackPanel>
                                                         </Grid>
                                                     </Border>
                                                 </DataTemplate>
@@ -1880,6 +1952,39 @@
                                     </StackPanel>
                                     </Grid>
                                 </Grid>
+                            </Border>
+
+                            <!-- NVIDIA App Gaming-Pause Card -->
+                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,16" Margin="0,0,0,18">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                            <TextBlock Text="{DynamicResource S.NvApp.Title}" FontSize="15" FontWeight="SemiBold" />
+                                            <TextBlock Text="{DynamicResource S.NvApp.Desc}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                        </StackPanel>
+                                        <Border Grid.Column="1" Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="6" Padding="10,4" VerticalAlignment="Top">
+                                            <TextBlock x:Name="TxtNvAppStatusBadge" Text="…" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" />
+                                        </Border>
+                                    </Grid>
+
+                                    <Border Background="{DynamicResource StatusSafeBgBrush}" BorderBrush="{DynamicResource StatusSafeBrush}" BorderThickness="1" CornerRadius="7" Padding="10,6" Margin="0,0,0,10">
+                                        <TextBlock Text="{DynamicResource S.NvApp.SafeNote}" Foreground="{DynamicResource StatusSafeBrush}" FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    </Border>
+
+                                    <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="7" Padding="10,7" Margin="0,0,0,12">
+                                        <TextBlock x:Name="TxtNvAppStatusDetail" Text="—" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" Typography.NumeralAlignment="Tabular" />
+                                    </Border>
+
+                                    <WrapPanel>
+                                        <Button x:Name="BtnNvAppStopForGaming" Content="{DynamicResource S.NvApp.StopBtn}" Style="{StaticResource PrimaryButton}" Click="StopNvidiaAppForGaming_Click" Margin="0,0,8,6" />
+                                        <Button x:Name="BtnNvAppStart" Content="{DynamicResource S.NvApp.StartBtn}" Style="{StaticResource SecondaryButton}" Click="StartNvidiaApp_Click" Margin="0,0,8,6" />
+                                        <Button x:Name="BtnNvAppRefresh" Content="{DynamicResource S.NvApp.RefreshBtn}" Style="{StaticResource SecondaryButton}" Click="RefreshNvidiaAppStatus_Click" Margin="0,0,0,6" />
+                                    </WrapPanel>
+                                </StackPanel>
                             </Border>
                             </StackPanel>
 
@@ -2677,6 +2782,20 @@
                                 </StackPanel>
                             </Border>
 
+                            <!-- System Tray & Windows Startup Card -->
+                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,16" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource S.Tray.CardTitle}" FontSize="15.5" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                    <TextBlock Text="{DynamicResource S.Tray.CardDesc}" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10" />
+                                    <CheckBox x:Name="ChkMinimizeToTray" Content="{DynamicResource S.Tray.MinimizeToTray}" Click="MinimizeToTrayToggle_Click" Margin="0,0,0,8" />
+                                    <CheckBox x:Name="ChkStartWithWindows" Content="{DynamicResource S.Tray.StartWithWindows}" Click="StartWithWindowsToggle_Click" Margin="0,0,0,10" />
+                                    <WrapPanel VerticalAlignment="Center">
+                                        <Button x:Name="BtnSendToTrayNow" Content="{DynamicResource S.Tray.SendNow}" Style="{StaticResource SecondaryButton}" Click="SendToTrayNow_Click" Margin="0,0,12,4" />
+                                        <TextBlock x:Name="TxtTrayAutoStartStatus" Text="" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,0,4" TextWrapping="Wrap" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
                             <!-- Auto-Update & Changelog Card -->
                             <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,16" Margin="0,0,0,20">
                                 <StackPanel>
@@ -2700,7 +2819,8 @@
                                     <WrapPanel VerticalAlignment="Center">
                                         <Button Content="{DynamicResource S.Update.Check}" Style="{StaticResource PrimaryButton}" Click="CheckUpdates_Click" Margin="0,0,8,6" />
                                         <Button Content="{DynamicResource S.Update.ShowChangelog}" Style="{StaticResource SecondaryButton}" Click="ShowChangelogPreview_Click" Margin="0,0,8,6" />
-                                        <Button Content="{DynamicResource S.Update.ResetAlpha}" Style="{StaticResource SecondaryButton}" Click="ResetAlphaNotice_Click" Margin="0,0,12,6" />
+                                        <Button Content="{DynamicResource S.Update.ResetAlpha}" Style="{StaticResource SecondaryButton}" Click="ResetAlphaNotice_Click" Margin="0,0,8,6" />
+                                        <Button x:Name="BtnOpenOnboardingWizard" Content="{DynamicResource S.Settings.OpenWizard}" Style="{StaticResource SecondaryButton}" Click="OpenOnboardingWizard_Click" Margin="0,0,12,6" />
                                         <TextBlock x:Name="TxtUpdateStatus" Text="{DynamicResource S.Update.NoRepo}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,0,6" />
                                     </WrapPanel>
                                 </StackPanel>
@@ -2805,6 +2925,66 @@
                             <ProgressBar x:Name="BusyProgress" Width="110" Height="5" IsIndeterminate="True" Visibility="Collapsed" Margin="0,0,14,0" Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource CardElevatedBrush}" BorderThickness="0" />
                             <Button x:Name="BtnRescan" Content="{DynamicResource S.Footer.Rescan}" Style="{StaticResource SecondaryButton}" Click="Rescan_Click" Margin="0,0,10,0" />
                             <Button x:Name="BtnApply" Content="{DynamicResource S.Footer.Apply}" Style="{StaticResource PrimaryButton}" Click="ApplyPending_Click" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ==================== 3-STEP ONBOARDING WIZARD OVERLAY ==================== -->
+            <Grid x:Name="OnboardingOverlay" Grid.ColumnSpan="2" Panel.ZIndex="104" Background="#AA050507" Visibility="Collapsed">
+                <Border Width="580" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushStrong}" BorderThickness="1" CornerRadius="14" HorizontalAlignment="Center" VerticalAlignment="Center" ClipToBounds="True">
+                    <Grid>
+                        <Rectangle Fill="{DynamicResource CardBottomGlowBrush}" Opacity="0.24" IsHitTestVisible="False" />
+                        <StackPanel Margin="26,22">
+                            <Grid Margin="0,0,0,14">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="6" Padding="8,2.5" Margin="0,0,10,0">
+                                        <TextBlock Text="{DynamicResource S.Wizard.Badge}" Foreground="{DynamicResource AccentTextBrush}" FontSize="10.5" FontWeight="Bold" />
+                                    </Border>
+                                    <TextBlock x:Name="TxtWizardStepBadge" Text="1 / 3" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <Button Content="{DynamicResource S.Wizard.Skip}" Style="{StaticResource SecondaryButton}" Padding="10,4" FontSize="11.5" HorizontalAlignment="Right" Click="WizardSkip_Click" />
+                            </Grid>
+
+                            <TextBlock x:Name="TxtWizardTitle" Text="{DynamicResource S.Wizard.Step1Title}" FontSize="19" FontWeight="Bold" Margin="0,0,0,10" />
+
+                            <!-- Step 1: Detected Hardware -->
+                            <StackPanel x:Name="WizardStep1" Visibility="Visible" Margin="0,0,0,18">
+                                <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="10" Padding="14,12" Margin="0,0,0,10">
+                                    <TextBlock x:Name="TxtWizardHwSummary" Text="" FontSize="12.5" LineHeight="20" TextWrapping="Wrap" />
+                                </Border>
+                                <TextBlock x:Name="TxtWizardProfileNote" Text="" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <!-- Step 2: Profile & Safety -->
+                            <StackPanel x:Name="WizardStep2" Visibility="Collapsed" Margin="0,0,0,18">
+                                <WrapPanel Margin="0,0,0,10">
+                                    <Button x:Name="BtnWizDesktop" Content="Desktop PC" Tag="Desktop" Style="{StaticResource AccentGhostButton}" Padding="11,5" FontSize="12" Margin="0,0,6,6" Click="WizardFormFactor_Click" />
+                                    <Button x:Name="BtnWizLaptop" Content="Laptop" Tag="Laptop" Style="{StaticResource SecondaryButton}" Padding="11,5" FontSize="12" Margin="0,0,14,6" Click="WizardFormFactor_Click" />
+                                    <Button x:Name="BtnWizLow" Content="Low-End" Tag="LowEnd" Style="{StaticResource SecondaryButton}" Padding="11,5" FontSize="12" Margin="0,0,6,6" Click="WizardTier_Click" />
+                                    <Button x:Name="BtnWizMid" Content="Mid-Tier" Tag="MidTier" Style="{StaticResource AccentGhostButton}" Padding="11,5" FontSize="12" Margin="0,0,6,6" Click="WizardTier_Click" />
+                                    <Button x:Name="BtnWizHigh" Content="High-End" Tag="HighEnd" Style="{StaticResource SecondaryButton}" Padding="11,5" FontSize="12" Margin="0,0,0,6" Click="WizardTier_Click" />
+                                </WrapPanel>
+                                <CheckBox x:Name="ChkWizardSnapshot" Content="{DynamicResource S.Wizard.CreateSnapshot}" IsChecked="True" Margin="0,0,0,12" />
+                                <WrapPanel>
+                                    <Button x:Name="BtnWizardLoadSafe" Content="{DynamicResource S.Wizard.LoadSafe}" Style="{StaticResource AccentGhostButton}" Padding="12,6.5" Margin="0,0,8,6" Click="WizardLoadSafe_Click" />
+                                    <Button x:Name="BtnWizardLoadProfile" Content="{DynamicResource S.Wizard.LoadProfile}" Style="{StaticResource PrimaryButton}" Padding="12,6.5" Margin="0,0,0,6" Click="WizardLoadProfile_Click" />
+                                </WrapPanel>
+                            </StackPanel>
+
+                            <!-- Step 3: Ready & Extras -->
+                            <StackPanel x:Name="WizardStep3" Visibility="Collapsed" Margin="0,0,0,18">
+                                <CheckBox x:Name="ChkWizardTray" Content="{DynamicResource S.Wizard.EnableTray}" IsChecked="False" Margin="0,0,0,10" />
+                                <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="10" Padding="14,12" Margin="0,0,0,12">
+                                    <TextBlock x:Name="TxtWizardReadySummary" Text="" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" LineHeight="19" TextWrapping="Wrap" />
+                                </Border>
+                                <Button x:Name="BtnWizardGoBenchmark" Content="{DynamicResource S.Wizard.OpenBenchmark}" Style="{StaticResource SecondaryButton}" Padding="12,6" HorizontalAlignment="Left" Click="WizardGoBenchmark_Click" />
+                            </StackPanel>
+
+                            <Grid>
+                                <Button x:Name="BtnWizardBack" Content="{DynamicResource S.Wizard.Back}" Style="{StaticResource SecondaryButton}" Padding="14,7" HorizontalAlignment="Left" Visibility="Collapsed" Click="WizardBack_Click" />
+                                <Button x:Name="BtnWizardNext" Content="{DynamicResource S.Wizard.Next}" Style="{StaticResource PrimaryButton}" Padding="18,7" HorizontalAlignment="Right" Click="WizardNext_Click" />
+                            </Grid>
                         </StackPanel>
                     </Grid>
                 </Border>

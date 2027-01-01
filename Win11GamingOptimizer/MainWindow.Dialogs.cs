@@ -14,6 +14,8 @@ namespace Win11GamingOptimizer;
 public partial class MainWindow
 {
     // ==================== ALPHA NOTICE & AUTO-UPDATE ====================
+    private int _wizardStep = 1;
+
     private void AcceptAlphaNotice_Click(object sender, RoutedEventArgs e)
     {
         if (ChkHideAlphaNotice.IsChecked == true && !SuppressThemePersistence)
@@ -24,11 +26,162 @@ public partial class MainWindow
                 "Alpha notice hidden permanently."));
         }
         AlphaNoticeOverlay.Visibility = Visibility.Collapsed;
+        if (!SuppressThemePersistence && !ThemeManagerService.LoadOnboardingCompleted())
+        {
+            ShowOnboardingWizard();
+        }
+        else if (_pendingUpdate != null)
+        {
+            ShowUpdateModal(_pendingUpdate);
+        }
+    }
+
+    internal void ShowOnboardingWizard()
+    {
+        _wizardStep = 1;
+        TxtWizardHwSummary.Text = Localizer.T(
+            $"CPU: {_hw.CpuName}\nGPU: {_hw.GpuName}\nRAM: {_hw.RamTotalGb:0.#} GB {_hw.RamTypeHint}{(_hw.RamSpeedMt > 0 ? $" @ {_hw.RamSpeedMt} MT/s" : "")}\nMonitor: {_hw.MonitorWidth}×{_hw.MonitorHeight} @ {_hw.MonitorRefreshHz} Hz\nOS: {_hw.OsCaption} (Build {_hw.OsBuild})",
+            $"CPU: {_hw.CpuName}\nGPU: {_hw.GpuName}\nRAM: {_hw.RamTotalGb:0.#} GB {_hw.RamTypeHint}{(_hw.RamSpeedMt > 0 ? $" @ {_hw.RamSpeedMt} MT/s" : "")}\nDisplay: {_hw.MonitorWidth}x{_hw.MonitorHeight} @ {_hw.MonitorRefreshHz} Hz\nOS: {_hw.OsCaption} (Build {_hw.OsBuild})");
+
+        var detectedProfile = HardwarePresetService.BuildPreset(_hw.DetectedFormFactor, _hw.DetectedTier, _hw, _tweaks);
+        TxtWizardProfileNote.Text = Localizer.T(
+            $"Empfohlene Basis für deinen PC: {detectedProfile.DisplayName}. Alle Änderungen werden erst nach deiner Vorschau angewendet.",
+            $"Recommended base for this PC: {detectedProfile.DisplayName}. No changes are applied without your confirmation.");
+
+        TxtWizardReadySummary.Text = Localizer.T(
+            "• Auto-Game-Mode: Gaming & Display → Auto-Game-Mode (Eco ↔ Gaming pro Spiel)\n" +
+            "• Ingame-Benchmark: F10 startet & stoppt Intel PresentMon direkt im Spiel (ohne Timer)\n" +
+            "• Zeitreise (Snapshots): vor Änderungen wird automatisch eine Sicherung angelegt",
+            "• Auto Game Mode: Gaming & Display -> Auto Game Mode (eco <-> gaming per game)\n" +
+            "• In-game benchmark: F10 starts & stops Intel PresentMon directly in game (no timer)\n" +
+            "• Time Travel (Snapshots): automatic before-state backup created before every change");
+
+        ChkWizardTray.IsChecked = ThemeManagerService.LoadMinimizeToTray();
+        SyncWizardProfileButtons();
+        SyncWizardStepUi();
+        OnboardingOverlay.Visibility = Visibility.Visible;
+        if (!SuppressEntranceAnimations) MotionHelper.AnimatePageEntrance(OnboardingOverlay);
+    }
+
+    private void SyncWizardProfileButtons()
+    {
+        var ghost = (Style)FindResource("AccentGhostButton");
+        var secondary = (Style)FindResource("SecondaryButton");
+        BtnWizDesktop.Style = _selectedFormFactor == DeviceFormFactor.Desktop ? ghost : secondary;
+        BtnWizLaptop.Style = _selectedFormFactor == DeviceFormFactor.Laptop ? ghost : secondary;
+        BtnWizLow.Style = _selectedTier == PerformanceTier.LowEnd ? ghost : secondary;
+        BtnWizMid.Style = _selectedTier == PerformanceTier.MidTier ? ghost : secondary;
+        BtnWizHigh.Style = _selectedTier == PerformanceTier.HighEnd ? ghost : secondary;
+    }
+
+    private void SyncWizardStepUi()
+    {
+        WizardStep1.Visibility = _wizardStep == 1 ? Visibility.Visible : Visibility.Collapsed;
+        WizardStep2.Visibility = _wizardStep == 2 ? Visibility.Visible : Visibility.Collapsed;
+        WizardStep3.Visibility = _wizardStep == 3 ? Visibility.Visible : Visibility.Collapsed;
+        TxtWizardStepBadge.Text = $"{_wizardStep} / 3";
+        TxtWizardTitle.Text = _wizardStep switch
+        {
+            2 => Localizer.S("S.Wizard.Step2Title"),
+            3 => Localizer.S("S.Wizard.Step3Title"),
+            _ => Localizer.S("S.Wizard.Step1Title")
+        };
+        BtnWizardBack.Visibility = _wizardStep > 1 ? Visibility.Visible : Visibility.Collapsed;
+        BtnWizardNext.Content = _wizardStep == 3
+            ? Localizer.S("S.Wizard.Finish")
+            : Localizer.S("S.Wizard.Next");
+    }
+
+    private void WizardFormFactor_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && Enum.TryParse<DeviceFormFactor>(btn.Tag?.ToString(), out var ff))
+        {
+            _selectedFormFactor = ff;
+            SyncWizardProfileButtons();
+            RefreshHardwarePresetUi();
+        }
+    }
+
+    private void WizardTier_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && Enum.TryParse<PerformanceTier>(btn.Tag?.ToString(), out var tier))
+        {
+            _selectedTier = tier;
+            SyncWizardProfileButtons();
+            RefreshHardwarePresetUi();
+        }
+    }
+
+    private void WizardBack_Click(object sender, RoutedEventArgs e)
+    {
+        if (_wizardStep > 1)
+        {
+            _wizardStep--;
+            SyncWizardStepUi();
+        }
+    }
+
+    private async void WizardNext_Click(object sender, RoutedEventArgs e)
+    {
+        if (_wizardStep == 2 && ChkWizardSnapshot.IsChecked == true && !SuppressThemePersistence && _snapshots.Count == 0)
+        {
+            var snap = PrepareAutoSnapshotOnUiThread(Localizer.T("Erststart-Baseline", "First-Run Baseline"));
+            await Task.Run(() => FinalizeAndSaveAutoSnapshot(snap));
+        }
+
+        if (_wizardStep < 3)
+        {
+            _wizardStep++;
+            SyncWizardStepUi();
+            return;
+        }
+
+        if (!SuppressThemePersistence && ChkWizardTray.IsChecked == true)
+        {
+            ThemeManagerService.SaveMinimizeToTray(true);
+            _trayAndHotkey?.ShowTrayIcon("Mase Utility");
+            RefreshTrayAndAutoStartUi();
+        }
+
+        CompleteOnboardingAndClose();
+    }
+
+    private void WizardSkip_Click(object sender, RoutedEventArgs e) => CompleteOnboardingAndClose();
+
+    private void CompleteOnboardingAndClose()
+    {
+        OnboardingOverlay.Visibility = Visibility.Collapsed;
+        if (!SuppressThemePersistence)
+        {
+            ThemeManagerService.SaveOnboardingCompleted(true);
+        }
         if (_pendingUpdate != null)
         {
             ShowUpdateModal(_pendingUpdate);
         }
     }
+
+    private void WizardLoadSafe_Click(object sender, RoutedEventArgs e)
+    {
+        OnboardingOverlay.Visibility = Visibility.Collapsed;
+        if (!SuppressThemePersistence) ThemeManagerService.SaveOnboardingCompleted(true);
+        LoadSafeOnlyPreset_Click(this, new RoutedEventArgs());
+    }
+
+    private void WizardLoadProfile_Click(object sender, RoutedEventArgs e)
+    {
+        OnboardingOverlay.Visibility = Visibility.Collapsed;
+        if (!SuppressThemePersistence) ThemeManagerService.SaveOnboardingCompleted(true);
+        LoadRecommendedPreset_Click(this, new RoutedEventArgs());
+    }
+
+    private void WizardGoBenchmark_Click(object sender, RoutedEventArgs e)
+    {
+        CompleteOnboardingAndClose();
+        NavigateToSection("Benchmark", "System");
+    }
+
+    private void OpenOnboardingWizard_Click(object sender, RoutedEventArgs e) => ShowOnboardingWizard();
 
     private void ResetAlphaNotice_Click(object sender, RoutedEventArgs e)
     {

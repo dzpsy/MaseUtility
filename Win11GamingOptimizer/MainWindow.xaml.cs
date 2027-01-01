@@ -49,6 +49,8 @@ public partial class MainWindow : Window
     private string? _autoGameActiveProcess;
     private string? _autoGameSavedPlanGuid;
     private DateTime? _autoGameExitedSinceUtc;
+    private bool _autoGameStoppedNvidiaApp;
+    private bool _autoGameVibranceApplied;
     private List<SystemSnapshot> _snapshots = [];
     private readonly object _snapshotLock = new();
     private bool _snapshotsLoaded;
@@ -64,6 +66,11 @@ public partial class MainWindow : Window
     private List<PowerPlanItem> _powerPlans = [];
     private SynezRamScoreSnapshot _synezScore = new();
     private bool _cacheUiReady;
+    private bool _trayUiReady;
+    private bool _benchHotkeyUiReady;
+    private readonly bool _startMinimized;
+    private bool _isExplicitExit;
+    private TrayAndHotkeyService? _trayAndHotkey;
     private UpdateCheckResult? _pendingUpdate;
     private readonly PreloadedAppData? _preloaded;
     private Task? _initTask;
@@ -73,11 +80,12 @@ public partial class MainWindow : Window
     internal bool SuppressThemePersistence { get; set; }
     internal bool SuppressEntranceAnimations { get; set; }
 
-    public MainWindow() : this(null) { }
+    public MainWindow() : this(null, false) { }
 
-    public MainWindow(PreloadedAppData? preloaded)
+    public MainWindow(PreloadedAppData? preloaded, bool startMinimized = false)
     {
         _preloaded = preloaded;
+        _startMinimized = startMinimized;
         InitializeComponent();
         PreviewKeyDown += MainWindow_PreviewKeyDown;
         LogEntriesList.ItemsSource = _logger.Entries;
@@ -101,7 +109,13 @@ public partial class MainWindow : Window
             if (WindowState == WindowState.Minimized)
             {
                 if (!SuppressThemePersistence)
+                {
                     _telemetryTimer.Stop();
+                    if (ThemeManagerService.LoadMinimizeToTray())
+                    {
+                        HideToTray();
+                    }
+                }
                 return;
             }
 
@@ -131,6 +145,52 @@ public partial class MainWindow : Window
             var hwnd = new WindowInteropHelper(this).Handle;
             Win32Native.ApplyDarkTitleBar(hwnd, ThemeManagerService.LoadSavedTheme() == AppTheme.StealthDark);
             HwndSource.FromHwnd(hwnd)?.AddHook(Win32Native.HandleMinMaxInfo);
+
+            if (!SuppressThemePersistence)
+            {
+                _trayAndHotkey = new TrayAndHotkeyService();
+                _trayAndHotkey.Attach(hwnd);
+                _trayAndHotkey.OpenRequested += () => _ = Dispatcher.BeginInvoke(RestoreFromTray);
+                _trayAndHotkey.EcoModeRequested += () => _ = Dispatcher.BeginInvoke(() =>
+                {
+                    RestoreFromTray();
+                    ApplyEcoPowerMode_Click(this, new RoutedEventArgs());
+                });
+                _trayAndHotkey.GamingModeRequested += () => _ = Dispatcher.BeginInvoke(() =>
+                {
+                    RestoreFromTray();
+                    ApplyGamingPowerMode_Click(this, new RoutedEventArgs());
+                });
+                _trayAndHotkey.PurgeRamRequested += () => _ = Task.Run(() =>
+                {
+                    var (_, _, msg) = RamOptimizerService.PurgeStandbyList(_logger.Log);
+                    _ = Dispatcher.BeginInvoke(() => FooterStatusText.Text = msg);
+                });
+                _trayAndHotkey.BenchmarkHotkeyPressed += () => _ = Dispatcher.BeginInvoke(HandleGlobalBenchmarkHotkey);
+                _trayAndHotkey.StopNvidiaAppRequested += () => _ = Dispatcher.BeginInvoke(async () => await StopNvidiaAppFromTrayAsync());
+                _trayAndHotkey.StartNvidiaAppRequested += () => _ = Dispatcher.BeginInvoke(async () => await StartNvidiaAppFromTrayAsync());
+                _trayAndHotkey.ExitRequested += () => _ = Dispatcher.BeginInvoke(() =>
+                {
+                    _isExplicitExit = true;
+                    Close();
+                });
+
+                if (_startMinimized || ThemeManagerService.LoadMinimizeToTray())
+                {
+                    _trayAndHotkey.ShowTrayIcon("Mase Utility");
+                }
+
+                ApplyBenchmarkHotkey(ThemeManagerService.LoadBenchmarkHotkey(), persist: false);
+            }
+        };
+
+        Closing += (_, e) =>
+        {
+            if (!_isExplicitExit && !SuppressThemePersistence && ThemeManagerService.LoadMinimizeToTray())
+            {
+                e.Cancel = true;
+                HideToTray();
+            }
         };
 
         Closed += (_, _) =>
@@ -145,6 +205,16 @@ public partial class MainWindow : Window
             _ingameStopEarlyCts = null;
             _telemetryTimer.Stop();
             _autoGameTimer.Stop();
+            if (_autoGameVibranceApplied && !SuppressThemePersistence)
+            {
+                NvidiaVibranceService.SetVibrancePercent(
+                    _autoGameConfig.DesktopVibrancePercent,
+                    _autoGameConfig.VibranceAllDisplays,
+                    _logger.Log);
+                _autoGameVibranceApplied = false;
+            }
+            _trayAndHotkey?.Dispose();
+            _trayAndHotkey = null;
             _telemetry.Dispose();
         };
 
@@ -331,6 +401,10 @@ public partial class MainWindow : Window
                 AlphaNoticeOverlay.Visibility = Visibility.Visible;
                 MotionHelper.AnimatePageEntrance(AlphaNoticeOverlay);
             }
+            else if (!_startMinimized && !SuppressThemePersistence && !ThemeManagerService.LoadOnboardingCompleted())
+            {
+                ShowOnboardingWizard();
+            }
             else if (_pendingUpdate != null)
             {
                 ShowUpdateModal(_pendingUpdate);
@@ -450,6 +524,7 @@ public partial class MainWindow : Window
             _profileInitialized = true;
         }
         RefreshAmdSupportUi();
+        RefreshNvidiaAppControlUi();
         RefreshHardwarePresetUi();
 
         _selectedWin32Mode = TweakCatalogService.ReadWin32PrioritySeparation() switch
@@ -505,6 +580,9 @@ public partial class MainWindow : Window
         _cacheUiReady = true;
         UpdateScanCacheStatusText();
 
+        RefreshTrayAndAutoStartUi();
+        InitBenchmarkHotkeyUi();
+
         if (!_benchmarkLoaded)
         {
             _benchmarkStore = BenchmarkService.LoadStore();
@@ -512,6 +590,105 @@ public partial class MainWindow : Window
         }
         RefreshBenchmarkAllUi();
     }
+
+    internal void HideToTray()
+    {
+        if (SuppressThemePersistence) return;
+        _telemetryTimer.Stop();
+        _trayAndHotkey?.ShowTrayIcon("Mase Utility");
+        ShowInTaskbar = false;
+        Hide();
+    }
+
+    internal void RestoreFromTray()
+    {
+        ShowInTaskbar = true;
+        Show();
+        if (WindowState == WindowState.Minimized)
+        {
+            WindowState = WindowState.Normal;
+        }
+        Activate();
+        Topmost = true;
+        Topmost = false;
+        Focus();
+        if (_hasPlayedInitialEntrance && !SuppressThemePersistence && !_telemetryTimer.IsEnabled)
+        {
+            _telemetryTimer.Start();
+        }
+    }
+
+    private void RefreshTrayAndAutoStartUi()
+    {
+        if (ChkMinimizeToTray == null) return;
+        _trayUiReady = false;
+        try
+        {
+            ChkMinimizeToTray.IsChecked = ThemeManagerService.LoadMinimizeToTray();
+            if (!SuppressThemePersistence)
+            {
+                _ = Task.Run(() =>
+                {
+                    bool enabled = TrayAndHotkeyService.IsAutoStartEnabled();
+                    _ = Dispatcher.BeginInvoke(() =>
+                    {
+                        _trayUiReady = false;
+                        try { ChkStartWithWindows.IsChecked = enabled; }
+                        finally { _trayUiReady = true; }
+                    });
+                });
+            }
+            else
+            {
+                ChkStartWithWindows.IsChecked = false;
+            }
+        }
+        finally
+        {
+            _trayUiReady = true;
+        }
+    }
+
+    private void MinimizeToTrayToggle_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_trayUiReady || SuppressThemePersistence) return;
+        bool enable = ChkMinimizeToTray.IsChecked == true;
+        ThemeManagerService.SaveMinimizeToTray(enable);
+        if (enable)
+        {
+            _trayAndHotkey?.ShowTrayIcon("Mase Utility");
+            TxtTrayAutoStartStatus.Text = Localizer.T(
+                "System-Tray aktiv (Schließen/Minimieren blendet neben der Uhr aus).",
+                "System Tray active (closing/minimizing hides by the clock).");
+        }
+        else
+        {
+            _trayAndHotkey?.HideTrayIcon();
+            TxtTrayAutoStartStatus.Text = Localizer.T(
+                "System-Tray deaktiviert (Schließen beendet die App normal).",
+                "System Tray disabled (closing exits normally).");
+        }
+    }
+
+    private async void StartWithWindowsToggle_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_trayUiReady || SuppressThemePersistence) return;
+        bool enable = ChkStartWithWindows.IsChecked == true;
+        ChkStartWithWindows.IsEnabled = false;
+        var (ok, msg) = await Task.Run(() => TrayAndHotkeyService.SetAutoStartEnabled(enable));
+        ChkStartWithWindows.IsEnabled = true;
+
+        TxtTrayAutoStartStatus.Text = msg;
+        if (!ok)
+        {
+            _trayUiReady = false;
+            try { ChkStartWithWindows.IsChecked = !enable; }
+            finally { _trayUiReady = true; }
+        }
+        _logger.Log(msg);
+    }
+
+    private void SendToTrayNow_Click(object sender, RoutedEventArgs e) => HideToTray();
 
     private string FormatCategoryRatio(TweakCategory cat)
     {

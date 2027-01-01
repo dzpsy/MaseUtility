@@ -247,6 +247,57 @@ public partial class MainWindow
         }
     }
 
+    private async void ExportSystemShareCardPng_Click(object sender, RoutedEventArgs e)
+        => await ExportShareCardInternalAsync(preferIngame: false);
+
+    private async void ExportIngameShareCardPng_Click(object sender, RoutedEventArgs e)
+        => await ExportShareCardInternalAsync(preferIngame: true);
+
+    private async Task ExportShareCardInternalAsync(bool preferIngame)
+    {
+        bool hasAny = _benchmarkStore.IngameBaseline != null || _benchmarkStore.IngameLatest != null
+                      || _benchmarkStore.SystemBaseline != null || _benchmarkStore.SystemLatest != null;
+        if (!hasAny)
+        {
+            await ShowStealthDialogAsync(
+                Localizer.T("Keine Messwerte vorhanden", "No results yet"),
+                Localizer.T(
+                    "Führe zuerst einen System-Test oder eine PresentMon-Aufnahme durch, bevor du eine Share-Card exportierst.",
+                    "Run a system benchmark or PresentMon capture first before exporting a share card."),
+                StealthDialogTone.Info);
+            return;
+        }
+
+        var dlg = new SaveFileDialog
+        {
+            Filter = "PNG Image (*.png)|*.png",
+            FileName = $"MaseUtility_Benchmark_{(preferIngame ? "Ingame" : "System")}_{DateTime.Now:yyyyMMdd_HHmm}.png"
+        };
+        if (dlg.ShowDialog(this) != true) return;
+
+        try
+        {
+            BenchmarkShareCardService.ExportShareCardPng(_benchmarkStore, _hw, preferIngame, dlg.FileName);
+            _logger.Log(Localizer.T(
+                $"Benchmark-Share-Card gespeichert: {dlg.FileName}",
+                $"Benchmark share card saved: {dlg.FileName}"));
+            await ShowStealthDialogAsync(
+                Localizer.T("Share-Card gespeichert", "Share card saved"),
+                Localizer.T(
+                    "Die 1200×675 PNG-Grafik ist fertig zum Teilen (Discord, Reddit, YouTube).",
+                    "The 1200x675 PNG image is ready to share (Discord, Reddit, YouTube)."),
+                StealthDialogTone.Success,
+                detailsText: dlg.FileName);
+        }
+        catch (Exception ex)
+        {
+            await ShowStealthDialogAsync(
+                Localizer.T("PNG-Export fehlgeschlagen", "PNG export failed"),
+                ex.Message,
+                StealthDialogTone.Warning);
+        }
+    }
+
     private async void ResetBenchmarks_Click(object sender, RoutedEventArgs e)
     {
         var confirm = await ShowStealthDialogAsync(
@@ -577,6 +628,7 @@ public partial class MainWindow
         _ingameBenchCts = new CancellationTokenSource();
         _ingameStopEarlyCts = new CancellationTokenSource();
         ProgBenchIngame.IsIndeterminate = true;
+        _trayAndHotkey?.UpdateTooltip(Localizer.T("Mase Utility — ● Aufnahme EIN", "Mase Utility -- ● Recording ON"));
         RefreshPresentMonStatusUi();
 
         var prog = new Progress<(bool IsRecording, string Status)>(p =>
@@ -641,6 +693,7 @@ public partial class MainWindow
             _ingameStopEarlyCts?.Dispose();
             _ingameStopEarlyCts = null;
             ProgBenchIngame.IsIndeterminate = false;
+            _trayAndHotkey?.UpdateTooltip("Mase Utility");
             RefreshPresentMonStatusUi();
         }
     }
@@ -795,5 +848,76 @@ public partial class MainWindow
         if (sender is not Button btn || btn.Tag is not string raw || string.IsNullOrWhiteSpace(raw)) return;
         var parts = raw.Split(':', 2);
         NavigateToSection(parts[0], parts.Length > 1 ? parts[1] : null);
+    }
+
+    private void InitBenchmarkHotkeyUi()
+    {
+        if (CmbBenchHotkey == null) return;
+        _benchHotkeyUiReady = false;
+        try
+        {
+            foreach (var item in CmbBenchHotkey.Items.OfType<ComboBoxItem>())
+            {
+                if (item.Tag is string tag)
+                {
+                    item.Content = TrayAndHotkeyService.GetPresetLabel(TrayAndHotkeyService.ParsePreset(tag));
+                }
+            }
+            var saved = ThemeManagerService.LoadBenchmarkHotkey();
+            CmbBenchHotkey.SelectedValue = saved.ToString();
+            if (_trayAndHotkey == null)
+            {
+                var (_, _, lbl) = TrayAndHotkeyService.GetHotkeySpec(saved);
+                TxtBenchHotkeyStatus.Text = saved == BenchmarkHotkeyPreset.Disabled
+                    ? Localizer.T("Hotkey deaktiviert.", "Hotkey disabled.")
+                    : Localizer.T($"Gespeichert: {lbl} (anti-cheat-sicher)", $"Saved: {lbl} (anti-cheat safe)");
+            }
+        }
+        finally
+        {
+            _benchHotkeyUiReady = true;
+        }
+    }
+
+    private void BenchHotkey_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_benchHotkeyUiReady || SuppressThemePersistence) return;
+        if (CmbBenchHotkey.SelectedValue is string raw)
+        {
+            ApplyBenchmarkHotkey(TrayAndHotkeyService.ParsePreset(raw), persist: true);
+        }
+    }
+
+    private void ApplyBenchmarkHotkey(BenchmarkHotkeyPreset preset, bool persist)
+    {
+        if (persist && !SuppressThemePersistence)
+        {
+            ThemeManagerService.SaveBenchmarkHotkey(preset);
+        }
+        if (_trayAndHotkey == null) return;
+
+        var (ok, status) = _trayAndHotkey.ApplyHotkey(preset);
+        if (TxtBenchHotkeyStatus != null)
+        {
+            TxtBenchHotkeyStatus.Text = status;
+            TxtBenchHotkeyStatus.SetResourceReference(
+                TextBlock.ForegroundProperty,
+                ok && preset != BenchmarkHotkeyPreset.Disabled ? "StatusOkBrush" : (ok ? "TextMutedBrush" : "StatusCondBrush"));
+        }
+    }
+
+    private void HandleGlobalBenchmarkHotkey()
+    {
+        if (SuppressThemePersistence) return;
+        var exe = PresentMonService.ResolvePresentMonPath(_benchmarkStore.CustomPresentMonPath);
+        if (exe == null)
+        {
+            try { Console.Beep(440, 140); } catch { }
+            TxtBenchIngameStatus.Text = Localizer.T(
+                "Hotkey gedrückt, aber Intel PresentMon ist noch nicht geladen.",
+                "Hotkey pressed, but Intel PresentMon is not installed yet.");
+            return;
+        }
+        ToggleIngameCapture_Click(this, new RoutedEventArgs());
     }
 }

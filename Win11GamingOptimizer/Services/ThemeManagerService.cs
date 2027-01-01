@@ -29,7 +29,10 @@ public static class ThemeManagerService
     {
         public string Theme { get; set; } = nameof(AppTheme.StealthDark);
         public bool HideAlphaNotice { get; set; }
+        public bool OnboardingCompleted { get; set; }
         public bool FastStartCacheEnabled { get; set; } = true;
+        public bool MinimizeToTray { get; set; }
+        public string BenchmarkHotkey { get; set; } = nameof(BenchmarkHotkeyPreset.F10);
         public string Language { get; set; } = string.Empty;
         public string UpdateRepo { get; set; } = UpdateService.DefaultUpdateRepo;
         public SavedNipSettings? Nip { get; set; }
@@ -99,6 +102,10 @@ public static class ThemeManagerService
 
     public static void SaveHideAlphaNotice(bool hide) => SaveSettings(s => s.HideAlphaNotice = hide);
 
+    public static bool LoadOnboardingCompleted() => LoadSettings().OnboardingCompleted;
+
+    public static void SaveOnboardingCompleted(bool completed) => SaveSettings(s => s.OnboardingCompleted = completed);
+
     public static string LoadLanguage() => LoadSettings().Language ?? string.Empty;
 
     public static void SaveLanguage(string code) => SaveSettings(s => s.Language = code);
@@ -106,6 +113,14 @@ public static class ThemeManagerService
     public static bool LoadFastStartCacheEnabled() => LoadSettings().FastStartCacheEnabled;
 
     public static void SaveFastStartCacheEnabled(bool enabled) => SaveSettings(s => s.FastStartCacheEnabled = enabled);
+
+    public static bool LoadMinimizeToTray() => LoadSettings().MinimizeToTray;
+
+    public static void SaveMinimizeToTray(bool enabled) => SaveSettings(s => s.MinimizeToTray = enabled);
+
+    public static BenchmarkHotkeyPreset LoadBenchmarkHotkey() => TrayAndHotkeyService.ParsePreset(LoadSettings().BenchmarkHotkey);
+
+    public static void SaveBenchmarkHotkey(BenchmarkHotkeyPreset preset) => SaveSettings(s => s.BenchmarkHotkey = preset.ToString());
 
     public static string LoadUpdateRepo()
     {

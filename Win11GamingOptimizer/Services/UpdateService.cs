@@ -21,7 +21,7 @@ public sealed record UpdateCheckResult(
 
 public static partial class UpdateService
 {
-    public const string CurrentVersion = "0.10.2-alpha";
+    public const string CurrentVersion = "0.11.0-beta";
     public const string DefaultUpdateRepo = "dzpsy/MaseUtility";
 
     private static readonly HttpClient SharedHttp = CreateSharedHttpClient();
@@ -41,9 +41,17 @@ public static partial class UpdateService
     }
 
     public static string CurrentChangelog => Localizer.T(
-        "Mase Utility v0.10.2-alpha (Testphase)\n" +
+        "Mase Utility v0.11.0-beta (Testphase)\n" +
         "──────────────────────────────────────────────\n" +
-        "• Neu in v0.10.2-alpha:\n" +
+        "• Neu in v0.11.0-beta:\n" +
+        "  - Nativer Win32 System-Tray & admin-sicherer Windows-Autostart (--minimized via Task Scheduler)\n" +
+        "  - Anti-cheat-sicherer Ingame-Benchmark-Hotkey (RegisterHotKey, Standard: F10)\n" +
+        "  - Benchmark-Share-Card als PNG-Export (1200×675, 16:9, Stealth-Design)\n" +
+        "  - Optionaler 3-Schritte-Onboarding-Wizard beim ersten Start (jederzeit in den Einstellungen)\n" +
+        "  - NVIDIA App Gaming-Pause (1-Klick, Tray & Auto-Game-Mode): stoppt NvContainerLocalSystem &\n" +
+        "    Overlay-Prozesse; NVDisplay.ContainerLocalSystem (Treiber, G-SYNC, Digital Vibrance) bleibt aktiv\n" +
+        "  - Auto-Digital-Vibrance pro Spiel via NVIDIA NVAPI (nvapi64.dll, 0 MB Overlay, automatischer Reset)\n" +
+        "• Vorher in v0.10.2-alpha:\n" +
         "  - AMD Radeon Adrenalin & Ryzen / Dual-CCD X3D Support (inkl. Shader-Cache-Bereinigung)\n" +
         "  - Auto-Game-Mode: automatischer Wechsel zwischen Eco- und Gaming-Energieplan pro Spiel (anti-cheat-sicher)\n" +
         "  - 1-Klick-Zeitreise (Snapshots): automatische & manuelle Sicherungen mit Änderungs-Vorschau\n" +
@@ -74,9 +82,17 @@ public static partial class UpdateService
         "• Schnellstart-Cache (kein wiederholter Vollscan bis zum nächsten Windows-Neustart)\n" +
         "• Stealth Dark & White Mode mit benutzerdefiniertem M-Logo\n" +
         "• GitHub-Releases Auto-Update (Standard-Repo: dzpsy/MaseUtility) mit SHA-256-Prüfung",
-        "Mase Utility v0.10.2-alpha\n" +
+        "Mase Utility v0.11.0-beta\n" +
         "──────────────────────────────────────────────\n" +
-        "New in v0.10.2-alpha:\n" +
+        "New in v0.11.0-beta:\n" +
+        "- Native Win32 System Tray and admin-safe Windows autostart (--minimized via Task Scheduler)\n" +
+        "- Anti-cheat-safe global in-game benchmark hotkey (RegisterHotKey, default: F10)\n" +
+        "- 1200x675 Benchmark PNG Share-Card export (16:9, Stealth design)\n" +
+        "- Optional 3-step First-Run Onboarding Wizard (reopenable anytime from Settings)\n" +
+        "- NVIDIA App Gaming Pause (1-click, Tray & Auto Game Mode): stops NvContainerLocalSystem &\n" +
+        "  overlay processes while NVDisplay.ContainerLocalSystem (driver, G-SYNC, Digital Vibrance) stays active\n" +
+        "- Auto Digital Vibrance per game via NVIDIA NVAPI (nvapi64.dll, 0 MB overlay, automatic restore)\n\n" +
+        "Previously in v0.10.2-alpha:\n" +
         "- AMD Radeon Adrenalin & Ryzen / dual-CCD X3D support (incl. shader cache cleanup)\n" +
         "- Auto Game Mode: automatic eco <-> gaming power plan switching per game (anti-cheat safe)\n" +
         "- One-click Time Travel (Snapshots): automatic and manual backups with change preview\n" +

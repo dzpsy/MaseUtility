@@ -322,7 +322,31 @@ public partial class MainWindow
 
         // 9. Verify NavButton variants, FastStartCache checkbox, Alpha/Update modals, SplashWindow & Maximized work-area hook
         bool navVariantsOk = TryFindResource("NavButtonNvidia") is Style && TryFindResource("NavButtonRisk") is Style;
-        bool cacheControlOk = ChkFastStartCache != null && TxtScanCacheStatus != null;
+        bool cacheControlOk = ChkFastStartCache != null && TxtScanCacheStatus != null
+                              && ChkMinimizeToTray != null && ChkStartWithWindows != null
+                              && BtnSendToTrayNow != null && CmbBenchHotkey != null && TxtBenchHotkeyStatus != null
+                              && BtnBenchSysExportPng != null && BtnBenchIngameExportPng != null
+                              && BtnNvAppStopForGaming != null && BtnNvAppStart != null && BtnNvAppRefresh != null
+                              && TxtNvAppStatusBadge != null && TxtNvAppStatusDetail != null
+                              && ChkAutoGameStopNvidiaApp != null && ChkAutoGameRestartNvidiaApp != null
+                              && ChkAutoGameVibrance != null && ChkAutoGameVibranceAllDisplays != null
+                              && SldDesktopVibrance != null && SldGamingVibrance != null
+                              && TxtVibranceLiveBadge != null && BtnTestGamingVibrance != null
+                              && BtnTestDesktopVibrance != null && BtnResetVibrance50 != null
+                              && OnboardingOverlay != null && BtnOpenOnboardingWizard != null;
+
+        // Verify 3-step Onboarding Wizard transitions (no persist during smoke test)
+        ShowOnboardingWizard();
+        await PumpRenderAsync();
+        bool wiz1 = OnboardingOverlay?.Visibility == Visibility.Visible && WizardStep1.Visibility == Visibility.Visible;
+        _wizardStep = 2; SyncWizardStepUi();
+        await PumpRenderAsync();
+        bool wiz2 = WizardStep2.Visibility == Visibility.Visible;
+        _wizardStep = 3; SyncWizardStepUi();
+        await PumpRenderAsync();
+        bool wiz3 = WizardStep3.Visibility == Visibility.Visible;
+        if (OnboardingOverlay != null) OnboardingOverlay.Visibility = Visibility.Collapsed;
+        cacheControlOk = cacheControlOk && wiz1 && wiz2 && wiz3;
         AlphaNoticeOverlay.Visibility = Visibility.Visible;
         await PumpRenderAsync();
         AlphaNoticeOverlay.Visibility = Visibility.Collapsed;

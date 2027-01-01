@@ -2,12 +2,12 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <!-- English. Every key here must also exist in Strings.de.xaml. -->
-    <sys:String x:Key="S.App.Version">v0.10.2-alpha</sys:String>
+    <sys:String x:Key="S.App.Version">v0.11.0-beta</sys:String>
     <sys:String x:Key="S.Lang.Label">Language</sys:String>
     <sys:String x:Key="S.Lang.Desc">Choose the display language for Mase Utility. Changes apply immediately.</sys:String>
     <sys:String x:Key="S.Card.WhyOn">Why ON?</sys:String>
     <sys:String x:Key="S.Card.WhyOff">Why OFF / Default?</sys:String>
-    <sys:String x:Key="S.Sidebar.Subtitle">Gaming &amp; Stability · v0.10.2-alpha</sys:String>
+    <sys:String x:Key="S.Sidebar.Subtitle">Gaming &amp; Stability · v0.11.0-beta</sys:String>
     <sys:String x:Key="S.Sidebar.Appearance">APPEARANCE (STEALTH)</sys:String>
     <sys:String x:Key="S.Sidebar.AdminActive">Administrator active</sys:String>
     <sys:String x:Key="S.Sidebar.SectionGeneral">OVERVIEW</sys:String>
@@ -24,7 +24,7 @@
     <sys:String x:Key="S.Win.Minimize">Minimize</sys:String>
     <sys:String x:Key="S.Win.Maximize">Maximize</sys:String>
     <sys:String x:Key="S.Win.Close">Close</sys:String>
-    <sys:String x:Key="S.Splash.Subtitle">Stealth Gaming &amp; Stability · v0.10.2-alpha</sys:String>
+    <sys:String x:Key="S.Splash.Subtitle">Stealth Gaming &amp; Stability · v0.11.0-beta</sys:String>
     <sys:String x:Key="S.Splash.Status">Looking for updates…</sys:String>
     <sys:String x:Key="S.Splash.Detail">Checking GitHub releases &amp; preparing modules</sys:String>
     <sys:String x:Key="S.Dash.Welcome">Welcome to Mase Utility</sys:String>
@@ -211,7 +211,7 @@
     <sys:String x:Key="S.Footer.NoPending">No pending changes</sys:String>
     <sys:String x:Key="S.Footer.Rescan">Rescan status</sys:String>
     <sys:String x:Key="S.Footer.Apply">Apply changes</sys:String>
-    <sys:String x:Key="S.Alpha.Badge">⚠ ALPHA BUILD · TEST PHASE (v0.10.2-alpha)</sys:String>
+    <sys:String x:Key="S.Alpha.Badge">⚠ BETA BUILD · TEST PHASE (v0.11.0-beta)</sys:String>
     <sys:String x:Key="S.Alpha.Title">Mase Utility — Before You Start</sys:String>
     <sys:String x:Key="S.Alpha.Body">This app is currently in alpha testing. Create a Windows restore point or registry backup from the dashboard before making major changes.&#x0a;&#x0a;All recommended tweaks can be toggled individually and reverted to Windows defaults at any time.</sys:String>
     <sys:String x:Key="S.Alpha.DontShow">Do not show this message again</sys:String>
@@ -335,4 +335,43 @@
     <sys:String x:Key="S.Bench.SlotAfter">After (Compare)</sys:String>
     <sys:String x:Key="S.Bench.ToggleStart">● Start Recording (ON)</sys:String>
     <sys:String x:Key="S.Bench.ToggleStop">■ Stop &amp; Analyze (OFF)</sys:String>
+    <sys:String x:Key="S.Tray.CardTitle">System Tray &amp; Startup</sys:String>
+    <sys:String x:Key="S.Tray.CardDesc">Keeps Mase Utility running quietly by the clock at ~0% CPU -- ideal for Auto Game Mode and the in-game benchmark hotkey.</sys:String>
+    <sys:String x:Key="S.Tray.MinimizeToTray">Minimize/close to System Tray instead of exiting (use tray right-click to exit)</sys:String>
+    <sys:String x:Key="S.Tray.StartWithWindows">Start minimized with Windows (Task Scheduler · admin-safe)</sys:String>
+    <sys:String x:Key="S.Tray.SendNow">Minimize to Tray now</sys:String>
+    <sys:String x:Key="S.Bench.HotkeyLabel">In-Game Hotkey (ON / OFF)</sys:String>
+    <sys:String x:Key="S.Bench.ExportPng">Save Share Card (PNG)</sys:String>
+    <sys:String x:Key="S.Settings.OpenWizard">Open Setup Wizard</sys:String>
+    <sys:String x:Key="S.Wizard.Badge">QUICK SETUP WIZARD</sys:String>
+    <sys:String x:Key="S.Wizard.Skip">Skip</sys:String>
+    <sys:String x:Key="S.Wizard.Back">Back</sys:String>
+    <sys:String x:Key="S.Wizard.Next">Next</sys:String>
+    <sys:String x:Key="S.Wizard.Finish">Finish</sys:String>
+    <sys:String x:Key="S.Wizard.Step1Title">1/3 · Your Detected PC</sys:String>
+    <sys:String x:Key="S.Wizard.Step2Title">2/3 · Choose Profile &amp; Safety</sys:String>
+    <sys:String x:Key="S.Wizard.Step3Title">3/3 · Ready &amp; Recommended Extras</sys:String>
+    <sys:String x:Key="S.Wizard.CreateSnapshot">Create automatic before-snapshot (Time Travel)</sys:String>
+    <sys:String x:Key="S.Wizard.LoadSafe">Load 100% safe tweaks only</sys:String>
+    <sys:String x:Key="S.Wizard.LoadProfile">Load recommended profile preview</sys:String>
+    <sys:String x:Key="S.Wizard.EnableTray">Enable System Tray (for Auto Game Mode &amp; F10 hotkey)</sys:String>
+    <sys:String x:Key="S.Wizard.OpenBenchmark">Go to Benchmark</sys:String>
+    <sys:String x:Key="S.NvApp.Title">NVIDIA App Gaming Pause</sys:String>
+    <sys:String x:Key="S.NvApp.Desc">Stops NvContainerLocalSystem (sets startup type to Manual) plus NVIDIA App, Overlay, and nvsphelper64. Restart here anytime you need the app.</sys:String>
+    <sys:String x:Key="S.NvApp.SafeNote">Safe: The display driver service NVDisplay.ContainerLocalSystem always stays running -- driver, G-SYNC, and Digital Vibrance keep working.</sys:String>
+    <sys:String x:Key="S.NvApp.StopBtn">Stop completely (Gaming)</sys:String>
+    <sys:String x:Key="S.NvApp.StartBtn">Start NVIDIA App</sys:String>
+    <sys:String x:Key="S.NvApp.RefreshBtn">Check status</sys:String>
+    <sys:String x:Key="S.AutoGame.StopNvidiaApp">Stop NVIDIA App &amp; Overlay completely on game launch (saves ~680 MB RAM)</sys:String>
+    <sys:String x:Key="S.AutoGame.RestartNvidiaApp">Restart NVIDIA service on game exit (without opening window)</sys:String>
+    <sys:String x:Key="S.Vibrance.Title">Auto Digital Vibrance (NVIDIA NVAPI)</sys:String>
+    <sys:String x:Key="S.Vibrance.Desc">Adjusts color saturation on game launch directly via the NVIDIA driver -- 0 MB overlay, anti-cheat safe, works even while NVIDIA App is stopped.</sys:String>
+    <sys:String x:Key="S.Vibrance.Enable">Automatically boost Digital Vibrance on game launch</sys:String>
+    <sys:String x:Key="S.Vibrance.AllDisplays">Apply to all connected NVIDIA monitors</sys:String>
+    <sys:String x:Key="S.Vibrance.DesktopLabel">Desktop default</sys:String>
+    <sys:String x:Key="S.Vibrance.GamingLabel">Gaming default (when a game has no override)</sys:String>
+    <sys:String x:Key="S.Vibrance.TestDesktop">Test Desktop</sys:String>
+    <sys:String x:Key="S.Vibrance.TestGaming">Test Gaming</sys:String>
+    <sys:String x:Key="S.Vibrance.Reset50">Reset to 50%</sys:String>
+    <sys:String x:Key="S.Vibrance.PerGameTip">Click to cycle a per-game Digital Vibrance override</sys:String>
 </ResourceDictionary>

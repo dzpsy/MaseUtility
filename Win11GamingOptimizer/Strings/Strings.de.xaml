@@ -2,12 +2,12 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <!-- Deutsch. Every key here must also exist in Strings.en.xaml. -->
-    <sys:String x:Key="S.App.Version">v0.10.2-alpha</sys:String>
+    <sys:String x:Key="S.App.Version">v0.11.0-beta</sys:String>
     <sys:String x:Key="S.Lang.Label">Sprache</sys:String>
     <sys:String x:Key="S.Lang.Desc">Wähle die Anzeigesprache für Mase Utility. Änderungen werden sofort übernommen.</sys:String>
     <sys:String x:Key="S.Card.WhyOn">Warum EIN?</sys:String>
     <sys:String x:Key="S.Card.WhyOff">Warum AUS / Standard?</sys:String>
-    <sys:String x:Key="S.Sidebar.Subtitle">Gaming &amp; Stability · v0.10.2-alpha</sys:String>
+    <sys:String x:Key="S.Sidebar.Subtitle">Gaming &amp; Stability · v0.11.0-beta</sys:String>
     <sys:String x:Key="S.Sidebar.Appearance">DARSTELLUNG (STEALTH)</sys:String>
     <sys:String x:Key="S.Sidebar.AdminActive">Administrator aktiv</sys:String>
     <sys:String x:Key="S.Sidebar.SectionGeneral">ÜBERSICHT</sys:String>
@@ -24,7 +24,7 @@
     <sys:String x:Key="S.Win.Minimize">Minimieren</sys:String>
     <sys:String x:Key="S.Win.Maximize">Maximieren</sys:String>
     <sys:String x:Key="S.Win.Close">Schließen</sys:String>
-    <sys:String x:Key="S.Splash.Subtitle">Stealth Gaming &amp; Stability · v0.10.2-alpha</sys:String>
+    <sys:String x:Key="S.Splash.Subtitle">Stealth Gaming &amp; Stability · v0.11.0-beta</sys:String>
     <sys:String x:Key="S.Splash.Status">Looking for updates…</sys:String>
     <sys:String x:Key="S.Splash.Detail">Prüfe GitHub-Releases &amp; bereite Module vor</sys:String>
     <sys:String x:Key="S.Dash.Welcome">Willkommen bei Mase Utility</sys:String>
@@ -211,7 +211,7 @@
     <sys:String x:Key="S.Footer.NoPending">Keine ausstehenden Änderungen</sys:String>
     <sys:String x:Key="S.Footer.Rescan">Status neu scannen</sys:String>
     <sys:String x:Key="S.Footer.Apply">Änderungen anwenden</sys:String>
-    <sys:String x:Key="S.Alpha.Badge">⚠ ALPHA-VERSION · TESTPHASE (v0.10.2-alpha)</sys:String>
+    <sys:String x:Key="S.Alpha.Badge">⚠ BETA-VERSION · TESTPHASE (v0.11.0-beta)</sys:String>
     <sys:String x:Key="S.Alpha.Title">Mase Utility — Hinweis vor dem Start</sys:String>
     <sys:String x:Key="S.Alpha.Body">Diese App befindet sich aktuell in der Alpha-Testphase. Bitte erstelle vor größeren Systemänderungen einen Windows-Wiederherstellungspunkt oder ein Registry-Backup im Dashboard.&#x0a;&#x0a;Alle empfohlenen Tweaks lassen sich einzeln umschalten und jederzeit wieder auf den Windows-Standard zurücksetzen.</sys:String>
     <sys:String x:Key="S.Alpha.DontShow">Diese Nachricht nicht mehr anzeigen</sys:String>
@@ -335,4 +335,43 @@
     <sys:String x:Key="S.Bench.SlotAfter">Nachher (Vergleich)</sys:String>
     <sys:String x:Key="S.Bench.ToggleStart">● Aufnahme einschalten (EIN)</sys:String>
     <sys:String x:Key="S.Bench.ToggleStop">■ Aufnahme ausschalten &amp; auswerten (AUS)</sys:String>
+    <sys:String x:Key="S.Tray.CardTitle">System-Tray &amp; Autostart</sys:String>
+    <sys:String x:Key="S.Tray.CardDesc">Lässt Mase Utility mit ~0 % CPU-Last neben der Uhr weiterlaufen — ideal für Auto-Game-Mode und den Ingame-Benchmark-Hotkey.</sys:String>
+    <sys:String x:Key="S.Tray.MinimizeToTray">Beim Minimieren/Schließen ins System-Tray ausblenden (Beenden über Tray-Rechtsklick)</sys:String>
+    <sys:String x:Key="S.Tray.StartWithWindows">Minimiert mit Windows starten (Aufgabenplanung · Admin-kompatibel)</sys:String>
+    <sys:String x:Key="S.Tray.SendNow">Jetzt ins Tray minimieren</sys:String>
+    <sys:String x:Key="S.Bench.HotkeyLabel">Ingame-Hotkey (EIN / AUS)</sys:String>
+    <sys:String x:Key="S.Bench.ExportPng">Als Bild speichern (PNG)</sys:String>
+    <sys:String x:Key="S.Settings.OpenWizard">Erststart-Assistent öffnen</sys:String>
+    <sys:String x:Key="S.Wizard.Badge">SCHNELLSTART-ASSISTENT</sys:String>
+    <sys:String x:Key="S.Wizard.Skip">Überspringen</sys:String>
+    <sys:String x:Key="S.Wizard.Back">Zurück</sys:String>
+    <sys:String x:Key="S.Wizard.Next">Weiter</sys:String>
+    <sys:String x:Key="S.Wizard.Finish">Fertig</sys:String>
+    <sys:String x:Key="S.Wizard.Step1Title">1/3 · Dein erkannter PC</sys:String>
+    <sys:String x:Key="S.Wizard.Step2Title">2/3 · Profil &amp; Sicherheit wählen</sys:String>
+    <sys:String x:Key="S.Wizard.Step3Title">3/3 · Bereit &amp; empfohlene Extras</sys:String>
+    <sys:String x:Key="S.Wizard.CreateSnapshot">Vorher-Snapshot automatisch anlegen (Zeitreise)</sys:String>
+    <sys:String x:Key="S.Wizard.LoadSafe">Nur 100 % sichere Tweaks laden</sys:String>
+    <sys:String x:Key="S.Wizard.LoadProfile">Empfohlenes Profil in Vorschau laden</sys:String>
+    <sys:String x:Key="S.Wizard.EnableTray">System-Tray aktivieren (für Auto-Game-Mode &amp; F10-Hotkey)</sys:String>
+    <sys:String x:Key="S.Wizard.OpenBenchmark">Direkt zum Benchmark</sys:String>
+    <sys:String x:Key="S.NvApp.Title">NVIDIA App Gaming-Pause</sys:String>
+    <sys:String x:Key="S.NvApp.Desc">Stoppt NvContainerLocalSystem (stellt Starttyp auf Manuell) sowie NVIDIA App, Overlay und nvsphelper64. Zum erneuten Nutzen einfach hier wieder starten.</sys:String>
+    <sys:String x:Key="S.NvApp.SafeNote">Sicher: Der Treiberdienst NVDisplay.ContainerLocalSystem bleibt immer aktiv — Grafiktreiber, G-SYNC und Digital Vibrance funktionieren weiter.</sys:String>
+    <sys:String x:Key="S.NvApp.StopBtn">Komplett stoppen (Gaming)</sys:String>
+    <sys:String x:Key="S.NvApp.StartBtn">NVIDIA App starten</sys:String>
+    <sys:String x:Key="S.NvApp.RefreshBtn">Status prüfen</sys:String>
+    <sys:String x:Key="S.AutoGame.StopNvidiaApp">NVIDIA App &amp; Overlay beim Spielstart komplett stoppen (spart ~680 MB RAM)</sys:String>
+    <sys:String x:Key="S.AutoGame.RestartNvidiaApp">NVIDIA-Dienst beim Spielende wieder starten (ohne App-Fenster)</sys:String>
+    <sys:String x:Key="S.Vibrance.Title">Auto-Digital-Vibrance (NVIDIA NVAPI)</sys:String>
+    <sys:String x:Key="S.Vibrance.Desc">Passt die Farbsättigung beim Spielstart direkt über den NVIDIA-Treiber an — 0 MB Overlay, anti-cheat-sicher, funktioniert auch bei gestoppter NVIDIA App.</sys:String>
+    <sys:String x:Key="S.Vibrance.Enable">Digital Vibrance beim Spielstart automatisch erhöhen</sys:String>
+    <sys:String x:Key="S.Vibrance.AllDisplays">Auf alle angeschlossenen NVIDIA-Monitore anwenden</sys:String>
+    <sys:String x:Key="S.Vibrance.DesktopLabel">Desktop-Standard</sys:String>
+    <sys:String x:Key="S.Vibrance.GamingLabel">Gaming-Standard (wenn Spiel keinen eigenen Wert hat)</sys:String>
+    <sys:String x:Key="S.Vibrance.TestDesktop">Desktop testen</sys:String>
+    <sys:String x:Key="S.Vibrance.TestGaming">Gaming testen</sys:String>
+    <sys:String x:Key="S.Vibrance.Reset50">Auf 50 % zurücksetzen</sys:String>
+    <sys:String x:Key="S.Vibrance.PerGameTip">Klicken, um einen eigenen Digital-Vibrance-Wert für dieses Spiel durchzuschalten</sys:String>
 </ResourceDictionary>
