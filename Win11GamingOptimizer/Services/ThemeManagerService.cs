@@ -12,8 +12,28 @@ public enum AppTheme
     StealthLight
 }
 
+public sealed class IslcSettingsData
+{
+    public bool AutoCleanerEnabled { get; set; }
+    public bool UserCustomized { get; set; }
+    public int StandbyThresholdMb { get; set; } = 2048;
+    public int FreeThresholdMb { get; set; } = 4096;
+    public bool TimerResolutionEnabled { get; set; }
+    public double TimerResolutionMs { get; set; } = 0.5;
+}
+
 public static class ThemeManagerService
 {
+    private sealed class SavedIslcSettings
+    {
+        public bool AutoCleanerEnabled { get; set; }
+        public bool UserCustomized { get; set; }
+        public int StandbyThresholdMb { get; set; } = 2048;
+        public int FreeThresholdMb { get; set; } = 4096;
+        public bool TimerResolutionEnabled { get; set; }
+        public double TimerResolutionMs { get; set; } = 0.5;
+    }
+
     private sealed class SavedNipSettings
     {
         public string SyncMode { get; set; } = nameof(NipSyncMode.GSyncReflexOptimal);
@@ -29,6 +49,7 @@ public static class ThemeManagerService
     {
         public string Theme { get; set; } = nameof(AppTheme.StealthDark);
         public bool HideAlphaNotice { get; set; }
+        public bool HideCloseMinimizePrompt { get; set; }
         public bool OnboardingCompleted { get; set; }
         public bool FastStartCacheEnabled { get; set; } = true;
         public bool MinimizeToTray { get; set; }
@@ -36,6 +57,7 @@ public static class ThemeManagerService
         public string Language { get; set; } = string.Empty;
         public string UpdateRepo { get; set; } = UpdateService.DefaultUpdateRepo;
         public SavedNipSettings? Nip { get; set; }
+        public SavedIslcSettings? Islc { get; set; }
     }
 
     private static string SettingsPath
@@ -102,6 +124,10 @@ public static class ThemeManagerService
 
     public static void SaveHideAlphaNotice(bool hide) => SaveSettings(s => s.HideAlphaNotice = hide);
 
+    public static bool LoadHideCloseMinimizePrompt() => LoadSettings().HideCloseMinimizePrompt;
+
+    public static void SaveHideCloseMinimizePrompt(bool hide) => SaveSettings(s => s.HideCloseMinimizePrompt = hide);
+
     public static bool LoadOnboardingCompleted() => LoadSettings().OnboardingCompleted;
 
     public static void SaveOnboardingCompleted(bool completed) => SaveSettings(s => s.OnboardingCompleted = completed);
@@ -129,6 +155,35 @@ public static class ThemeManagerService
     }
 
     public static void SaveUpdateRepo(string repo) => SaveSettings(s => s.UpdateRepo = repo.Trim());
+
+    public static IslcSettingsData? LoadIslcSettings()
+    {
+        var islc = LoadSettings().Islc;
+        if (islc == null) return null;
+
+        return new IslcSettingsData
+        {
+            AutoCleanerEnabled = islc.AutoCleanerEnabled,
+            UserCustomized = islc.UserCustomized,
+            StandbyThresholdMb = Math.Clamp(islc.StandbyThresholdMb, 256, 65536),
+            FreeThresholdMb = Math.Clamp(islc.FreeThresholdMb, 64, 32768),
+            TimerResolutionEnabled = islc.TimerResolutionEnabled,
+            TimerResolutionMs = Math.Clamp(islc.TimerResolutionMs, 0.5, 15.6)
+        };
+    }
+
+    public static void SaveIslcSettings(IslcSettingsData data)
+    {
+        SaveSettings(s => s.Islc = new SavedIslcSettings
+        {
+            AutoCleanerEnabled = data.AutoCleanerEnabled,
+            UserCustomized = data.UserCustomized,
+            StandbyThresholdMb = Math.Clamp(data.StandbyThresholdMb, 256, 65536),
+            FreeThresholdMb = Math.Clamp(data.FreeThresholdMb, 64, 32768),
+            TimerResolutionEnabled = data.TimerResolutionEnabled,
+            TimerResolutionMs = Math.Clamp(data.TimerResolutionMs, 0.5, 15.6)
+        });
+    }
 
     public static bool LoadSavedNipOptions(NvidiaProfileOptions target)
     {

@@ -2,12 +2,12 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <!-- Deutsch. Every key here must also exist in Strings.en.xaml. -->
-    <sys:String x:Key="S.App.Version">v0.11.0-beta</sys:String>
+    <sys:String x:Key="S.App.Version">v0.11.1-beta</sys:String>
     <sys:String x:Key="S.Lang.Label">Sprache</sys:String>
     <sys:String x:Key="S.Lang.Desc">Wähle die Anzeigesprache für Mase Utility. Änderungen werden sofort übernommen.</sys:String>
     <sys:String x:Key="S.Card.WhyOn">Warum EIN?</sys:String>
     <sys:String x:Key="S.Card.WhyOff">Warum AUS / Standard?</sys:String>
-    <sys:String x:Key="S.Sidebar.Subtitle">Gaming &amp; Stability · v0.11.0-beta</sys:String>
+    <sys:String x:Key="S.Sidebar.Subtitle">Gaming &amp; Stability · v0.11.1-beta</sys:String>
     <sys:String x:Key="S.Sidebar.Appearance">DARSTELLUNG (STEALTH)</sys:String>
     <sys:String x:Key="S.Sidebar.AdminActive">Administrator aktiv</sys:String>
     <sys:String x:Key="S.Sidebar.SectionGeneral">ÜBERSICHT</sys:String>
@@ -24,7 +24,7 @@
     <sys:String x:Key="S.Win.Minimize">Minimieren</sys:String>
     <sys:String x:Key="S.Win.Maximize">Maximieren</sys:String>
     <sys:String x:Key="S.Win.Close">Schließen</sys:String>
-    <sys:String x:Key="S.Splash.Subtitle">Stealth Gaming &amp; Stability · v0.11.0-beta</sys:String>
+    <sys:String x:Key="S.Splash.Subtitle">Stealth Gaming &amp; Stability · v0.11.1-beta</sys:String>
     <sys:String x:Key="S.Splash.Status">Looking for updates…</sys:String>
     <sys:String x:Key="S.Splash.Detail">Prüfe GitHub-Releases &amp; bereite Module vor</sys:String>
     <sys:String x:Key="S.Dash.Welcome">Willkommen bei Mase Utility</sys:String>
@@ -81,7 +81,7 @@
     <sys:String x:Key="S.Gaming.Subtitle">Display-Latenz, Scheduling, Timer-Verhalten und Frame-Pacing für Windows 11 24H2/25H2.</sys:String>
     <sys:String x:Key="S.Nvidia.Title">GPU, Profile &amp; Treiber (NVIDIA &amp; AMD)</sys:String>
     <sys:String x:Key="S.Nvidia.Subtitle">NVIDIA new_global.nip &amp; NVCleanstall, AMD Radeon Adrenalin &amp; Ryzen-X3D-Guide sowie Treiber-Empfehlungen.</sys:String>
-    <sys:String x:Key="S.Nip.CardTitle">Mase Preset (new_global.nip) + NVIDIA Profile Inspector</sys:String>
+    <sys:String x:Key="S.Nip.CardTitle">Mase Preset (new_global.nip) + NVIDIA Profile Inspector v3.0.2.1</sys:String>
     <sys:String x:Key="S.Nip.Hint">Wähle dein gewünschtes Sync- und FPS-Limit-Verhalten — jede Änderung wird automatisch gespeichert.</sys:String>
     <sys:String x:Key="S.Nip.Apply">Anwenden</sys:String>
     <sys:String x:Key="S.Nip.AutoSaved">✓ Auswahl wird automatisch gespeichert</sys:String>
@@ -102,7 +102,7 @@
     <sys:String x:Key="S.Nip.DlssTitle">DLSS- &amp; Bild-Empfehlungen (Krounder 2026)</sys:String>
     <sys:String x:Key="S.Nip.DlssTips">• NVIDIA Control Panel → Auflösung ändern → Ausgabedynamikbereich: Voll (0–255)&#x0a;• NVIDIA App → Automatische Spiel-Optimierung: AUS lassen (bremste im Test Cyberpunk 89 → 55 FPS)</sys:String>
     <sys:String x:Key="S.Nip.LaunchNvc">NVCleanstall 1.19.0 starten</sys:String>
-    <sys:String x:Key="S.Nip.LaunchInspector">Profile Inspector öffnen</sys:String>
+    <sys:String x:Key="S.Nip.LaunchInspector">Profile Inspector v3.0.2.1 öffnen</sys:String>
     <sys:String x:Key="S.Nip.ClearShader">Shader-Cache leeren (DX/GL)</sys:String>
     <sys:String x:Key="S.Nip.AddHighPerfExe">Spiel-EXE auf dGPU setzen…</sys:String>
     <sys:String x:Key="S.Nvidia.SystemTweaks">System- &amp; Treiber-Einstellungen</sys:String>
@@ -160,6 +160,15 @@
     <sys:String x:Key="S.Ram.AutoCleanerOff">Aus — kein automatischer Eingriff.</sys:String>
     <sys:String x:Key="S.Ram.ThresholdStandby">Leeren, wenn Standby ≥</sys:String>
     <sys:String x:Key="S.Ram.ThresholdFree">MB  und  Frei ≤</sys:String>
+    <sys:String x:Key="S.Ram.IslcAutoBtn">Auto (Wagnardsoft)</sys:String>
+    <sys:String x:Key="S.Ram.TimerResTitle">Timer-Resolution (ISLC-Modus, empfohlen: 0,5 ms)</sys:String>
+    <sys:String x:Key="S.Ram.TimerResOff">Aus — Standard-Windows-Timer (bei Bedarf aktivieren; unter Win11 am besten mit 'Global Timer Resolution').</sys:String>
+    <sys:String x:Key="S.Sub.LogsGuide">Anleitung / Guide</sys:String>
+    <sys:String x:Key="S.Guide.Title">Komplette Anleitung (Alle Funktionen erklärt)</sys:String>
+    <sys:String x:Key="S.Guide.Subtitle">Schritt-für-Schritt-Übersicht für jeden Bereich von Mase Utility — mit 1-Klick-Sprung direkt zum jeweiligen Tab.</sys:String>
+    <sys:String x:Key="S.Copyright.Title">Copyright, Lizenz &amp; Danksagungen</sys:String>
+    <sys:String x:Key="S.Copyright.Body">© 2026-2027 dzpsy · Mase Utility. Veröffentlicht unter der MIT-Lizenz (siehe LICENSE-Datei im Repository).</sys:String>
+    <sys:String x:Key="S.Copyright.ThirdParty">Integrierte Drittanbieter-Tools (jeweils unter eigener Lizenz): NVIDIA Profile Inspector v3.0.2.1 (Orbmu2k, MIT) · NVCleanstall 1.19.0 (TechPowerUp) · Intel PresentMon v2.6.1 (Intel, MIT) · ISLC-Empfehlungswerte (Wagnardsoft-Foren).</sys:String>
     <sys:String x:Key="S.Ram.TopProcsTitle">Top-RAM-Verbraucher (Live)</sys:String>
     <sys:String x:Key="S.Ram.TopProcsDesc">Gruppiert nach Programm — kritische Windows- &amp; Anti-Cheat-Prozesse sind fest geschützt.</sys:String>
     <sys:String x:Key="S.Ram.StartupTitle">Autostart-Manager (Task-Manager-kompatibel)</sys:String>
@@ -211,7 +220,7 @@
     <sys:String x:Key="S.Footer.NoPending">Keine ausstehenden Änderungen</sys:String>
     <sys:String x:Key="S.Footer.Rescan">Status neu scannen</sys:String>
     <sys:String x:Key="S.Footer.Apply">Änderungen anwenden</sys:String>
-    <sys:String x:Key="S.Alpha.Badge">⚠ BETA-VERSION · TESTPHASE (v0.11.0-beta)</sys:String>
+    <sys:String x:Key="S.Alpha.Badge">⚠ BETA-VERSION · TESTPHASE (v0.11.1-beta)</sys:String>
     <sys:String x:Key="S.Alpha.Title">Mase Utility — Hinweis vor dem Start</sys:String>
     <sys:String x:Key="S.Alpha.Body">Diese App befindet sich aktuell in der Alpha-Testphase. Bitte erstelle vor größeren Systemänderungen einen Windows-Wiederherstellungspunkt oder ein Registry-Backup im Dashboard.&#x0a;&#x0a;Alle empfohlenen Tweaks lassen sich einzeln umschalten und jederzeit wieder auf den Windows-Standard zurücksetzen.</sys:String>
     <sys:String x:Key="S.Alpha.DontShow">Diese Nachricht nicht mehr anzeigen</sys:String>
@@ -374,4 +383,11 @@
     <sys:String x:Key="S.Vibrance.TestGaming">Gaming testen</sys:String>
     <sys:String x:Key="S.Vibrance.Reset50">Auf 50 % zurücksetzen</sys:String>
     <sys:String x:Key="S.Vibrance.PerGameTip">Klicken, um einen eigenen Digital-Vibrance-Wert für dieses Spiel durchzuschalten</sys:String>
+    <sys:String x:Key="S.ClosePrompt.Badge">SYSTEM-TRAY</sys:String>
+    <sys:String x:Key="S.ClosePrompt.Title">Fenster im Hintergrund minimiert lassen?</sys:String>
+    <sys:String x:Key="S.ClosePrompt.Body">Wenn Mase Utility im System-Tray neben der Uhr bleibt, laufen Auto-Game-Mode, Auto-Digital-Vibrance, der F10-Benchmark-Hotkey und ISLC beim Zocken automatisch weiter — bei nahezu 0 % CPU-Last.</sys:String>
+    <sys:String x:Key="S.ClosePrompt.DontShow">Diese Meldung nicht mehr anzeigen (Auswahl merken)</sys:String>
+    <sys:String x:Key="S.ClosePrompt.SettingsBtn">Zu den Einstellungen</sys:String>
+    <sys:String x:Key="S.ClosePrompt.ExitBtn">Komplett beenden</sys:String>
+    <sys:String x:Key="S.ClosePrompt.MinimizeBtn">Minimiert lassen (Tray)</sys:String>
 </ResourceDictionary>

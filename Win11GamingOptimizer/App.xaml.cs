@@ -350,7 +350,10 @@ public partial class App : Application
 
             // 6. Security Audit checks
             var npiIntegrity = NvidiaNipService.VerifyExtractedExecutableIntegrity(exePath);
-            Check(npiIntegrity, "SHA-256 integrity check on extracted nvidiaProfileInspector.exe");
+            var npiVersion = File.Exists(exePath) ? System.Diagnostics.FileVersionInfo.GetVersionInfo(exePath).FileVersion : string.Empty;
+            Check(npiIntegrity && npiVersion == "3.0.2.1",
+                "SHA-256 integrity & version check on extracted nvidiaProfileInspector.exe",
+                $"version={npiVersion}");
 
             var blockRoot = !DebloatAndMaintenanceService.IsSafeGameExclusionPath(@"C:\", out _);
             var blockWin = !DebloatAndMaintenanceService.IsSafeGameExclusionPath(Environment.GetFolderPath(Environment.SpecialFolder.Windows), out _);
@@ -473,10 +476,17 @@ public partial class App : Application
                              && RamOptimizerService.IsProtectedProcess("MaseUtility")
                              && RamOptimizerService.IsProtectedProcess("Win11GamingOptimizer")
                              && !RamOptimizerService.IsProtectedProcess("notepad");
+            var rec16 = RamOptimizerService.GetRecommendedIslcSettings(16.0);
+            var rec32 = RamOptimizerService.GetRecommendedIslcSettings(31.7);
+            var rec64 = RamOptimizerService.GetRecommendedIslcSettings(64.0);
+            var islcRecOk = rec16 is { StandbyThresholdMb: 1024, FreeThresholdMb: 2048, TimerResolutionMs: 0.5 }
+                            && rec32 is { StandbyThresholdMb: 2048, FreeThresholdMb: 4096, TimerResolutionMs: 0.5 }
+                            && rec64 is { StandbyThresholdMb: 4096, FreeThresholdMb: 8192, TimerResolutionMs: 0.5 };
+            var timerRo = RamOptimizerService.QueryTimerResolution();
             Check(ramDetail.TotalMb > 0 && ramDetail.InUseMb > 0 && ramDetail.CommitLimitMb > 0
-                  && topProcs.Count > 0 && protectOk,
+                  && topProcs.Count > 0 && protectOk && islcRecOk && timerRo.Success,
                 "RamOptimizerService verified (read-only)",
-                $"InUse={ramDetail.InUseMb:0} MB, Standby={ramDetail.StandbyMb:0} MB, Free={ramDetail.FreeMb:0} MB, KernelAPI={ramDetail.KernelBreakdownAvailable}, TopProcs={topProcs.Count}, Startup={startupItems.Count}");
+                $"InUse={ramDetail.InUseMb:0} MB, Standby={ramDetail.StandbyMb:0} MB, Free={ramDetail.FreeMb:0} MB, KernelAPI={ramDetail.KernelBreakdownAvailable}, islcRec={islcRecOk}, timerCur={timerRo.CurrentMs:0.00}ms, TopProcs={topProcs.Count}, Startup={startupItems.Count}");
 
             var synez = RamOptimizerService.GetSynezRamScore(hw);
             Check(synez.Checks.Count == 6 && synez.TotalCount == 6,
@@ -632,20 +642,20 @@ public partial class App : Application
             // 16. Installer-aware UpdateService asset selection & SHA-256 matching (offline)
             var releaseAssets = new List<(string Name, string Url)>
             {
-                ("MaseUtility.exe", "https://github.com/dzpsy/MaseUtility/releases/download/v0.11.0-beta/MaseUtility.exe"),
-                ("MaseUtility-Setup-0.11.0-beta.exe", "https://github.com/dzpsy/MaseUtility/releases/download/v0.11.0-beta/MaseUtility-Setup-0.11.0-beta.exe")
+                ("MaseUtility.exe", "https://github.com/dzpsy/MaseUtility/releases/download/v0.11.1-beta/MaseUtility.exe"),
+                ("MaseUtility-Setup-0.11.1-beta.exe", "https://github.com/dzpsy/MaseUtility/releases/download/v0.11.1-beta/MaseUtility-Setup-0.11.1-beta.exe")
             };
             var pickSetup = UpdateService.SelectReleaseAsset(releaseAssets, isInstalledBuild: true);
             var pickPortable = UpdateService.SelectReleaseAsset(releaseAssets, isInstalledBuild: false);
             var sampleSums =
                 "1111111111111111111111111111111111111111111111111111111111111111  MaseUtility.exe\n" +
-                "2222222222222222222222222222222222222222222222222222222222222222  MaseUtility-Setup-0.11.0-beta.exe\n";
-            bool shaSetupOk = UpdateService.ExtractSha256ForAsset(sampleSums, "MaseUtility-Setup-0.11.0-beta.exe")
+                "2222222222222222222222222222222222222222222222222222222222222222  MaseUtility-Setup-0.11.1-beta.exe\n";
+            bool shaSetupOk = UpdateService.ExtractSha256ForAsset(sampleSums, "MaseUtility-Setup-0.11.1-beta.exe")
                               == "2222222222222222222222222222222222222222222222222222222222222222";
             bool shaPortableOk = UpdateService.ExtractSha256ForAsset(sampleSums, "MaseUtility.exe")
                                  == "1111111111111111111111111111111111111111111111111111111111111111";
-            bool bumpCheck = UpdateService.IsNewerVersion("0.10.2-alpha", "0.11.0-beta");
-            Check(pickSetup.IsSetupAsset && pickSetup.AssetName == "MaseUtility-Setup-0.11.0-beta.exe"
+            bool bumpCheck = UpdateService.IsNewerVersion("0.11.0-beta", "0.11.1-beta");
+            Check(pickSetup.IsSetupAsset && pickSetup.AssetName == "MaseUtility-Setup-0.11.1-beta.exe"
                   && !pickPortable.IsSetupAsset && pickPortable.AssetName == "MaseUtility.exe"
                   && shaSetupOk && shaPortableOk && bumpCheck,
                 "Installer-aware UpdateService asset & SHA-256 selection verified (offline)",
@@ -974,6 +984,24 @@ public partial class App : Application
                 Check(vibClampOk && vibHwOk,
                     "NvidiaVibranceService (NVAPI) read-only check verified",
                     $"clamp={vibClampOk}, avail={vibSnap.Available}, displays={vibSnap.Displays.Count}, primary={vibSnap.PrimaryPercent}%");
+
+                // 24. Built-in Complete Guide check (9 chapters, EN umlaut-free)
+                int guideCountDe = TutorialGuideService.GetCompleteGuide().Count;
+                bool guideEnClean;
+                try
+                {
+                    Localizer.SetCurrent(AppLanguage.English);
+                    var enGuide = TutorialGuideService.GetCompleteGuide();
+                    guideEnClean = enGuide.Count == 9 && enGuide.All(g =>
+                        (g.Title + g.Summary + g.Steps + g.ActionLabel).IndexOfAny(umlautsCheck) < 0);
+                }
+                finally
+                {
+                    Localizer.SetCurrent(origLangDiag);
+                }
+                Check(guideCountDe == 9 && guideEnClean,
+                    "TutorialGuideService complete guide verified (9 chapters, EN umlaut-free)",
+                    $"count={guideCountDe}, enClean={guideEnClean}");
             }
             finally
             {

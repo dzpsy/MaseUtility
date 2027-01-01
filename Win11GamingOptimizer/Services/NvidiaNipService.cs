@@ -426,7 +426,7 @@ public static class NvidiaNipService
             log(Localizer.T(
                 $"Setze NVIDIA Power Management Mode auf: {modeText}",
                 $"Setting NVIDIA Power Management Mode to: {modeText}"));
-            var res = CommandRunner.Run(exePath, $"-silentImport \"{outPath}\"", 45000);
+            var res = CommandRunner.Run(exePath, $"-silentImport -mergeImport \"{outPath}\"", 45000);
             if (res.Success)
             {
                 log(Localizer.T(

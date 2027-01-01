@@ -188,6 +188,7 @@ public partial class MainWindow
         if (!SuppressThemePersistence)
         {
             ThemeManagerService.SaveHideAlphaNotice(false);
+            ThemeManagerService.SaveHideCloseMinimizePrompt(false);
         }
         ChkHideAlphaNotice.IsChecked = false;
         AlphaNoticeOverlay.Visibility = Visibility.Visible;
@@ -314,6 +315,11 @@ public partial class MainWindow
         if (AppDialogOverlay.Visibility == Visibility.Visible)
         {
             CompleteAppDialog(StealthDialogResult.Cancel);
+            e.Handled = true;
+        }
+        else if (ClosePromptOverlay.Visibility == Visibility.Visible)
+        {
+            ClosePromptOverlay.Visibility = Visibility.Collapsed;
             e.Handled = true;
         }
         else if (ChangePreviewModalOverlay.Visibility == Visibility.Visible)
@@ -478,4 +484,45 @@ public partial class MainWindow
     private void AppDialogPrimary_Click(object sender, RoutedEventArgs e) => CompleteAppDialog(StealthDialogResult.Primary);
     private void AppDialogSecondary_Click(object sender, RoutedEventArgs e) => CompleteAppDialog(StealthDialogResult.Secondary);
     private void AppDialogCancel_Click(object sender, RoutedEventArgs e) => CompleteAppDialog(StealthDialogResult.Cancel);
+
+    internal void ShowCloseMinimizePrompt()
+    {
+        if (ClosePromptOverlay == null) return;
+        ChkHideClosePrompt.IsChecked = false;
+        ClosePromptOverlay.Visibility = Visibility.Visible;
+        if (!SuppressEntranceAnimations) MotionHelper.AnimatePageEntrance(ClosePromptCard);
+    }
+
+    private void ClosePromptMinimize_Click(object sender, RoutedEventArgs e)
+    {
+        ClosePromptOverlay.Visibility = Visibility.Collapsed;
+        if (ChkHideClosePrompt.IsChecked == true && !SuppressThemePersistence)
+        {
+            ThemeManagerService.SaveMinimizeToTray(true);
+            ThemeManagerService.SaveHideCloseMinimizePrompt(true);
+            RefreshTrayAndAutoStartUi();
+        }
+        HideToTray();
+    }
+
+    private void ClosePromptSettings_Click(object sender, RoutedEventArgs e)
+    {
+        ClosePromptOverlay.Visibility = Visibility.Collapsed;
+        if (ChkHideClosePrompt.IsChecked == true && !SuppressThemePersistence)
+        {
+            ThemeManagerService.SaveHideCloseMinimizePrompt(true);
+        }
+        NavigateToSection("Logs", "Settings");
+    }
+
+    private void ClosePromptExit_Click(object sender, RoutedEventArgs e)
+    {
+        ClosePromptOverlay.Visibility = Visibility.Collapsed;
+        if (ChkHideClosePrompt.IsChecked == true && !SuppressThemePersistence)
+        {
+            ThemeManagerService.SaveHideCloseMinimizePrompt(true);
+        }
+        _isExplicitExit = true;
+        Close();
+    }
 }

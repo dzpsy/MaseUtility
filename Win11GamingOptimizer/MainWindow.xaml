@@ -290,6 +290,8 @@
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
+
+                            <TextBlock x:Name="TxtSidebarCopyright" Text="© 2026-2027 dzpsy · Mase Utility" Foreground="{DynamicResource TextMutedBrush}" FontSize="10.5" HorizontalAlignment="Center" Margin="0,8,0,0" />
                         </StackPanel>
 
                         <!-- Grouped Navigation -->
@@ -466,6 +468,7 @@
                                         <Button x:Name="SideSubLogsSettings" Content="{DynamicResource S.Sub.LogsSettings}" Tag="Logs:Settings" Style="{StaticResource SubNavButtonActive}" Click="SubNav_Click" />
                                         <Button x:Name="SideSubLogsSnapshots" Content="{DynamicResource S.Sub.LogsSnapshots}" Tag="Logs:Snapshots" Style="{StaticResource SubNavButton}" Click="SubNav_Click" />
                                         <Button x:Name="SideSubLogsBackupLog" Content="{DynamicResource S.Sub.LogsBackupLog}" Tag="Logs:BackupLog" Style="{StaticResource SubNavButton}" Click="SubNav_Click" />
+                                        <Button x:Name="SideSubLogsGuide" Content="{DynamicResource S.Sub.LogsGuide}" Tag="Logs:Guide" Style="{StaticResource SubNavButton}" Click="SubNav_Click" />
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
@@ -2400,13 +2403,33 @@
                                                     </StackPanel>
                                                     <ToggleButton x:Name="ChkAutoStandbyCleaner" Style="{StaticResource SwitchToggle}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="AutoStandbyToggle_Click" />
                                                 </Grid>
-                                                <WrapPanel VerticalAlignment="Center">
+                                                <WrapPanel VerticalAlignment="Center" Margin="0,0,0,6">
                                                     <TextBlock Text="{DynamicResource S.Ram.ThresholdStandby}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,4" />
-                                                    <TextBox x:Name="TxtStandbyThresholdMb" Width="68" Text="4096" Typography.NumeralAlignment="Tabular" Margin="0,0,6,4" />
+                                                    <TextBox x:Name="TxtStandbyThresholdMb" Width="68" Text="2048" Typography.NumeralAlignment="Tabular" Margin="0,0,6,4" TextChanged="IslcThreshold_TextChanged" />
                                                     <TextBlock Text="{DynamicResource S.Ram.ThresholdFree}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,4" />
-                                                    <TextBox x:Name="TxtFreeThresholdMb" Width="68" Text="1024" Typography.NumeralAlignment="Tabular" Margin="0,0,6,4" />
-                                                    <TextBlock Text="MB  (30s Cooldown)" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,0,4" />
+                                                    <TextBox x:Name="TxtFreeThresholdMb" Width="68" Text="4096" Typography.NumeralAlignment="Tabular" Margin="0,0,6,4" TextChanged="IslcThreshold_TextChanged" />
+                                                    <TextBlock Text="MB  (30s Cooldown)" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,10,4" />
+                                                    <Button x:Name="BtnApplyIslcAutoRec" Content="{DynamicResource S.Ram.IslcAutoBtn}" Style="{StaticResource MiniCardButton}" Margin="0,0,0,4" Click="ApplyIslcAutoRecommendation_Click" />
                                                 </WrapPanel>
+                                                <TextBlock x:Name="TxtIslcRecBadge" Text="" Foreground="{DynamicResource AccentTextBrush}" FontSize="11.2" TextWrapping="Wrap" Typography.NumeralAlignment="Tabular" />
+
+                                                <Border Height="1" Background="{DynamicResource BorderBrushSubtle}" Margin="0,10,0,10" />
+
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,14,0">
+                                                        <TextBlock Text="{DynamicResource S.Ram.TimerResTitle}" FontSize="12.5" FontWeight="SemiBold" />
+                                                        <TextBlock x:Name="TxtIslcTimerStatus" Text="{DynamicResource S.Ram.TimerResOff}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" TextWrapping="Wrap" Typography.NumeralAlignment="Tabular" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <TextBox x:Name="TxtIslcTimerMs" Width="56" Text="0.5" Typography.NumeralAlignment="Tabular" Margin="0,0,5,0" TextChanged="IslcThreshold_TextChanged" />
+                                                        <TextBlock Text="ms" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                                        <ToggleButton x:Name="ChkIslcTimerRes" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" Click="IslcTimerResToggle_Click" />
+                                                    </StackPanel>
+                                                </Grid>
                                             </StackPanel>
                                         </Border>
                                     </StackPanel>
@@ -2750,7 +2773,8 @@
                                 <WrapPanel>
                                     <Button x:Name="PillLogsSettings" Content="{DynamicResource S.Sub.LogsSettings}" Tag="Logs:Settings" Style="{StaticResource AccentGhostButton}" Padding="12,5.5" FontSize="12" Margin="0,0,4,0" Click="SubNav_Click" />
                                     <Button x:Name="PillLogsSnapshots" Content="{DynamicResource S.Sub.LogsSnapshots}" Tag="Logs:Snapshots" Style="{StaticResource SecondaryButton}" Padding="12,5.5" FontSize="12" Margin="0,0,4,0" Click="SubNav_Click" />
-                                    <Button x:Name="PillLogsBackupLog" Content="{DynamicResource S.Sub.LogsBackupLog}" Tag="Logs:BackupLog" Style="{StaticResource SecondaryButton}" Padding="12,5.5" FontSize="12" Click="SubNav_Click" />
+                                    <Button x:Name="PillLogsBackupLog" Content="{DynamicResource S.Sub.LogsBackupLog}" Tag="Logs:BackupLog" Style="{StaticResource SecondaryButton}" Padding="12,5.5" FontSize="12" Margin="0,0,4,0" Click="SubNav_Click" />
+                                    <Button x:Name="PillLogsGuide" Content="{DynamicResource S.Sub.LogsGuide}" Tag="Logs:Guide" Style="{StaticResource SecondaryButton}" Padding="12,5.5" FontSize="12" Click="SubNav_Click" />
                                 </WrapPanel>
                             </Border>
 
@@ -2823,6 +2847,15 @@
                                         <Button x:Name="BtnOpenOnboardingWizard" Content="{DynamicResource S.Settings.OpenWizard}" Style="{StaticResource SecondaryButton}" Click="OpenOnboardingWizard_Click" Margin="0,0,12,6" />
                                         <TextBlock x:Name="TxtUpdateStatus" Text="{DynamicResource S.Update.NoRepo}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,0,6" />
                                     </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Copyright, License & Third-Party Credits Card -->
+                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,16" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource S.Copyright.Title}" FontSize="15.5" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                    <TextBlock Text="{DynamicResource S.Copyright.Body}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,6" />
+                                    <TextBlock Text="{DynamicResource S.Copyright.ThirdParty}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" TextWrapping="Wrap" LineHeight="17.5" />
                                 </StackPanel>
                             </Border>
                             </StackPanel>
@@ -2903,6 +2936,52 @@
                                     </ItemsControl>
                                 </ScrollViewer>
                             </Border>
+                            </StackPanel>
+
+                            <StackPanel x:Name="SecLogsGuide" Visibility="Collapsed">
+                                <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,15" Margin="0,0,0,14">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                                            <TextBlock Text="{DynamicResource S.Guide.Title}" FontSize="16" FontWeight="SemiBold" />
+                                            <TextBlock Text="{DynamicResource S.Guide.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Content="{DynamicResource S.Settings.OpenWizard}" Style="{StaticResource SecondaryButton}" VerticalAlignment="Center" Click="OpenOnboardingWizard_Click" />
+                                    </Grid>
+                                </Border>
+
+                                <ItemsControl x:Name="ListCompleteGuide">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="16,14" Margin="0,0,0,10">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <Border Grid.Column="0" Width="36" Height="36" CornerRadius="9" Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" VerticalAlignment="Top" Margin="0,1,14,0">
+                                                        <TextBlock Text="{Binding StepNumber}" Foreground="{DynamicResource AccentTextBrush}" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                                                    </Border>
+
+                                                    <StackPanel Grid.Column="1" Margin="0,0,14,0">
+                                                        <TextBlock Text="{Binding Title}" FontSize="14.5" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{Binding Summary}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,8" />
+                                                        <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="8" Padding="12,9">
+                                                            <TextBlock Text="{Binding Steps}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="11.8" TextWrapping="Wrap" LineHeight="18.5" />
+                                                        </Border>
+                                                    </StackPanel>
+
+                                                    <Button Grid.Column="2" Content="{Binding ActionLabel}" Tag="{Binding TargetNavTag}" Style="{StaticResource MiniCardButton}" VerticalAlignment="Top" Click="GuideJump_Click" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                             </StackPanel>
                         </StackPanel>
                     </Grid>
@@ -3167,6 +3246,33 @@
                                 <Button x:Name="BtnDialogCancel" Content="" Style="{StaticResource SecondaryButton}" Click="AppDialogCancel_Click" Margin="0,0,8,0" Visibility="Collapsed" />
                                 <Button x:Name="BtnDialogSecondary" Content="" Style="{StaticResource SecondaryButton}" Click="AppDialogSecondary_Click" Margin="0,0,8,0" Visibility="Collapsed" />
                                 <Button x:Name="BtnDialogPrimary" Content="{DynamicResource S.Dialog.Ok}" Style="{StaticResource PrimaryButton}" Padding="18,8" Click="AppDialogPrimary_Click" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ==================== CLOSE / MINIMIZE TO TRAY PROMPT MODAL ==================== -->
+            <Grid x:Name="ClosePromptOverlay" Grid.ColumnSpan="2" Panel.ZIndex="104" Background="#A6050507" Visibility="Collapsed">
+                <Border x:Name="ClosePromptCard" Width="520" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushStrong}" BorderThickness="1" CornerRadius="14" HorizontalAlignment="Center" VerticalAlignment="Center" ClipToBounds="True">
+                    <Grid>
+                        <Rectangle Fill="{DynamicResource CardBottomGlowBrush}" Opacity="0.24" IsHitTestVisible="False" />
+                        <Rectangle Fill="{DynamicResource HalftoneDotsBrush}" OpacityMask="{DynamicResource CardBottomFadeMask}" Opacity="0.44" IsHitTestVisible="False" />
+                        <StackPanel Margin="26,22">
+                            <WrapPanel VerticalAlignment="Center" Margin="0,0,0,10">
+                                <Border Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="6" Padding="8,2.5">
+                                    <TextBlock Text="{DynamicResource S.ClosePrompt.Badge}" Foreground="{DynamicResource AccentTextBrush}" FontSize="10.5" FontWeight="Bold" />
+                                </Border>
+                            </WrapPanel>
+                            <TextBlock Text="{DynamicResource S.ClosePrompt.Title}" FontSize="19" FontWeight="Bold" Margin="0,0,0,8" TextWrapping="Wrap" />
+                            <TextBlock Text="{DynamicResource S.ClosePrompt.Body}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12.8" TextWrapping="Wrap" LineHeight="19.5" Margin="0,0,0,16" />
+
+                            <CheckBox x:Name="ChkHideClosePrompt" Content="{DynamicResource S.ClosePrompt.DontShow}" Margin="0,0,0,18" />
+
+                            <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Button x:Name="BtnClosePromptSettings" Content="{DynamicResource S.ClosePrompt.SettingsBtn}" Style="{StaticResource SecondaryButton}" Click="ClosePromptSettings_Click" Margin="0,0,8,4" />
+                                <Button x:Name="BtnClosePromptExit" Content="{DynamicResource S.ClosePrompt.ExitBtn}" Style="{StaticResource SecondaryButton}" Click="ClosePromptExit_Click" Margin="0,0,8,4" />
+                                <Button x:Name="BtnClosePromptMinimize" Content="{DynamicResource S.ClosePrompt.MinimizeBtn}" Style="{StaticResource PrimaryButton}" Padding="16,7.5" Click="ClosePromptMinimize_Click" Margin="0,0,0,4" />
                             </WrapPanel>
                         </StackPanel>
                     </Grid>

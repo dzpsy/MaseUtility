@@ -66,6 +66,9 @@ public partial class MainWindow : Window
     private List<PowerPlanItem> _powerPlans = [];
     private SynezRamScoreSnapshot _synezScore = new();
     private bool _cacheUiReady;
+    private bool _islcUiReady;
+    private bool _islcTimerActive;
+    private double _islcActiveTimerMs = 0.5;
     private bool _trayUiReady;
     private bool _benchHotkeyUiReady;
     private readonly bool _startMinimized;
@@ -186,10 +189,20 @@ public partial class MainWindow : Window
 
         Closing += (_, e) =>
         {
-            if (!_isExplicitExit && !SuppressThemePersistence && ThemeManagerService.LoadMinimizeToTray())
+            if (_isExplicitExit || SuppressThemePersistence)
+                return;
+
+            if (ThemeManagerService.LoadMinimizeToTray())
             {
                 e.Cancel = true;
                 HideToTray();
+                return;
+            }
+
+            if (!ThemeManagerService.LoadHideCloseMinimizePrompt())
+            {
+                e.Cancel = true;
+                ShowCloseMinimizePrompt();
             }
         };
 
@@ -212,6 +225,11 @@ public partial class MainWindow : Window
                     _autoGameConfig.VibranceAllDisplays,
                     _logger.Log);
                 _autoGameVibranceApplied = false;
+            }
+            if (_islcTimerActive && !SuppressThemePersistence)
+            {
+                RamOptimizerService.SetProcessTimerResolution(_islcActiveTimerMs, enable: false, _logger.Log);
+                _islcTimerActive = false;
             }
             _trayAndHotkey?.Dispose();
             _trayAndHotkey = null;
@@ -291,6 +309,7 @@ public partial class MainWindow : Window
                         UseShellExecute = true
                     });
                 }
+                _isExplicitExit = true;
                 Application.Current.Shutdown();
             }
             catch (Exception ex)
@@ -567,6 +586,7 @@ public partial class MainWindow : Window
             _ = RefreshStartupAppsAsync();
             _ = RefreshPowerPlansAsync();
         }
+        InitIslcAutoSettingsUi();
 
         // Update repo textbox & Fast-Start Cache status (read-only)
         var savedRepo = ThemeManagerService.LoadUpdateRepo();
@@ -582,6 +602,7 @@ public partial class MainWindow : Window
 
         RefreshTrayAndAutoStartUi();
         InitBenchmarkHotkeyUi();
+        ListCompleteGuide.ItemsSource = TutorialGuideService.GetCompleteGuide();
 
         if (!_benchmarkLoaded)
         {
@@ -1090,10 +1111,12 @@ public partial class MainWindow : Window
                 SecLogsSettings.Visibility = subKey == "Settings" ? Visibility.Visible : Visibility.Collapsed;
                 SecLogsSnapshots.Visibility = subKey == "Snapshots" ? Visibility.Visible : Visibility.Collapsed;
                 SecLogsBackupLog.Visibility = subKey == "BackupLog" ? Visibility.Visible : Visibility.Collapsed;
+                SecLogsGuide.Visibility = subKey == "Guide" ? Visibility.Visible : Visibility.Collapsed;
                 return subKey switch
                 {
                     "Snapshots" => SecLogsSnapshots,
                     "BackupLog" => SecLogsBackupLog,
+                    "Guide" => SecLogsGuide,
                     _ => SecLogsSettings
                 };
 
@@ -1148,6 +1171,7 @@ public partial class MainWindow : Window
         Sync(SideSubLogsSettings, PillLogsSettings, "Logs", "Settings");
         Sync(SideSubLogsSnapshots, PillLogsSnapshots, "Logs", "Snapshots");
         Sync(SideSubLogsBackupLog, PillLogsBackupLog, "Logs", "BackupLog");
+        Sync(SideSubLogsGuide, PillLogsGuide, "Logs", "Guide");
     }
 
     private static string GetSubSectionLabel(string pageTag, string subKey) => (pageTag, subKey) switch
@@ -1177,8 +1201,21 @@ public partial class MainWindow : Window
         ("Logs", "Settings") => Localizer.S("S.Sub.LogsSettings"),
         ("Logs", "Snapshots") => Localizer.S("S.Sub.LogsSnapshots"),
         ("Logs", "BackupLog") => Localizer.S("S.Sub.LogsBackupLog"),
+        ("Logs", "Guide") => Localizer.S("S.Sub.LogsGuide"),
         _ => string.Empty
     };
+
+    private void GuideJump_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not string tag || string.IsNullOrWhiteSpace(tag))
+            return;
+
+        var parts = tag.Split(':');
+        if (parts.Length == 2)
+            NavigateToSection(parts[0], parts[1]);
+        else
+            NavigateToPage(tag);
+    }
 
     private void SelectWin32Mode_Click(object sender, RoutedEventArgs e)
     {

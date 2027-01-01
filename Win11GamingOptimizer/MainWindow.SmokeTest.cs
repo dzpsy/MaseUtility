@@ -139,7 +139,7 @@ public partial class MainWindow
             ("RamOptimizer", "LiveIslc"), ("RamOptimizer", "SynezTweaks"), ("RamOptimizer", "Processes"), ("RamOptimizer", "Startup"),
             ("InputNetwork", "Input"), ("InputNetwork", "Network"),
             ("Debloat", "Tweaks"), ("Debloat", "Apps"), ("Debloat", "Tools"),
-            ("Logs", "Settings"), ("Logs", "Snapshots"), ("Logs", "BackupLog")
+            ("Logs", "Settings"), ("Logs", "Snapshots"), ("Logs", "BackupLog"), ("Logs", "Guide")
         ];
         bool exclusiveSubNavOk = true;
         foreach (var (pg, sub) in subSections)
@@ -165,8 +165,8 @@ public partial class MainWindow
         bool powerModeButtonsDistinct = BtnEcoModeDashboard.Style != null
                                         && BtnGamingPowerDashboard.Style != null
                                         && BtnEcoModeDashboard.Style != BtnGamingPowerDashboard.Style;
-        Check(pages.Length == 10 && subSections.Length == 25 && exclusiveSubNavOk && expertHasZeroSubNavs && powerModeButtonsDistinct,
-            "All 10 tabs, 25 collapsible sub-sections & Eco/Gaming button styles verified",
+        Check(pages.Length == 10 && subSections.Length == 26 && exclusiveSubNavOk && expertHasZeroSubNavs && powerModeButtonsDistinct,
+            "All 10 tabs, 26 collapsible sub-sections & Eco/Gaming button styles verified",
             $"tabs={pages.Length}, subs={subSections.Length}, exclusiveSubNav={exclusiveSubNavOk}, expertCollapsed={expertHasZeroSubNavs}, distinctPowerStyles={powerModeButtonsDistinct}");
 
         // 7. Cycle Hardware-Profile selector (Desktop/Laptop × Low/Mid/High)
@@ -322,6 +322,11 @@ public partial class MainWindow
 
         // 9. Verify NavButton variants, FastStartCache checkbox, Alpha/Update modals, SplashWindow & Maximized work-area hook
         bool navVariantsOk = TryFindResource("NavButtonNvidia") is Style && TryFindResource("NavButtonRisk") is Style;
+        var expectedIslc = RamOptimizerService.GetRecommendedIslcSettings(_hw.RamTotalGb);
+        bool islcAutoUiOk = TxtIslcRecBadge != null && BtnApplyIslcAutoRec != null
+                            && TxtIslcTimerMs != null && ChkIslcTimerRes != null && TxtIslcTimerStatus != null
+                            && TxtStandbyThresholdMb.Text == expectedIslc.StandbyThresholdMb.ToString()
+                            && TxtFreeThresholdMb.Text == expectedIslc.FreeThresholdMb.ToString();
         bool cacheControlOk = ChkFastStartCache != null && TxtScanCacheStatus != null
                               && ChkMinimizeToTray != null && ChkStartWithWindows != null
                               && BtnSendToTrayNow != null && CmbBenchHotkey != null && TxtBenchHotkeyStatus != null
@@ -333,7 +338,19 @@ public partial class MainWindow
                               && SldDesktopVibrance != null && SldGamingVibrance != null
                               && TxtVibranceLiveBadge != null && BtnTestGamingVibrance != null
                               && BtnTestDesktopVibrance != null && BtnResetVibrance50 != null
+                              && islcAutoUiOk
+                              && ListCompleteGuide != null && ListCompleteGuide.Items.Count == 9
+                              && TxtSidebarCopyright != null
+                              && ClosePromptOverlay != null && ChkHideClosePrompt != null
+                              && BtnClosePromptMinimize != null && BtnClosePromptSettings != null && BtnClosePromptExit != null
                               && OnboardingOverlay != null && BtnOpenOnboardingWizard != null;
+
+        // Verify Close / Minimize-to-Tray prompt modal renders cleanly (no persist)
+        ShowCloseMinimizePrompt();
+        await PumpRenderAsync();
+        bool closePromptOk = ClosePromptOverlay?.Visibility == Visibility.Visible;
+        if (ClosePromptOverlay != null) ClosePromptOverlay.Visibility = Visibility.Collapsed;
+        cacheControlOk = cacheControlOk && closePromptOk;
 
         // Verify 3-step Onboarding Wizard transitions (no persist during smoke test)
         ShowOnboardingWizard();

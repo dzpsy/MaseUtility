@@ -10,11 +10,11 @@ Mase Utility is a Windows 11 (24H2 / 25H2) desktop app for gaming and stability 
 - **Benchmark & Diagnosis:** native ~10-second before/after system test (1 ms gaming timer jitter, CPU consistency pinned to core 0, kernel DPC/interrupts via `NtQuerySystemInformation`, RAM, top background processes), anti-cheat-safe Intel PresentMon v2.6.1 in-game FPS/frametime capture with manual ON/OFF control and global `F10` hotkey, dual frametime graph, `1200x675` PNG share-card export, and automatic bottleneck diagnosis.
 - **Auto Game Mode (per game):** anti-cheat-safe process watcher that switches between your idle/eco and gaming power plans automatically (with optional standby RAM purge on launch, 5 s exit debounce, automatic NVIDIA App pause/restart, and per-game **Auto Digital Vibrance** via `nvapi64.dll` with 0 MB overlay).
 - **NVIDIA App Gaming Pause:** stops `NvContainerLocalSystem` (startup set to Manual) and overlay processes from the NVIDIA tab, System Tray, or Auto Game Mode to free background RAM, while leaving `NVDisplay.ContainerLocalSystem` (driver, G-SYNC, Digital Vibrance) running.
-- **System Tray, Autostart & Onboarding:** native Win32 tray icon (`Shell_NotifyIconW`) with quick actions, admin-safe Task Scheduler autostart (`--minimized`), and an optional 3-step first-run onboarding wizard.
+- **System Tray, Autostart, Guide & Onboarding:** native Win32 tray icon (`Shell_NotifyIconW`) with quick actions, admin-safe Task Scheduler autostart (`--minimized`), close-to-tray confirmation prompt, optional 3-step first-run wizard, and a complete 9-chapter built-in guide.
 - **One-Click Time Travel (Snapshots):** stores automatic (pre-change) and manual snapshots of all tweaks, active power plan, `Win32PrioritySeparation`, and NVIDIA `.nip` settings with a full preview before restoring.
 - **Hardware profiles and score:** detects Desktop vs. Laptop and Low-End / Mid-Tier / High-End hardware. The optimization score (0-1000) measures the tweaks recommended for the selected profile (750 points) plus four basic checks (250 points: Windows 11, RAM speed, refresh rate > 60 Hz, SSD free space >= 15%).
-- **GPU & driver tools (NVIDIA + AMD):** embedded `new_global.nip` preset with open mode buttons (including `Monitor FPS - 3 (only for G-Sync monitors)`), NVIDIA Profile Inspector, NVCleanstall 1.19.0, driver notes, plus an AMD Radeon Adrenalin & Ryzen / dual-CCD X3D checklist with shader cache cleanup.
-- **RAM tools:** live kernel memory breakdown, native standby list cleaner (`MemoryPurgeStandbyList` — does not empty working sets), 6-point RAM check, top RAM processes with protected-process guards, and a Task-Manager-compatible startup manager.
+- **GPU & driver tools (NVIDIA + AMD):** embedded `new_global.nip` preset with open mode buttons (including `Monitor FPS - 3 (only for G-Sync monitors)`), NVIDIA Profile Inspector `v3.0.2.1`, NVCleanstall 1.19.0, driver notes, plus an AMD Radeon Adrenalin & Ryzen / dual-CCD X3D checklist with shader cache cleanup.
+- **RAM tools:** live kernel memory breakdown, native standby list cleaner (`MemoryPurgeStandbyList` — does not empty working sets) with auto-detected Wagnardsoft thresholds (`16/32/64+ GB`) and `0.5 ms` timer resolution, 6-point RAM check, top RAM processes with protected-process guards, and a Task-Manager-compatible startup manager.
 - **Power plan manager:** lists installed plans, switches plans, imports/exports `.pow` files, deletes custom plans, and creates a custom gaming plan tuned for Intel Hybrid or AMD X3D CPUs.
 - **Portable profiles (`.maseprofile`):** export all tweak states, NVIDIA options, RAM cleaner thresholds, and appearance mode as plain JSON and import them on another PC with safety warnings for low RAM, laptops, and expert tweaks.
 - **Boot-session scan cache:** caches the initial hardware/tweak scan for the current Windows session so reopening the app skips full rescans until you reboot, change settings, or click **Rescan**.
@@ -47,7 +47,7 @@ Requirements: Windows 10/11 x64, [.NET 8 SDK](https://dotnet.microsoft.com/downl
 Build both the portable EXE, the setup EXE, and `SHA256SUMS.txt`:
 
 ```powershell
-.\build\build-release.ps1 -Version "0.11.0-beta"
+.\build\build-release.ps1 -Version "0.11.1-beta"
 ```
 
 Portable EXE only:
@@ -81,3 +81,13 @@ Upload the assets in this order so older `v0.9.x` portable updaters keep working
 3. `SHA256SUMS.txt`
 
 Keep **Set as the latest release** enabled (do not mark as pre-release), since the updater queries `/releases/latest`.
+
+## License & Credits
+
+Copyright (c) 2026-2027 **dzpsy**. Released under the [MIT License](LICENSE).
+
+Third-party tools remain under their respective licenses:
+- **NVIDIA Profile Inspector v3.0.2.1** — Orbmu2k (MIT License)
+- **NVCleanstall 1.19.0** — TechPowerUp
+- **Intel PresentMon v2.6.1** — Intel Corporation (MIT License)
+- **Wagnardsoft ISLC recommended thresholds** — referenced from Wagnardsoft forums

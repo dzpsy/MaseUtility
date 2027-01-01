@@ -28,7 +28,7 @@ public sealed class MaseUserProfile
     public PerformanceTier Tier { get; set; } = PerformanceTier.MidTier;
     public AppTheme Theme { get; set; } = AppTheme.StealthDark;
     public int IslcStandbyThresholdMb { get; set; } = 1024;
-    public int IslcFreeThresholdMb { get; set; } = 1024;
+    public int IslcFreeThresholdMb { get; set; } = 2048;
     public MaseProfileNipDto Nip { get; set; } = new();
     public Dictionary<string, bool> Tweaks { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }

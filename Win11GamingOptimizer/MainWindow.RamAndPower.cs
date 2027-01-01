@@ -115,6 +115,197 @@ public partial class MainWindow
         }
     }
 
+    private void InitIslcAutoSettingsUi()
+    {
+        if (TxtStandbyThresholdMb == null || TxtFreeThresholdMb == null || TxtIslcTimerMs == null) return;
+
+        var rec = RamOptimizerService.GetRecommendedIslcSettings(_hw.RamTotalGb);
+        if (TxtIslcRecBadge != null)
+        {
+            TxtIslcRecBadge.Text = Localizer.T(
+                $"Auto erkannt ({_hw.RamTotalGb:0.#} GB RAM → {rec.TierLabel}-Profil, Wagnardsoft): Standby ≥ {rec.StandbyThresholdMb} MB · Frei < {rec.FreeThresholdMb} MB · Timer {rec.TimerResolutionMs:0.#} ms",
+                $"Auto-detected ({_hw.RamTotalGb:0.#} GB RAM -> {rec.TierLabel} tier, Wagnardsoft): Standby >= {rec.StandbyThresholdMb} MB · Free < {rec.FreeThresholdMb} MB · Timer {rec.TimerResolutionMs:0.#} ms");
+        }
+
+        var saved = SuppressThemePersistence ? null : ThemeManagerService.LoadIslcSettings();
+
+        _islcUiReady = false;
+        try
+        {
+            if (saved != null && saved.UserCustomized)
+            {
+                TxtStandbyThresholdMb.Text = saved.StandbyThresholdMb.ToString();
+                TxtFreeThresholdMb.Text = saved.FreeThresholdMb.ToString();
+                TxtIslcTimerMs.Text = saved.TimerResolutionMs.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+            }
+            else
+            {
+                TxtStandbyThresholdMb.Text = rec.StandbyThresholdMb.ToString();
+                TxtFreeThresholdMb.Text = rec.FreeThresholdMb.ToString();
+                TxtIslcTimerMs.Text = rec.TimerResolutionMs.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+            }
+
+            bool autoClean = saved?.AutoCleanerEnabled ?? false;
+            ChkAutoStandbyCleaner.IsChecked = autoClean;
+            TxtAutoCleanerStatus.Text = autoClean
+                ? Localizer.T(
+                    "Aktiv — überwacht alle 1,5s Standby- & freien RAM (30s Cooldown).",
+                    "Active — checks standby and free RAM every 1.5s (30s cooldown).")
+                : Localizer.T(
+                    "Aus — kein automatischer Eingriff.",
+                    "Off — no automatic purging.");
+
+            bool timerOn = saved?.TimerResolutionEnabled ?? false;
+            if (ChkIslcTimerRes != null)
+                ChkIslcTimerRes.IsChecked = timerOn;
+
+            if (!SuppressThemePersistence && timerOn)
+            {
+                ApplyIslcTimerResolution(enable: true, persist: false);
+            }
+            else if (TxtIslcTimerStatus != null)
+            {
+                var (ok, _, _, curMs) = RamOptimizerService.QueryTimerResolution();
+                TxtIslcTimerStatus.Text = ok
+                    ? Localizer.T(
+                        $"Aus — aktueller System-Timer: {curMs:0.00} ms (Ziel-Empfehlung: 0,5 ms).",
+                        $"Off -- current system timer: {curMs:0.00} ms (recommended target: 0.5 ms).")
+                    : Localizer.S("S.Ram.TimerResOff");
+            }
+        }
+        finally
+        {
+            _islcUiReady = true;
+        }
+    }
+
+    private double ParseIslcTimerMs(double fallback = 0.5)
+    {
+        if (TxtIslcTimerMs == null) return fallback;
+        var normalized = TxtIslcTimerMs.Text.Trim().Replace(',', '.');
+        if (double.TryParse(normalized, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ms))
+            return Math.Clamp(ms, 0.5, 15.6);
+        return fallback;
+    }
+
+    private void PersistIslcSettings(bool? setCustomized = null)
+    {
+        if (SuppressThemePersistence) return;
+        var prev = ThemeManagerService.LoadIslcSettings();
+        var rec = RamOptimizerService.GetRecommendedIslcSettings(_hw.RamTotalGb);
+        int sb = int.TryParse(TxtStandbyThresholdMb?.Text.Trim(), out var sbVal) ? sbVal : rec.StandbyThresholdMb;
+        int fr = int.TryParse(TxtFreeThresholdMb?.Text.Trim(), out var frVal) ? frVal : rec.FreeThresholdMb;
+        double timerMs = ParseIslcTimerMs(rec.TimerResolutionMs);
+
+        ThemeManagerService.SaveIslcSettings(new IslcSettingsData
+        {
+            AutoCleanerEnabled = ChkAutoStandbyCleaner?.IsChecked == true,
+            UserCustomized = setCustomized ?? (prev?.UserCustomized ?? false),
+            StandbyThresholdMb = sb,
+            FreeThresholdMb = fr,
+            TimerResolutionEnabled = ChkIslcTimerRes?.IsChecked == true,
+            TimerResolutionMs = timerMs
+        });
+    }
+
+    private void IslcThreshold_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (!_islcUiReady) return;
+        PersistIslcSettings(setCustomized: true);
+
+        if (_islcTimerActive && ReferenceEquals(sender, TxtIslcTimerMs) && !SuppressThemePersistence)
+        {
+            var normalized = TxtIslcTimerMs.Text.Trim().Replace(',', '.');
+            if (double.TryParse(normalized, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ms)
+                && ms >= 0.5 && ms <= 15.6)
+            {
+                ApplyIslcTimerResolution(enable: true, persist: false);
+            }
+        }
+    }
+
+    private void ApplyIslcAutoRecommendation_Click(object sender, RoutedEventArgs e)
+    {
+        var rec = RamOptimizerService.GetRecommendedIslcSettings(_hw.RamTotalGb);
+        _islcUiReady = false;
+        try
+        {
+            TxtStandbyThresholdMb.Text = rec.StandbyThresholdMb.ToString();
+            TxtFreeThresholdMb.Text = rec.FreeThresholdMb.ToString();
+            TxtIslcTimerMs.Text = rec.TimerResolutionMs.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        }
+        finally
+        {
+            _islcUiReady = true;
+        }
+
+        if (_islcTimerActive && !SuppressThemePersistence)
+        {
+            ApplyIslcTimerResolution(enable: true, persist: false);
+        }
+
+        PersistIslcSettings(setCustomized: false);
+        var msg = Localizer.T(
+            $"Wagnardsoft-Empfehlung ({rec.TierLabel}) übernommen: Standby ≥ {rec.StandbyThresholdMb} MB, Frei < {rec.FreeThresholdMb} MB, Timer {rec.TimerResolutionMs:0.#} ms.",
+            $"Applied Wagnardsoft defaults ({rec.TierLabel}): Standby >= {rec.StandbyThresholdMb} MB, Free < {rec.FreeThresholdMb} MB, Timer {rec.TimerResolutionMs:0.#} ms.");
+        FooterStatusText.Text = msg;
+        _logger.Log(msg);
+    }
+
+    private void IslcTimerResToggle_Click(object sender, RoutedEventArgs e)
+    {
+        bool enable = ChkIslcTimerRes.IsChecked == true;
+        ApplyIslcTimerResolution(enable, persist: true);
+    }
+
+    private void ApplyIslcTimerResolution(bool enable, bool persist)
+    {
+        double targetMs = ParseIslcTimerMs(0.5);
+        if (SuppressThemePersistence)
+        {
+            if (TxtIslcTimerStatus != null)
+            {
+                TxtIslcTimerStatus.Text = enable
+                    ? Localizer.T($"Aktiv (Smoke-Test): {targetMs:0.##} ms", $"Active (Smoke Test): {targetMs:0.##} ms")
+                    : Localizer.S("S.Ram.TimerResOff");
+            }
+            return;
+        }
+
+        if (enable)
+        {
+            var (ok, actualMs, msg) = RamOptimizerService.SetProcessTimerResolution(targetMs, enable: true, _logger.Log);
+            _islcTimerActive = ok;
+            _islcActiveTimerMs = targetMs;
+            if (TxtIslcTimerStatus != null)
+            {
+                bool globalTimerOn = _tweaks.Any(t => t.Id == "global_timer_res" && t.SystemState == true);
+                string note = globalTimerOn
+                    ? string.Empty
+                    : Localizer.T(" · Hinweis: unter Win11 'Global Timer Resolution' aktivieren, damit alle Spiele profitieren.",
+                                  " · Tip: on Win11 enable 'Global Timer Resolution' so all games see this value.");
+                TxtIslcTimerStatus.Text = ok ? msg + note : msg;
+            }
+            if (!ok && ChkIslcTimerRes != null)
+                ChkIslcTimerRes.IsChecked = false;
+        }
+        else
+        {
+            var (_, actualMs, msg) = RamOptimizerService.SetProcessTimerResolution(_islcActiveTimerMs, enable: false, _logger.Log);
+            _islcTimerActive = false;
+            if (TxtIslcTimerStatus != null)
+            {
+                TxtIslcTimerStatus.Text = Localizer.T(
+                    $"Aus — aktueller System-Timer: {actualMs:0.00} ms (Ziel-Empfehlung: 0,5 ms).",
+                    $"Off -- current system timer: {actualMs:0.00} ms (recommended target: 0.5 ms).");
+            }
+            FooterStatusText.Text = msg;
+        }
+
+        if (persist)
+            PersistIslcSettings(setCustomized: null);
+    }
+
     private void AutoStandbyToggle_Click(object sender, RoutedEventArgs e)
     {
         bool active = ChkAutoStandbyCleaner.IsChecked == true;
@@ -125,6 +316,7 @@ public partial class MainWindow
             : Localizer.T(
                 "Aus — kein automatischer Eingriff.",
                 "Off — no automatic purging.");
+        PersistIslcSettings(setCustomized: null);
         _logger.Log(Localizer.T(
             $"ISLC Auto-Cleaner {(active ? "aktiviert" : "deaktiviert")}.",
             $"ISLC auto-cleaner {(active ? "enabled" : "disabled")}."));

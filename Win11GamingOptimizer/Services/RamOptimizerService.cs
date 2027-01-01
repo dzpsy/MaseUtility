@@ -9,6 +9,12 @@ using Win11GamingOptimizer.Models;
 
 namespace Win11GamingOptimizer.Services;
 
+public sealed record IslcRecommendation(
+    string TierLabel,
+    int StandbyThresholdMb,
+    int FreeThresholdMb,
+    double TimerResolutionMs);
+
 public static class RamOptimizerService
 {
     private const int SystemMemoryListInformation = 80;
@@ -78,6 +84,18 @@ public static class RamOptimizerService
         ref int SystemInformation,
         int SystemInformationLength);
 
+    [DllImport("ntdll.dll")]
+    private static extern int NtQueryTimerResolution(
+        out uint MinimumResolution,
+        out uint MaximumResolution,
+        out uint CurrentResolution);
+
+    [DllImport("ntdll.dll")]
+    private static extern int NtSetTimerResolution(
+        uint DesiredResolution,
+        bool SetResolution,
+        out uint CurrentResolution);
+
     [DllImport("advapi32.dll", SetLastError = true)]
     private static extern bool OpenProcessToken(IntPtr ProcessHandle, uint DesiredAccess, out IntPtr TokenHandle);
 
@@ -113,6 +131,69 @@ public static class RamOptimizerService
     {
         if (string.IsNullOrWhiteSpace(processName)) return true;
         return ProtectedProcesses.Contains(processName.Trim());
+    }
+
+    public static IslcRecommendation GetRecommendedIslcSettings(double ramTotalGb)
+    {
+        if (ramTotalGb >= 48.0) return new IslcRecommendation("64 GB+", 4096, 8192, 0.5);
+        if (ramTotalGb >= 24.0) return new IslcRecommendation("32 GB", 2048, 4096, 0.5);
+        return new IslcRecommendation("16 GB", 1024, 2048, 0.5);
+    }
+
+    public static (bool Success, double MinMs, double MaxMs, double CurrentMs) QueryTimerResolution()
+    {
+        try
+        {
+            int rc = NtQueryTimerResolution(out uint minUnits, out uint maxUnits, out uint curUnits);
+            if (rc != 0) return (false, 0, 0, 0);
+            return (true, minUnits / 10000.0, maxUnits / 10000.0, curUnits / 10000.0);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[RamOptimizerService] QueryTimerResolution failed: {ex.Message}");
+            return (false, 0, 0, 0);
+        }
+    }
+
+    public static (bool Success, double ActualMs, string Message) SetProcessTimerResolution(
+        double desiredMs,
+        bool enable,
+        Action<string>? log = null)
+    {
+        try
+        {
+            double clamped = Math.Clamp(desiredMs, 0.5, 15.6);
+            uint units = (uint)Math.Clamp(Math.Round(clamped * 10000.0), 5000, 156250);
+            int rc = NtSetTimerResolution(units, enable, out uint actualUnits);
+            double actualMs = actualUnits / 10000.0;
+            if (rc != 0)
+            {
+                var err = Localizer.T(
+                    $"Timer-Resolution konnte nicht gesetzt werden (NTSTATUS 0x{rc:X8}).",
+                    $"Could not change timer resolution (NTSTATUS 0x{rc:X8}).");
+                log?.Invoke(err);
+                return (false, actualMs, err);
+            }
+
+            var msg = enable
+                ? Localizer.T(
+                    $"Timer-Resolution aktiv: {actualMs:0.00} ms (Ziel {clamped:0.##} ms, solange Mase Utility läuft).",
+                    $"Timer resolution active: {actualMs:0.00} ms (target {clamped:0.##} ms while Mase Utility is open).")
+                : Localizer.T(
+                    $"Timer-Resolution freigegeben (aktuell: {actualMs:0.00} ms).",
+                    $"Timer resolution released (current: {actualMs:0.00} ms).");
+            log?.Invoke(msg);
+            return (true, actualMs, msg);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[RamOptimizerService] SetProcessTimerResolution failed: {ex.Message}");
+            var err = Localizer.T(
+                $"Timer-Resolution Fehler: {ex.Message}",
+                $"Timer resolution error: {ex.Message}");
+            log?.Invoke(err);
+            return (false, 0, err);
+        }
     }
 
     public static RamDetailedSnapshot GetDetailedSnapshot()

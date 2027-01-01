@@ -10,8 +10,11 @@
     <ApplicationIcon>Assets\mase_logo.ico</ApplicationIcon>
     <AssemblyName>MaseUtility</AssemblyName>
     <RootNamespace>Win11GamingOptimizer</RootNamespace>
-    <Version>0.11.0</Version>
+    <Version>0.11.1</Version>
     <Product>Mase Utility</Product>
+    <Authors>dzpsy</Authors>
+    <Company>dzpsy</Company>
+    <Copyright>Copyright © 2026-2027 dzpsy. All rights reserved.</Copyright>
     <Description>Mase Utility — Windows 11 24H2/25H2 Gaming &amp; Stability Utility</Description>
     <SatelliteResourceLanguages>en;de</SatelliteResourceLanguages>
   </PropertyGroup>
