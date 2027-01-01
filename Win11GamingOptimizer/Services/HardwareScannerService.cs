@@ -323,36 +323,67 @@ public static class HardwareScannerService
 
     private static void DetectBitLockerStatus(HardwareInfo info, Action<string>? log)
     {
-        try
+        var sysDrive = (Path.GetPathRoot(Environment.SystemDirectory) ?? "C:").TrimEnd('\\');
+        var wmiTask = Task.Run<(bool Found, bool Encrypted, string? Error)>(() =>
         {
-            var sysDrive = (Path.GetPathRoot(Environment.SystemDirectory) ?? "C:").TrimEnd('\\');
-            var scope = new ManagementScope(@"\\.\root\CIMV2\Security\MicrosoftVolumeEncryption");
-            scope.Connect();
-            using var searcher = new ManagementObjectSearcher(
-                scope,
-                new ObjectQuery($"SELECT ProtectionStatus, ConversionStatus FROM Win32_EncryptableVolume WHERE DriveLetter = '{sysDrive}'"));
-
-            foreach (ManagementObject obj in searcher.Get())
+            try
             {
-                var prot = Convert.ToInt32(obj["ProtectionStatus"] ?? 0);
-                var conv = Convert.ToInt32(obj["ConversionStatus"] ?? 0);
-                bool encrypted = prot == 1 || conv == 1;
-                info.BitLockerEnabled = encrypted;
-                info.BitLockerStatusText = encrypted
-                    ? Localizer.T("Aktiviert (Verschlüsselt)", "Enabled (Encrypted)")
-                    : Localizer.T("Deaktiviert", "Disabled");
-                return;
+                var connOpts = new ConnectionOptions { Timeout = TimeSpan.FromSeconds(2) };
+                var scope = new ManagementScope(@"\\.\root\CIMV2\Security\MicrosoftVolumeEncryption", connOpts);
+                scope.Connect();
+                var enumOpts = new System.Management.EnumerationOptions
+                {
+                    Timeout = TimeSpan.FromSeconds(2),
+                    ReturnImmediately = true
+                };
+                using var searcher = new ManagementObjectSearcher(
+                    scope,
+                    new ObjectQuery($"SELECT ProtectionStatus, ConversionStatus FROM Win32_EncryptableVolume WHERE DriveLetter = '{sysDrive}'"),
+                    enumOpts);
+
+                foreach (ManagementObject obj in searcher.Get())
+                {
+                    var prot = Convert.ToInt32(obj["ProtectionStatus"] ?? 0);
+                    var conv = Convert.ToInt32(obj["ConversionStatus"] ?? 0);
+                    return (true, prot == 1 || conv == 1, null);
+                }
+                return (false, false, null);
             }
-        }
-        catch (Exception ex)
+            catch (Exception ex)
+            {
+                return (false, false, ex.Message);
+            }
+        });
+
+        bool completed = wmiTask.Wait(2500);
+        if (!completed)
         {
-            log?.Invoke(Localizer.T($"BitLocker WMI-Check Hinweis: {ex.Message}", $"BitLocker WMI check note: {ex.Message}"));
+            log?.Invoke(Localizer.T(
+                "BitLocker WMI-Check Timeout (>2.5 s) — übersprungen.",
+                "BitLocker WMI check timed out (>2.5 s) -- skipped."));
+            info.BitLockerEnabled = null;
+            info.BitLockerStatusText = Localizer.T("Unbekannt / Home", "Unknown / Home");
+            return;
+        }
+
+        var (found, encryptedWmi, wmiErr) = wmiTask.Result;
+        if (found)
+        {
+            info.BitLockerEnabled = encryptedWmi;
+            info.BitLockerStatusText = encryptedWmi
+                ? Localizer.T("Aktiviert (Verschlüsselt)", "Enabled (Encrypted)")
+                : Localizer.T("Deaktiviert", "Disabled");
+            return;
+        }
+
+        if (!string.IsNullOrEmpty(wmiErr))
+        {
+            log?.Invoke(Localizer.T($"BitLocker WMI-Check Hinweis: {wmiErr}", $"BitLocker WMI check note: {wmiErr}"));
         }
 
         try
         {
-            var sysDrive = (Path.GetPathRoot(Environment.SystemDirectory) ?? "C:").TrimEnd('\\');
-            var res = CommandRunner.Run("manage-bde.exe", $"-status {sysDrive}", 10000);
+            var res = CommandRunner.Run("manage-bde.exe", $"-status {sysDrive}", 3000);
             if (res.Success && !string.IsNullOrWhiteSpace(res.StdOut))
             {
                 bool encrypted = res.StdOut.Contains("Protection On", StringComparison.OrdinalIgnoreCase)

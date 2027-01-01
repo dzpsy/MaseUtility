@@ -21,18 +21,25 @@ public sealed record UpdateCheckResult(
 
 public static partial class UpdateService
 {
-    public const string CurrentVersion = "0.10.0-alpha";
+    public const string CurrentVersion = "0.10.1-alpha";
     public const string DefaultUpdateRepo = "dzpsy/MaseUtility";
 
     public static string CurrentChangelog => Localizer.T(
-        "Mase Utility v0.10.0-alpha (Testphase)\n" +
+        "Mase Utility v0.10.1-alpha (Testphase)\n" +
         "──────────────────────────────────────────────\n" +
-        "• Neu in v0.10.0-alpha:\n" +
-        "  - Windows-Installer (Inno Setup) mit Deutsch/Englisch-Auswahl\n" +
-        "  - Vollständige Übersetzung der App (DE / EN) mit Umschalter in der App\n" +
-        "  - Installer-fähiges Auto-Update (lädt Setup.exe, prüft SHA-256 Pflicht, installiert leise)\n" +
-        "  - Englisches GitHub-Repository & Release-Notizen\n" +
-        "• 42 umkehrbare Windows-11-Gaming-Tweaks (3-stufiges Safety-Badge)\n" +
+        "• Neu in v0.10.1-alpha:\n" +
+        "  - Neuer Tab 'Benchmark & Diagnose': nativer System-Test (Timer-Jitter, CPU-Konstanz,\n" +
+        "    DPC/Interrupts, RAM), Intel PresentMon v2.6.1 Ingame-FPS-Aufnahme mit Frametime-Graph\n" +
+        "    und automatische Bottleneck-Diagnose\n" +
+        "  - 10 Tabs & 22 einklappbare Unterpunkte für deutlich bessere Übersicht\n" +
+        "  - Neue, kompakte Hardware-Profil-Karte mit 3 KPI-Diff-Kacheln & Details-Drawer\n" +
+        "  - Stealth Änderungs-Vorschau zeigt vor dem Anwenden exakt betroffene Registry-/System-Ziele\n" +
+        "  - Alle System-Meldungen im einheitlichen Stealth-Design (keine Win32-MessageBox mehr)\n" +
+        "  - Power-Modus-Fix: Energiesparen- vs. Gaming-Button zeigt jetzt exakt den aktiven Plan\n" +
+        "  - Katalog auf 44 Tweaks erweitert: Win32PrioritySeparation-Profilwahl (0x26/0x2A/0x18/0x02),\n" +
+        "    erweiterte Datenschutz-Policies, Edge-Sidebar/Shopping aus & Explorer-Speedup\n" +
+        "  - BitLocker-WMI-Timeout (2,5 s) verhindert Hänger beim Start-Scan\n" +
+        "• 44 umkehrbare Windows-11-Gaming-Tweaks (3-stufiges Safety-Badge)\n" +
         "• 6 Hardware-Profile & profilabhängiger Optimization Score (Tweaks/750 + Hardware/250)\n" +
         "• RAM-Optimierung Tab: Live-Kernel-Breakdown, nativer ISLC-Standby-Cleaner,\n" +
         "  SYNEZ 6-Punkte-Check, Top-Verbraucher & Autostart-Manager\n" +
@@ -42,15 +49,22 @@ public static partial class UpdateService
         "• Schnellstart-Cache (kein wiederholter Vollscan bis zum nächsten Windows-Neustart)\n" +
         "• Stealth Dark & White Mode mit benutzerdefiniertem M-Logo\n" +
         "• GitHub-Releases Auto-Update (Standard-Repo: dzpsy/MaseUtility) mit SHA-256-Prüfung",
-        "Mase Utility v0.10.0-alpha\n" +
+        "Mase Utility v0.10.1-alpha\n" +
         "──────────────────────────────────────────────\n" +
-        "New in v0.10.0-alpha:\n" +
-        "- Windows installer (Inno Setup) with German and English setup language\n" +
-        "- Full German and English UI with an in-app language switch\n" +
-        "- Installer-aware auto-updates (downloads setup, requires SHA-256 match, updates silently)\n" +
-        "- English README, repository description, and release notes\n\n" +
+        "New in v0.10.1-alpha:\n" +
+        "- New Benchmark & Diagnosis tab: native system test (timer jitter, CPU consistency,\n" +
+        "  DPC/interrupts, RAM), Intel PresentMon v2.6.1 in-game FPS/frametime capture with\n" +
+        "  dual frametime graph, and automatic bottleneck diagnosis\n" +
+        "- Reorganized navigation into 10 tabs with 22 collapsible sub-sections\n" +
+        "- Redesigned Hardware Profile card with 3 KPI diff tiles and a collapsible details drawer\n" +
+        "- Change preview modal listing every exact registry/command target before applying\n" +
+        "- Unified in-app dialogs replacing native Windows message boxes\n" +
+        "- Fixed active button highlighting between Power Saver and Gaming modes\n" +
+        "- Expanded catalog to 44 tweaks: Win32PrioritySeparation profile selector (0x26/0x2A/0x18/0x02),\n" +
+        "  privacy GPO tweaks, Edge sidebar/shopping disable, and optional Explorer speedup\n" +
+        "- Added a 2.5s timeout guard to the BitLocker WMI check so scans never stall\n\n" +
         "Core features:\n" +
-        "- 42 reversible Windows 11 tweaks with safety labels\n" +
+        "- 44 reversible Windows 11 tweaks with safety labels\n" +
         "- 6 hardware profiles and profile-based optimization score (Tweaks/750 + Hardware/250)\n" +
         "- RAM tools: memory breakdown, standby list cleaner, 6-point check, top processes, startup manager\n" +
         "- Power plan manager: list, activate, delete custom plans, .pow import/export, custom gaming plan\n" +

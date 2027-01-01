@@ -240,7 +240,7 @@ public partial class App : Application
 
             // 2. Tweak Catalog + CheckState callbacks (read-only!)
             var tweaks = TweakCatalogService.BuildCatalog(hw);
-            Check(tweaks.Count == 42, "Tweak catalog count", $"count={tweaks.Count}");
+            Check(tweaks.Count == 44, "Tweak catalog count", $"count={tweaks.Count}");
 
             int checkErrors = 0;
             foreach (var t in tweaks)
@@ -542,7 +542,7 @@ public partial class App : Application
                     Localizer.SetCurrent(origLangForProfile);
                 }
                 bool profileOk = imported.Success
-                                 && imported.MatchedTweaks.Count == 42
+                                 && imported.MatchedTweaks.Count == 44
                                  && imported.Profile != null
                                  && imported.Profile.Nip.SyncMode == NipSyncMode.OriginalNip
                                  && imported.Profile.Nip.FpsCapMode == NipFpsCapMode.Custom
@@ -561,7 +561,7 @@ public partial class App : Application
                                    && !StartupScanCacheService.IsBootSessionMatch(nowBoot.AddMinutes(-20), nowBoot);
                 bool cacheOk = cacheLoaded
                                && cached != null
-                               && cached.TweakStates.Count == 42
+                               && cached.TweakStates.Count == 44
                                && cached.PowerPlans.Count == powerPlans.Count
                                && cached.SynezScore.Checks.Count == 6
                                && bootMatchOk;
@@ -576,7 +576,7 @@ public partial class App : Application
                 try { if (File.Exists(tempCachePath)) File.Delete(tempCachePath); } catch { }
             }
 
-            // 15. Localization checks: DE/EN ResourceDictionaries, 42 tweaks & presets, zero umlauts in English
+            // 15. Localization checks: DE/EN ResourceDictionaries, 44 tweaks & presets, zero umlauts in English
             var origLang = Localizer.Current;
             try
             {
@@ -598,7 +598,7 @@ public partial class App : Application
                 var enTweaks = TweakCatalogService.BuildCatalog(hw);
                 var enPreset = HardwarePresetService.BuildPreset(DeviceFormFactor.Desktop, PerformanceTier.MidTier, hw, enTweaks);
 
-                bool tweakCountOk = deTweaks.Count == 42 && enTweaks.Count == 42;
+                bool tweakCountOk = deTweaks.Count == 44 && enTweaks.Count == 44;
                 int sameTitles = deTweaks.Zip(enTweaks, (d, en) => string.Equals(d.Title, en.Title, StringComparison.Ordinal)).Count(x => x);
                 var enCodeUmlauts = enTweaks
                     .Where(t => (t.Title + t.ShortDescription + t.WhyOn + t.WhyOff).IndexOfAny(umlauts) >= 0)
@@ -619,24 +619,96 @@ public partial class App : Application
             // 16. Installer-aware UpdateService asset selection & SHA-256 matching (offline)
             var releaseAssets = new List<(string Name, string Url)>
             {
-                ("MaseUtility.exe", "https://github.com/dzpsy/MaseUtility/releases/download/v0.10.0-alpha/MaseUtility.exe"),
-                ("MaseUtility-Setup-0.10.0-alpha.exe", "https://github.com/dzpsy/MaseUtility/releases/download/v0.10.0-alpha/MaseUtility-Setup-0.10.0-alpha.exe")
+                ("MaseUtility.exe", "https://github.com/dzpsy/MaseUtility/releases/download/v0.10.1-alpha/MaseUtility.exe"),
+                ("MaseUtility-Setup-0.10.1-alpha.exe", "https://github.com/dzpsy/MaseUtility/releases/download/v0.10.1-alpha/MaseUtility-Setup-0.10.1-alpha.exe")
             };
             var pickSetup = UpdateService.SelectReleaseAsset(releaseAssets, isInstalledBuild: true);
             var pickPortable = UpdateService.SelectReleaseAsset(releaseAssets, isInstalledBuild: false);
             var sampleSums =
                 "1111111111111111111111111111111111111111111111111111111111111111  MaseUtility.exe\n" +
-                "2222222222222222222222222222222222222222222222222222222222222222  MaseUtility-Setup-0.10.0-alpha.exe\n";
-            bool shaSetupOk = UpdateService.ExtractSha256ForAsset(sampleSums, "MaseUtility-Setup-0.10.0-alpha.exe")
+                "2222222222222222222222222222222222222222222222222222222222222222  MaseUtility-Setup-0.10.1-alpha.exe\n";
+            bool shaSetupOk = UpdateService.ExtractSha256ForAsset(sampleSums, "MaseUtility-Setup-0.10.1-alpha.exe")
                               == "2222222222222222222222222222222222222222222222222222222222222222";
             bool shaPortableOk = UpdateService.ExtractSha256ForAsset(sampleSums, "MaseUtility.exe")
                                  == "1111111111111111111111111111111111111111111111111111111111111111";
-            bool bumpCheck = UpdateService.IsNewerVersion("0.9.1-alpha", "0.10.0-alpha");
-            Check(pickSetup.IsSetupAsset && pickSetup.AssetName == "MaseUtility-Setup-0.10.0-alpha.exe"
+            bool bumpCheck = UpdateService.IsNewerVersion("0.10.0-alpha", "0.10.1-alpha");
+            Check(pickSetup.IsSetupAsset && pickSetup.AssetName == "MaseUtility-Setup-0.10.1-alpha.exe"
                   && !pickPortable.IsSetupAsset && pickPortable.AssetName == "MaseUtility.exe"
                   && shaSetupOk && shaPortableOk && bumpCheck,
                 "Installer-aware UpdateService asset & SHA-256 selection verified (offline)",
                 $"setup={pickSetup.AssetName}, portable={pickPortable.AssetName}, shaOk={shaSetupOk && shaPortableOk}, bump={bumpCheck}");
+
+            // 17. BenchmarkService, PresentMon CSV parser & Bottleneck Diagnosis (read-only temp files)
+            var tempBenchDir = Path.Combine(Path.GetTempPath(), $"MaseUtility_SelfTest_Bench_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(tempBenchDir);
+            try
+            {
+                var (_, _, timerCur) = BenchmarkService.QueryTimerResolution();
+                bool timerOk = timerCur > 0 && timerCur <= 32.0;
+
+                var q1 = BenchmarkService.RunQuickSelfTestBenchmark(hw);
+                var q2 = BenchmarkService.RunQuickSelfTestBenchmark(hw);
+                var sysCmp = BenchmarkService.CompareSystem(q1, q2);
+                var storePath = Path.Combine(tempBenchDir, "bench.json");
+                BenchmarkService.SaveStore(new BenchmarkStore { SystemBaseline = q1, SystemLatest = q2 }, storePath);
+                var reloaded = BenchmarkService.LoadStore(storePath);
+                bool storeOk = reloaded.SystemBaseline != null && reloaded.SystemLatest != null && !string.IsNullOrWhiteSpace(sysCmp.VerdictTitle);
+
+                // Synthetic PresentMon v2 GPU-bound CSV with dwm.exe noise + 2 stutter spikes
+                var gpuCsv = Path.Combine(tempBenchDir, "gpu_bound.csv");
+                var gpuLines = new List<string> { "Application,FrameTime,CPUBusy,GPUBusy" };
+                for (int i = 0; i < 60; i++)
+                {
+                    gpuLines.Add("dwm.exe,16.6,1.2,0.8");
+                    double ft = (i == 15 || i == 40) ? 34.0 : 8.0;
+                    double gb = (i == 15 || i == 40) ? 33.0 : 7.6;
+                    gpuLines.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture, "TestGame.exe,{0:0.0},3.5,{1:0.0}", ft, gb));
+                }
+                File.WriteAllLines(gpuCsv, gpuLines);
+                var gpuRes = PresentMonService.ParsePresentMonCsv(gpuCsv, "Baseline", null, 240);
+                bool gpuOk = gpuRes.ProcessName == "TestGame.exe"
+                             && gpuRes.AvgFps > 90 && gpuRes.AvgFps < 130
+                             && gpuRes.StutterPercent > 0
+                             && gpuRes.Bottleneck == BottleneckKind.GpuBound
+                             && gpuRes.ChartFrameTimesMs.Count > 10;
+
+                // Synthetic PresentMon v2 CPU-bound CSV
+                var cpuCsv = Path.Combine(tempBenchDir, "cpu_bound.csv");
+                var cpuLines = new List<string> { "Application,FrameTime,CPUBusy,GPUBusy" };
+                for (int i = 0; i < 50; i++)
+                {
+                    cpuLines.Add("TestGame.exe,10.0,9.4,4.2");
+                }
+                File.WriteAllLines(cpuCsv, cpuLines);
+                var cpuRes = PresentMonService.ParsePresentMonCsv(cpuCsv, "After", "TestGame.exe", 240);
+                bool cpuOk = cpuRes.Bottleneck == BottleneckKind.CpuBound;
+
+                var origLangDiag = Localizer.Current;
+                List<BottleneckDiagnosisItem> enDiag;
+                try
+                {
+                    Localizer.SetCurrent(AppLanguage.English);
+                    enDiag = BenchmarkService.BuildBottleneckDiagnosis(hw, tweaks, q2, gpuRes);
+                }
+                finally
+                {
+                    Localizer.SetCurrent(origLangDiag);
+                }
+                char[] umlautsCheck = ['ä', 'ö', 'ü', 'ß', 'Ä', 'Ö', 'Ü'];
+                bool diagClean = enDiag.Count >= 4 && enDiag.All(d =>
+                    (d.Title + d.Explanation + d.SeverityBadge + d.ActionLabel).IndexOfAny(umlautsCheck) < 0);
+
+                bool newTweaksOk = tweaks.Any(t => t.Id == "privacy_activity_input_off")
+                                   && tweaks.Any(t => t.Id == "explorer_speedup")
+                                   && TweakCatalogService.ReadWin32PrioritySeparation() >= 0;
+                Check(timerOk && storeOk && gpuOk && cpuOk && diagClean && newTweaksOk,
+                    "BenchmarkService, PresentMon CSV parser, new Debloat/Win32 tweaks & Diagnosis verified",
+                    $"timer={timerOk}, store={storeOk}, gpuBound={gpuOk}, cpuBound={cpuOk}, enDiagClean={diagClean} (n={enDiag.Count}), newTweaks={newTweaksOk}");
+            }
+            finally
+            {
+                try { Directory.Delete(tempBenchDir, true); } catch { }
+            }
 
             // Cleanup temp NPI folder
             try { Directory.Delete(tempNpi, true); } catch { }

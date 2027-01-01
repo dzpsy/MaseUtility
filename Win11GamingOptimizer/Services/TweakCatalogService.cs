@@ -265,11 +265,15 @@ public static class TweakCatalogService
                     "Windows-Standard (2) ist für Multitasking/Rendering ausgewogener; bei Bedarf direkt vergleichbar.",
                     "Windows default (2) is more balanced for multitasking and rendering; easy to compare."),
                 TechnicalSummary = Localizer.T(
-                    @"HKLM\SYSTEM\CurrentControlSet\Control\PriorityControl → Win32PrioritySeparation = 38 (Standard: 2)",
-                    @"HKLM\SYSTEM\CurrentControlSet\Control\PriorityControl → Win32PrioritySeparation = 38 (default: 2)"),
-                CheckState = () => RegistryHelper.ReadDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\PriorityControl", "Win32PrioritySeparation") == 38,
-                Apply = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\PriorityControl", "Win32PrioritySeparation", 38); log(Localizer.T("Win32PrioritySeparation auf 38 (0x26) gesetzt.", "Win32PrioritySeparation set to 38 (0x26).")); return true; },
-                Revert = log => { RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\PriorityControl", "Win32PrioritySeparation", 2); log(Localizer.T("Win32PrioritySeparation auf Standard (2) gesetzt.", "Win32PrioritySeparation reset to default (2).")); return true; }
+                    @"HKLM\SYSTEM\CurrentControlSet\Control\PriorityControl → Win32PrioritySeparation = 38 / 0x26 (auch 0x2A / 0x18 wählbar, Standard: 2)",
+                    @"HKLM\SYSTEM\CurrentControlSet\Control\PriorityControl → Win32PrioritySeparation = 38 / 0x26 (also 0x2A / 0x18 selectable, default: 2)"),
+                CheckState = () =>
+                {
+                    var cur = ReadWin32PrioritySeparation();
+                    return cur is 38 or 42 or 26 or 24;
+                },
+                Apply = log => WriteWin32PrioritySeparation(38, log),
+                Revert = log => WriteWin32PrioritySeparation(2, log)
             },
             new()
             {
@@ -1447,38 +1451,45 @@ public static class TweakCatalogService
                 Id = "edge_background_off",
                 Category = TweakCategory.Debloat,
                 Title = Localizer.T(
-                    "Microsoft Edge Startup-Boost & Hintergrundmodus aus",
-                    "Disable Microsoft Edge startup boost & background mode"),
+                    "Microsoft Edge Startup-Boost, Hintergrund & Sidebar aus",
+                    "Disable Microsoft Edge startup boost, background & sidebar"),
                 ShortDescription = Localizer.T(
-                    "Verhindert 6–10 Edge-Prozesse im RAM nach jedem Systemstart.",
-                    "Prevents 6-10 Edge processes sitting in RAM after every boot."),
+                    "Verhindert 6–10 Edge-Prozesse im RAM und schaltet Sidebar, Shopping & Web-Widget ab.",
+                    "Prevents 6-10 Edge processes sitting in RAM and disables sidebar, shopping & web widget."),
                 Recommendation = RecommendationLevel.RecommendedOn,
                 Safety = SafetyLevel.Safe,
                 SafetyNote = Localizer.T(
                     "Offizielle Edge-Policies; Edge funktioniert beim Öffnen weiterhin ganz normal.",
                     "Official Edge policies; Edge still works normally when you open it."),
                 WhyOn = Localizer.T(
-                    "Selbst wenn Edge geschlossen ist, hält Windows 11 sonst mehrere Edge-Prozesse im Speicher vor.",
-                    "Otherwise Windows 11 keeps multiple Edge processes loaded in RAM even when Edge is closed."),
+                    "Selbst wenn Edge geschlossen ist, hält Windows 11 sonst mehrere Edge-Prozesse im Speicher vor. Sidebar, Shopping-Assistent & Web-Widget verbrauchen zusätzlich Ressourcen.",
+                    "Otherwise Windows 11 keeps multiple Edge processes loaded in RAM even when Edge is closed. Sidebar, shopping assistant & web widget add extra overhead."),
                 WhyOff = Localizer.T(
-                    "Nur anlassen, falls du Edge-Web-Apps im Hintergrund mit Push-Notifications nutzt.",
-                    "Only leave on if you run Edge web apps in the background with push notifications."),
-                TechnicalSummary = @"HKLM\SOFTWARE\Policies\Microsoft\Edge → StartupBoostEnabled=0, BackgroundModeEnabled=0",
+                    "Nur anlassen, falls du Edge-Sidebar oder Edge-Web-Apps im Hintergrund mit Push-Notifications nutzt.",
+                    "Only leave on if you use the Edge sidebar or background Edge web apps with push notifications."),
+                TechnicalSummary = @"HKLM\SOFTWARE\Policies\Microsoft\Edge → StartupBoostEnabled=0, BackgroundModeEnabled=0, HubsSidebarEnabled=0, EdgeShoppingAssistantEnabled=0, WebWidgetAllowed=0",
                 CheckState = () =>
                     RegistryHelper.ReadDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Edge", "StartupBoostEnabled") == 0 &&
-                    RegistryHelper.ReadDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Edge", "BackgroundModeEnabled") == 0,
+                    RegistryHelper.ReadDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Edge", "BackgroundModeEnabled") == 0 &&
+                    RegistryHelper.ReadDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Edge", "HubsSidebarEnabled") == 0,
                 Apply = log =>
                 {
                     RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Edge", "StartupBoostEnabled", 0);
                     RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Edge", "BackgroundModeEnabled", 0);
-                    log(Localizer.T("Edge Startup-Boost & Hintergrundmodus deaktiviert.", "Edge startup boost & background mode disabled."));
+                    RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Edge", "HubsSidebarEnabled", 0);
+                    RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Edge", "EdgeShoppingAssistantEnabled", 0);
+                    RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Edge", "WebWidgetAllowed", 0);
+                    log(Localizer.T("Edge Startup-Boost, Hintergrundmodus, Sidebar, Shopping & Web-Widget deaktiviert.", "Edge startup boost, background mode, sidebar, shopping & web widget disabled."));
                     return true;
                 },
                 Revert = log =>
                 {
                     RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Edge", "StartupBoostEnabled");
                     RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Edge", "BackgroundModeEnabled");
-                    log(Localizer.T("Edge Hintergrund-Policies entfernt.", "Edge background policies removed."));
+                    RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Edge", "HubsSidebarEnabled");
+                    RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Edge", "EdgeShoppingAssistantEnabled");
+                    RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Edge", "WebWidgetAllowed");
+                    log(Localizer.T("Edge Hintergrund- & Sidebar-Policies entfernt.", "Edge background & sidebar policies removed."));
                     return true;
                 }
             },
@@ -1626,6 +1637,111 @@ public static class TweakCatalogService
                     RegistryHelper.DeleteSubKeyTreeSafe(RegistryHive.CurrentUser, @"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}");
                     RegistryHelper.WriteString(RegistryHive.CurrentUser, @"Control Panel\Desktop", "MenuShowDelay", "400");
                     log(Localizer.T("Windows-11-Standard-Kontextmenü & MenuShowDelay=400 wiederhergestellt.", "Default Windows 11 context menu & MenuShowDelay=400 restored."));
+                    return true;
+                }
+            },
+            new()
+            {
+                Id = "privacy_activity_input_off",
+                Category = TweakCategory.Debloat,
+                Title = Localizer.T(
+                    "Activity Feed, Werbe-ID, App-Inventar & Startmenü-Websuche aus",
+                    "Disable Activity Feed, Ad ID, App Inventory & Start Web Search"),
+                ShortDescription = Localizer.T(
+                    "Offizielle Microsoft-Policies gegen Tracking, Cloud-Suche & Spotlight-Werbung.",
+                    "Official Microsoft policies to disable tracking, cloud search & Spotlight promos."),
+                Recommendation = RecommendationLevel.RecommendedOn,
+                Safety = SafetyLevel.Safe,
+                SafetyNote = Localizer.T(
+                    "Dokumentierte Windows-Gruppenrichtlinien — 100 % umkehrbar, beeinträchtigt weder Updates noch Anti-Cheat.",
+                    "Documented Windows Group Policies -- 100% reversible, does not affect updates or anti-cheat."),
+                WhyOn = Localizer.T(
+                    "Stoppt Activity Feed, Werbe-ID, AppCompat-Inventarisierung, Eingabe-Telemetrie, Websuche im Startmenü und Windows-Spotlight-Werbung.",
+                    "Stops Activity Feed, advertising ID, AppCompat inventory, input personalization telemetry, Start menu web search, and Spotlight promos."),
+                WhyOff = Localizer.T(
+                    "Nur ausschalten, falls du bewusst geräteübergreifenden Aktivitätenverlauf oder Bing-Websuche im Startmenü nutzt.",
+                    "Only turn off if you deliberately use cross-device activity history or Bing web search in the Start menu."),
+                TechnicalSummary = "Policies: EnableActivityFeed=0, AdvertisingInfo\\DisabledByGroupPolicy=1, AppCompat\\DisableInventory=1, InputPersonalization=0, DisableWebSearch=1, Spotlight=2",
+                CheckState = () =>
+                    RegistryHelper.ReadDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\System", "EnableActivityFeed") == 0 &&
+                    RegistryHelper.ReadDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo", "DisabledByGroupPolicy") == 1 &&
+                    RegistryHelper.ReadDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\Windows Search", "DisableWebSearch") == 1,
+                Apply = log =>
+                {
+                    RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\System", "EnableActivityFeed", 0);
+                    RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\System", "PublishUserActivities", 0);
+                    RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\System", "UploadUserActivities", 0);
+                    RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo", "DisabledByGroupPolicy", 1);
+                    RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\AppCompat", "AITEnable", 0);
+                    RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\AppCompat", "DisableInventory", 1);
+                    RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\InputPersonalization", "AllowInputPersonalization", 0);
+                    RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\InputPersonalization", "RestrictImplicitTextCollection", 1);
+                    RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\InputPersonalization", "RestrictImplicitInkCollection", 1);
+                    RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\Windows Search", "DisableWebSearch", 1);
+                    RegistryHelper.WriteDword(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\Windows Search", "ConnectedSearchUseWeb", 0);
+                    RegistryHelper.WriteDword(RegistryHive.CurrentUser, @"SOFTWARE\Policies\Microsoft\Windows\CloudContent", "ConfigureWindowsSpotlight", 2);
+                    RegistryHelper.WriteDword(RegistryHive.CurrentUser, @"SOFTWARE\Policies\Microsoft\Windows\CloudContent", "DisableWindowsSpotlightFeatures", 1);
+                    log(Localizer.T("Activity Feed, Werbe-ID, App-Inventar, Eingabe-Telemetrie, Websuche & Spotlight deaktiviert.", "Activity Feed, Ad ID, App Inventory, input telemetry, web search & Spotlight disabled."));
+                    return true;
+                },
+                Revert = log =>
+                {
+                    RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\System", "EnableActivityFeed");
+                    RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\System", "PublishUserActivities");
+                    RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\System", "UploadUserActivities");
+                    RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo", "DisabledByGroupPolicy");
+                    RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\AppCompat", "AITEnable");
+                    RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\AppCompat", "DisableInventory");
+                    RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\InputPersonalization", "AllowInputPersonalization");
+                    RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\InputPersonalization", "RestrictImplicitTextCollection");
+                    RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\InputPersonalization", "RestrictImplicitInkCollection");
+                    RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\Windows Search", "DisableWebSearch");
+                    RegistryHelper.DeleteValue(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\Windows Search", "ConnectedSearchUseWeb");
+                    RegistryHelper.DeleteValue(RegistryHive.CurrentUser, @"SOFTWARE\Policies\Microsoft\Windows\CloudContent", "ConfigureWindowsSpotlight");
+                    RegistryHelper.DeleteValue(RegistryHive.CurrentUser, @"SOFTWARE\Policies\Microsoft\Windows\CloudContent", "DisableWindowsSpotlightFeatures");
+                    log(Localizer.T("Datenschutz-Policies (Activity Feed, Werbe-ID, AppCompat, Websuche, Spotlight) zurückgesetzt.", "Privacy policies (Activity Feed, Ad ID, AppCompat, web search, Spotlight) reset."));
+                    return true;
+                }
+            },
+            new()
+            {
+                Id = "explorer_speedup",
+                Category = TweakCategory.Debloat,
+                Title = Localizer.T(
+                    "Explorer beschleunigen (Ordner-Sniffing & Startup-Delay aus)",
+                    "Speed up Explorer (disable folder sniffing & startup delay)"),
+                ShortDescription = Localizer.T(
+                    "Öffnet große Ordner spürbar schneller, entfernt Boot-Verzögerung und zeigt Dateiendungen.",
+                    "Opens large folders noticeably faster, removes startup delay, and shows file extensions."),
+                Recommendation = RecommendationLevel.Optional,
+                Safety = SafetyLevel.Safe,
+                SafetyNote = Localizer.T(
+                    "Reine HKCU-Benutzereinstellung ohne Systemrisiko — mit 1 Klick umkehrbar.",
+                    "HKCU-only user preference with zero system risk -- reversible in 1 click."),
+                WhyOn = Localizer.T(
+                    "Deaktiviert die automatische Ordner-Typ-Erkennung (FolderType=NotSpecified) für schnelleren Explorer, setzt StartupDelayInMSec=0 und zeigt Dateiendungen (.exe, .bat).",
+                    "Disables automatic folder-type sniffing (FolderType=NotSpecified) for faster Explorer browsing, sets StartupDelayInMSec=0, and shows file extensions (.exe, .bat)."),
+                WhyOff = Localizer.T(
+                    "Reine Komfort-Einstellung; ausschalten, wenn du automatische Bilder-/Musik-Ordneransichten bevorzugst.",
+                    "Pure convenience setting; turn off if you prefer automatic picture/music folder layouts."),
+                TechnicalSummary = @"HKCU\...\AllFolders\Shell\FolderType=""NotSpecified"" + Serialize\StartupDelayInMSec=0 + Advanced\HideFileExt=0",
+                CheckState = () =>
+                    string.Equals(RegistryHelper.ReadString(RegistryHive.CurrentUser, @"SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags\AllFolders\Shell", "FolderType"), "NotSpecified", StringComparison.OrdinalIgnoreCase) &&
+                    RegistryHelper.ReadDword(RegistryHive.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec") == 0,
+                Apply = log =>
+                {
+                    RegistryHelper.WriteString(RegistryHive.CurrentUser, @"SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags\AllFolders\Shell", "FolderType", "NotSpecified");
+                    RegistryHelper.WriteDword(RegistryHive.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec", 0);
+                    RegistryHelper.WriteDword(RegistryHive.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "HideFileExt", 0);
+                    log(Localizer.T("Explorer-Sniffing deaktiviert, StartupDelayInMSec=0 & Dateiendungen sichtbar.", "Explorer folder sniffing disabled, StartupDelayInMSec=0 & file extensions visible."));
+                    return true;
+                },
+                Revert = log =>
+                {
+                    RegistryHelper.DeleteValue(RegistryHive.CurrentUser, @"SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags\AllFolders\Shell", "FolderType");
+                    RegistryHelper.DeleteValue(RegistryHive.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec");
+                    RegistryHelper.WriteDword(RegistryHive.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "HideFileExt", 1);
+                    log(Localizer.T("Explorer-Standardeinstellungen wiederhergestellt.", "Explorer default settings restored."));
                     return true;
                 }
             },
@@ -1936,5 +2052,42 @@ public static class TweakCatalogService
         {
             return false;
         }
+    }
+
+    public static int ReadWin32PrioritySeparation()
+    {
+        try
+        {
+            return RegistryHelper.ReadDword(
+                RegistryHive.LocalMachine,
+                @"SYSTEM\CurrentControlSet\Control\PriorityControl",
+                "Win32PrioritySeparation") ?? 2;
+        }
+        catch
+        {
+            return 2;
+        }
+    }
+
+    public static bool WriteWin32PrioritySeparation(int value, Action<string> log)
+    {
+        int[] allowed = [2, 24, 26, 38, 42];
+        if (!allowed.Contains(value))
+        {
+            log(Localizer.T(
+                $"Ungültiger Win32PrioritySeparation-Wert blockiert: {value}.",
+                $"Blocked invalid Win32PrioritySeparation value: {value}."));
+            return false;
+        }
+
+        RegistryHelper.WriteDword(
+            RegistryHive.LocalMachine,
+            @"SYSTEM\CurrentControlSet\Control\PriorityControl",
+            "Win32PrioritySeparation",
+            value);
+        log(Localizer.T(
+            $"Win32PrioritySeparation auf 0x{value:X2} ({value}) gesetzt.",
+            $"Win32PrioritySeparation set to 0x{value:X2} ({value})."));
+        return true;
     }
 }

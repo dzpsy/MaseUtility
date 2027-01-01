@@ -88,6 +88,8 @@ public static class HardwarePresetService
                 "edge_background_off" => true,
                 "bg_apps_off" => true,
                 "safe_telemetry_off" => true,
+                "privacy_activity_input_off" => true,
+                "explorer_speedup" => false,
                 "win32_priority" => true,
 
                 // Always OFF in recommended presets (safety / anti-cheat / stability)

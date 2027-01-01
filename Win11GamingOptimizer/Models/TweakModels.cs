@@ -686,3 +686,35 @@ public class PowerPlanItem
     public bool CanDelete => !IsActive && !IsBuiltInProtected;
     public bool ShowProtectedBadge => !IsActive && IsBuiltInProtected;
 }
+
+public enum StealthDialogTone
+{
+    Success,
+    Info,
+    Warning,
+    Danger
+}
+
+public enum StealthDialogResult
+{
+    Primary,
+    Secondary,
+    Cancel
+}
+
+public sealed class ChangePreviewItem
+{
+    public required string Title { get; init; }
+    public required string ActionLabel { get; init; }
+    public required string ActionColorHex { get; init; }
+    public required string ActionBgHex { get; init; }
+    public required string SafetyBadgeText { get; init; }
+    public required string SafetyColorHex { get; init; }
+    public required string SafetyBgHex { get; init; }
+    public required string TargetTypeBadge { get; init; }
+    public required string DirectTarget { get; init; }
+    public bool RequiresReboot { get; init; }
+    public string RebootLabel => RequiresReboot
+        ? Localizer.T("↻ Neustart", "↻ Reboot")
+        : string.Empty;
+}

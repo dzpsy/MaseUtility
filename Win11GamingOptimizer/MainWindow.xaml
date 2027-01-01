@@ -306,30 +306,25 @@
                                     </Grid>
                                 </RadioButton>
 
-                                <RadioButton Style="{StaticResource NavButtonNvidia}" Tag="ToolsDrivers" Click="Nav_Click">
+                                <RadioButton x:Name="NavBenchmark" Style="{StaticResource NavButton}" Tag="Benchmark" Click="Nav_Click">
                                     <Grid Width="196">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="&#xE90F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Width="24" VerticalAlignment="Center" />
-                                            <TextBlock Text="{DynamicResource S.Sidebar.NavToolsDrivers}" VerticalAlignment="Center" />
-                                        </StackPanel>
-                                        <Border Background="{DynamicResource NvidiaSoftBgBrush}" CornerRadius="4" Padding="5,1" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                            <TextBlock Text="NVC" Foreground="{DynamicResource NvidiaAccentBrush}" FontSize="10" FontWeight="Bold" />
-                                        </Border>
-                                    </Grid>
-                                </RadioButton>
-
-                                <RadioButton Style="{StaticResource NavButton}" Tag="Logs" Click="Nav_Click">
-                                    <Grid Width="196">
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="&#xE81C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Width="24" VerticalAlignment="Center" />
-                                            <TextBlock Text="{DynamicResource S.Sidebar.NavLogs}" VerticalAlignment="Center" />
+                                            <TextBlock Text="&#xE9D9;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Width="24" VerticalAlignment="Center" />
+                                            <TextBlock Text="{DynamicResource S.Sidebar.NavBenchmark}" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Grid>
                                 </RadioButton>
+                                <Border x:Name="SubNavBenchmark" Visibility="Collapsed" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1.5,0,0,0" Margin="20,2,2,6" Padding="8,2,0,2">
+                                    <StackPanel>
+                                        <Button x:Name="SideSubBenchSystem" Content="{DynamicResource S.Sub.BenchSystem}" Tag="Benchmark:System" Style="{StaticResource SubNavButtonActive}" Click="SubNav_Click" />
+                                        <Button x:Name="SideSubBenchIngame" Content="{DynamicResource S.Sub.BenchIngame}" Tag="Benchmark:Ingame" Style="{StaticResource SubNavButton}" Click="SubNav_Click" />
+                                        <Button x:Name="SideSubBenchDiagnosis" Content="{DynamicResource S.Sub.BenchDiagnosis}" Tag="Benchmark:Diagnosis" Style="{StaticResource SubNavButton}" Click="SubNav_Click" />
+                                    </StackPanel>
+                                </Border>
 
                                 <TextBlock Text="{DynamicResource S.Sidebar.SectionTweaks}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" FontWeight="SemiBold" Margin="10,18,0,6" />
 
-                                <RadioButton Style="{StaticResource NavButton}" Tag="GamingCore" Click="Nav_Click">
+                                <RadioButton x:Name="NavGamingCore" Style="{StaticResource NavButton}" Tag="GamingCore" Click="Nav_Click">
                                     <Grid Width="196">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <TextBlock Text="&#xE7FC;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Width="24" VerticalAlignment="Center" />
@@ -340,20 +335,34 @@
                                         </Border>
                                     </Grid>
                                 </RadioButton>
+                                <Border x:Name="SubNavGamingCore" Visibility="Collapsed" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1.5,0,0,0" Margin="20,2,2,6" Padding="8,2,0,2">
+                                    <StackPanel>
+                                        <Button x:Name="SideSubGamingTweaks" Content="{DynamicResource S.Sub.GamingTweaks}" Tag="GamingCore:Tweaks" Style="{StaticResource SubNavButtonActive}" Click="SubNav_Click" />
+                                        <Button x:Name="SideSubGamingDefender" Content="{DynamicResource S.Sub.GamingDefender}" Tag="GamingCore:Defender" Style="{StaticResource SubNavButton}" Click="SubNav_Click" />
+                                    </StackPanel>
+                                </Border>
 
-                                <RadioButton Style="{StaticResource NavButtonNvidia}" Tag="NvidiaGpu" Click="Nav_Click">
+                                <RadioButton x:Name="NavNvidiaGpu" Style="{StaticResource NavButtonNvidia}" Tag="NvidiaGpu" Click="Nav_Click">
                                     <Grid Width="196">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <TextBlock Text="&#xE7F4;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Width="24" VerticalAlignment="Center" />
-                                            <TextBlock Text="NVIDIA GPU &amp; .nip" VerticalAlignment="Center" />
+                                            <TextBlock Text="{DynamicResource S.Sidebar.NavNvidiaDrivers}" VerticalAlignment="Center" />
                                         </StackPanel>
                                         <Border Background="{DynamicResource CodeSurfaceBrush}" CornerRadius="4" Padding="5,1" HorizontalAlignment="Right" VerticalAlignment="Center">
                                             <TextBlock x:Name="BadgeNvidiaGpu" Text="0/3" Foreground="{DynamicResource NvidiaAccentBrush}" FontSize="10.5" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" />
                                         </Border>
                                     </Grid>
                                 </RadioButton>
+                                <Border x:Name="SubNavNvidiaGpu" Visibility="Collapsed" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1.5,0,0,0" Margin="20,2,2,6" Padding="8,2,0,2">
+                                    <StackPanel>
+                                        <Button x:Name="SideSubNvidiaPreset" Content="{DynamicResource S.Sub.NvidiaPreset}" Tag="NvidiaGpu:Preset" Style="{StaticResource SubNavButtonActive}" Click="SubNav_Click" />
+                                        <Button x:Name="SideSubNvidiaTweaks" Content="{DynamicResource S.Sub.NvidiaTweaks}" Tag="NvidiaGpu:Tweaks" Style="{StaticResource SubNavButton}" Click="SubNav_Click" />
+                                        <Button x:Name="SideSubNvidiaNvc" Content="{DynamicResource S.Sub.NvidiaNvc}" Tag="NvidiaGpu:Nvc" Style="{StaticResource SubNavButton}" Click="SubNav_Click" />
+                                        <Button x:Name="SideSubNvidiaDrivers" Content="{DynamicResource S.Sub.NvidiaDrivers}" Tag="NvidiaGpu:Drivers" Style="{StaticResource SubNavButton}" Click="SubNav_Click" />
+                                    </StackPanel>
+                                </Border>
 
-                                <RadioButton Style="{StaticResource NavButton}" Tag="CpuPowerStorage" Click="Nav_Click">
+                                <RadioButton x:Name="NavCpuPowerStorage" Style="{StaticResource NavButton}" Tag="CpuPowerStorage" Click="Nav_Click">
                                     <Grid Width="196">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <TextBlock Text="&#xE950;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Width="24" VerticalAlignment="Center" />
@@ -364,8 +373,14 @@
                                         </Border>
                                     </Grid>
                                 </RadioButton>
+                                <Border x:Name="SubNavCpuPowerStorage" Visibility="Collapsed" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1.5,0,0,0" Margin="20,2,2,6" Padding="8,2,0,2">
+                                    <StackPanel>
+                                        <Button x:Name="SideSubCpuPlans" Content="{DynamicResource S.Sub.CpuPlans}" Tag="CpuPowerStorage:Plans" Style="{StaticResource SubNavButtonActive}" Click="SubNav_Click" />
+                                        <Button x:Name="SideSubCpuTweaks" Content="{DynamicResource S.Sub.CpuTweaks}" Tag="CpuPowerStorage:Tweaks" Style="{StaticResource SubNavButton}" Click="SubNav_Click" />
+                                    </StackPanel>
+                                </Border>
 
-                                <RadioButton Style="{StaticResource NavButton}" Tag="RamOptimizer" Click="Nav_Click">
+                                <RadioButton x:Name="NavRamOptimizer" Style="{StaticResource NavButton}" Tag="RamOptimizer" Click="Nav_Click">
                                     <Grid Width="196">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <TextBlock Text="&#xEEA0;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Width="24" VerticalAlignment="Center" />
@@ -376,44 +391,53 @@
                                         </Border>
                                     </Grid>
                                 </RadioButton>
+                                <Border x:Name="SubNavRamOptimizer" Visibility="Collapsed" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1.5,0,0,0" Margin="20,2,2,6" Padding="8,2,0,2">
+                                    <StackPanel>
+                                        <Button x:Name="SideSubRamLiveIslc" Content="{DynamicResource S.Sub.RamLiveIslc}" Tag="RamOptimizer:LiveIslc" Style="{StaticResource SubNavButtonActive}" Click="SubNav_Click" />
+                                        <Button x:Name="SideSubRamSynezTweaks" Content="{DynamicResource S.Sub.RamSynezTweaks}" Tag="RamOptimizer:SynezTweaks" Style="{StaticResource SubNavButton}" Click="SubNav_Click" />
+                                        <Button x:Name="SideSubRamProcesses" Content="{DynamicResource S.Sub.RamProcesses}" Tag="RamOptimizer:Processes" Style="{StaticResource SubNavButton}" Click="SubNav_Click" />
+                                        <Button x:Name="SideSubRamStartup" Content="{DynamicResource S.Sub.RamStartup}" Tag="RamOptimizer:Startup" Style="{StaticResource SubNavButton}" Click="SubNav_Click" />
+                                    </StackPanel>
+                                </Border>
 
-                                <RadioButton Style="{StaticResource NavButton}" Tag="InputAudio" Click="Nav_Click">
+                                <RadioButton x:Name="NavInputNetwork" Style="{StaticResource NavButton}" Tag="InputNetwork" Click="Nav_Click">
                                     <Grid Width="196">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <TextBlock Text="&#xE962;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Width="24" VerticalAlignment="Center" />
-                                            <TextBlock Text="{DynamicResource S.Sidebar.NavInputAudio}" VerticalAlignment="Center" />
+                                            <TextBlock Text="{DynamicResource S.Sidebar.NavInputNetwork}" VerticalAlignment="Center" />
                                         </StackPanel>
                                         <Border Background="{DynamicResource CodeSurfaceBrush}" CornerRadius="4" Padding="5,1" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                            <TextBlock x:Name="BadgeInputAudio" Text="0/5" Foreground="{DynamicResource TextMutedBrush}" FontSize="10.5" Typography.NumeralAlignment="Tabular" />
+                                            <TextBlock x:Name="BadgeInputNetwork" Text="0/9" Foreground="{DynamicResource TextMutedBrush}" FontSize="10.5" Typography.NumeralAlignment="Tabular" />
                                         </Border>
                                     </Grid>
                                 </RadioButton>
+                                <Border x:Name="SubNavInputNetwork" Visibility="Collapsed" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1.5,0,0,0" Margin="20,2,2,6" Padding="8,2,0,2">
+                                    <StackPanel>
+                                        <Button x:Name="SideSubInputAudio" Content="{DynamicResource S.Sub.InputAudio}" Tag="InputNetwork:Input" Style="{StaticResource SubNavButtonActive}" Click="SubNav_Click" />
+                                        <Button x:Name="SideSubNetworkDns" Content="{DynamicResource S.Sub.NetworkDns}" Tag="InputNetwork:Network" Style="{StaticResource SubNavButton}" Click="SubNav_Click" />
+                                    </StackPanel>
+                                </Border>
 
-                                <RadioButton Style="{StaticResource NavButton}" Tag="Network" Click="Nav_Click">
-                                    <Grid Width="196">
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="&#xE774;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Width="24" VerticalAlignment="Center" />
-                                            <TextBlock Text="{DynamicResource S.Sidebar.NavNetwork}" VerticalAlignment="Center" />
-                                        </StackPanel>
-                                        <Border Background="{DynamicResource CodeSurfaceBrush}" CornerRadius="4" Padding="5,1" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                            <TextBlock x:Name="BadgeNetwork" Text="0/4" Foreground="{DynamicResource TextMutedBrush}" FontSize="10.5" Typography.NumeralAlignment="Tabular" />
-                                        </Border>
-                                    </Grid>
-                                </RadioButton>
-
-                                <RadioButton Style="{StaticResource NavButton}" Tag="Debloat" Click="Nav_Click">
+                                <RadioButton x:Name="NavDebloat" Style="{StaticResource NavButton}" Tag="Debloat" Click="Nav_Click">
                                     <Grid Width="196">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <TextBlock Text="&#xE74D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Width="24" VerticalAlignment="Center" />
-                                            <TextBlock Text="{DynamicResource S.Sidebar.NavDebloat}" VerticalAlignment="Center" />
+                                            <TextBlock Text="{DynamicResource S.Sidebar.NavDebloatTools}" VerticalAlignment="Center" />
                                         </StackPanel>
                                         <Border Background="{DynamicResource CodeSurfaceBrush}" CornerRadius="4" Padding="5,1" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                            <TextBlock x:Name="BadgeDebloat" Text="0/7" Foreground="{DynamicResource TextMutedBrush}" FontSize="10.5" Typography.NumeralAlignment="Tabular" />
+                                            <TextBlock x:Name="BadgeDebloat" Text="0/9" Foreground="{DynamicResource TextMutedBrush}" FontSize="10.5" Typography.NumeralAlignment="Tabular" />
                                         </Border>
                                     </Grid>
                                 </RadioButton>
+                                <Border x:Name="SubNavDebloat" Visibility="Collapsed" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1.5,0,0,0" Margin="20,2,2,6" Padding="8,2,0,2">
+                                    <StackPanel>
+                                        <Button x:Name="SideSubDebloatTweaks" Content="{DynamicResource S.Sub.DebloatTweaks}" Tag="Debloat:Tweaks" Style="{StaticResource SubNavButtonActive}" Click="SubNav_Click" />
+                                        <Button x:Name="SideSubDebloatApps" Content="{DynamicResource S.Sub.DebloatApps}" Tag="Debloat:Apps" Style="{StaticResource SubNavButton}" Click="SubNav_Click" />
+                                        <Button x:Name="SideSubDebloatTools" Content="{DynamicResource S.Sub.DebloatTools}" Tag="Debloat:Tools" Style="{StaticResource SubNavButton}" Click="SubNav_Click" />
+                                    </StackPanel>
+                                </Border>
 
-                                <RadioButton Style="{StaticResource NavButtonRisk}" Tag="Expert" Click="Nav_Click">
+                                <RadioButton x:Name="NavExpert" Style="{StaticResource NavButtonRisk}" Tag="Expert" Click="Nav_Click">
                                     <Grid Width="196">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <TextBlock Text="&#xE7BA;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Width="24" VerticalAlignment="Center" />
@@ -424,6 +448,23 @@
                                         </Border>
                                     </Grid>
                                 </RadioButton>
+
+                                <TextBlock Text="{DynamicResource S.Sidebar.SectionSystem}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" FontWeight="SemiBold" Margin="10,18,0,6" />
+
+                                <RadioButton x:Name="NavLogs" Style="{StaticResource NavButton}" Tag="Logs" Click="Nav_Click">
+                                    <Grid Width="196">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="&#xE713;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Width="24" VerticalAlignment="Center" />
+                                            <TextBlock Text="{DynamicResource S.Sidebar.NavSettingsLogs}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Grid>
+                                </RadioButton>
+                                <Border x:Name="SubNavLogs" Visibility="Collapsed" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1.5,0,0,0" Margin="20,2,2,6" Padding="8,2,0,2">
+                                    <StackPanel>
+                                        <Button x:Name="SideSubLogsSettings" Content="{DynamicResource S.Sub.LogsSettings}" Tag="Logs:Settings" Style="{StaticResource SubNavButtonActive}" Click="SubNav_Click" />
+                                        <Button x:Name="SideSubLogsBackupLog" Content="{DynamicResource S.Sub.LogsBackupLog}" Tag="Logs:BackupLog" Style="{StaticResource SubNavButton}" Click="SubNav_Click" />
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
                         </ScrollViewer>
                     </DockPanel>
@@ -952,7 +993,8 @@
                             <!-- Hardware-Profile & Recommended Presets Card (Desktop vs Laptop × Low / Mid / High) -->
                             <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,16" Margin="0,0,0,16">
                                 <StackPanel>
-                                    <Grid Margin="0,0,0,12">
+                                    <!-- Header Row -->
+                                    <Grid Margin="0,0,0,14">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <Border Width="32" Height="32" CornerRadius="8" Background="{DynamicResource CardElevatedBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" Margin="0,0,10,0">
                                                 <TextBlock Text="&#xE770;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -967,89 +1009,203 @@
                                         </Border>
                                     </Grid>
 
-                                    <!-- Selector & Action Row -->
-                                    <WrapPanel Margin="0,0,0,12" VerticalAlignment="Center">
-                                        <!-- Form Factor Segmented Group -->
-                                        <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="9" Padding="3" Margin="0,0,10,6">
-                                            <StackPanel Orientation="Horizontal">
-                                                <Button x:Name="BtnFormDesktop" Content="Desktop PC" Tag="Desktop" Style="{StaticResource AccentGhostButton}" Padding="11,5" FontSize="12" Click="SelectFormFactor_Click" Margin="0,0,3,0" />
-                                                <Button x:Name="BtnFormLaptop" Content="Laptop" Tag="Laptop" Style="{StaticResource SecondaryButton}" Padding="11,5" FontSize="12" Click="SelectFormFactor_Click" />
-                                            </StackPanel>
-                                        </Border>
+                                    <!-- Two-Zone Control Toolbar: Hardware Selectors (Left) | Actions (Right) -->
+                                    <Grid Margin="0,0,0,12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
 
-                                        <!-- Tier Segmented Group -->
-                                        <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="9" Padding="3" Margin="0,0,14,6">
-                                            <StackPanel Orientation="Horizontal">
-                                                <Button x:Name="BtnTierLow" Content="Low-End" Tag="LowEnd" Style="{StaticResource SecondaryButton}" Padding="11,5" FontSize="12" Click="SelectTier_Click" Margin="0,0,3,0" />
-                                                <Button x:Name="BtnTierMid" Content="Mid-Tier" Tag="MidTier" Style="{StaticResource SecondaryButton}" Padding="11,5" FontSize="12" Click="SelectTier_Click" Margin="0,0,3,0" />
-                                                <Button x:Name="BtnTierHigh" Content="High-End" Tag="HighEnd" Style="{StaticResource AccentGhostButton}" Padding="11,5" FontSize="12" Click="SelectTier_Click" />
-                                            </StackPanel>
-                                        </Border>
-
-                                        <Button Content="{DynamicResource S.Preset.LoadBtn}" Style="{StaticResource PrimaryButton}" Padding="14,6.5" Click="LoadRecommendedPreset_Click" Margin="0,0,8,6" />
-                                        <Button Content="{DynamicResource S.Preset.SafeOnlyBtn}" Style="{StaticResource SecondaryButton}" Padding="12,6.5" Click="LoadSafeOnlyPreset_Click" Margin="0,0,8,6" />
-                                        <Button Content="{DynamicResource S.Preset.WinDefaultBtn}" Style="{StaticResource SecondaryButton}" Padding="12,6.5" Click="LoadDefaultPreset_Click" Margin="0,0,0,6" />
-                                    </WrapPanel>
-
-                                    <!-- Live Explanation & Diff Preview Box -->
-                                    <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="10" Padding="14,12" Margin="0,0,0,10">
-                                        <StackPanel>
-                                            <WrapPanel Margin="0,0,0,4">
-                                                <TextBlock x:Name="TxtPresetTagline" Text="{DynamicResource S.Preset.TaglineDefault}" FontSize="13" FontWeight="SemiBold" Margin="0,0,10,0" />
-                                                <TextBlock x:Name="TxtPresetWhy" Text="" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                            </WrapPanel>
-
-                                            <Border Background="{DynamicResource CardElevatedBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="7" Padding="10,7" Margin="0,4,0,10">
-                                                <TextBlock x:Name="TxtPresetDiffSummary" Text="{DynamicResource S.Preset.DiffDefault}" Foreground="{DynamicResource AccentTextBrush}" FontSize="11.5" FontWeight="Medium" TextWrapping="Wrap" LineHeight="17" Typography.NumeralAlignment="Tabular" />
+                                        <WrapPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <!-- Form Factor Segmented Group -->
+                                            <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="9" Padding="3" Margin="0,0,10,0">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Button x:Name="BtnFormDesktop" Content="Desktop PC" Tag="Desktop" Style="{StaticResource AccentGhostButton}" Padding="11,5" FontSize="12" Click="SelectFormFactor_Click" Margin="0,0,3,0" />
+                                                    <Button x:Name="BtnFormLaptop" Content="Laptop" Tag="Laptop" Style="{StaticResource SecondaryButton}" Padding="11,5" FontSize="12" Click="SelectFormFactor_Click" />
+                                                </StackPanel>
                                             </Border>
 
-                                            <Grid>
+                                            <!-- Tier Segmented Group -->
+                                            <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="9" Padding="3">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Button x:Name="BtnTierLow" Content="Low-End" Tag="LowEnd" Style="{StaticResource SecondaryButton}" Padding="11,5" FontSize="12" Click="SelectTier_Click" Margin="0,0,3,0" />
+                                                    <Button x:Name="BtnTierMid" Content="Mid-Tier" Tag="MidTier" Style="{StaticResource SecondaryButton}" Padding="11,5" FontSize="12" Click="SelectTier_Click" Margin="0,0,3,0" />
+                                                    <Button x:Name="BtnTierHigh" Content="High-End" Tag="HighEnd" Style="{StaticResource AccentGhostButton}" Padding="11,5" FontSize="12" Click="SelectTier_Click" />
+                                                </StackPanel>
+                                            </Border>
+                                        </WrapPanel>
+
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                            <Button Content="{DynamicResource S.Preset.LoadBtn}" Style="{StaticResource PrimaryButton}" Padding="14,6.5" Click="LoadRecommendedPreset_Click" Margin="0,0,8,0" />
+                                            <Button Content="{DynamicResource S.Preset.SafeOnlyBtn}" Style="{StaticResource SecondaryButton}" Padding="12,6.5" Click="LoadSafeOnlyPreset_Click" Margin="0,0,8,0" />
+                                            <Button Content="{DynamicResource S.Preset.WinDefaultBtn}" Style="{StaticResource SecondaryButton}" Padding="12,6.5" Click="LoadDefaultPreset_Click" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <!-- Compact Scannable Summary Container -->
+                                    <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="10" Padding="14,12" Margin="0,0,0,12">
+                                        <StackPanel>
+                                            <!-- Row A: Profile Summary + Progressive Disclosure Toggle -->
+                                            <Grid Margin="0,0,0,10">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="16" />
-                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
-
-                                                <StackPanel Grid.Column="0">
-                                                    <TextBlock Text="{DynamicResource S.Preset.FocusActive}" Foreground="{DynamicResource StatusSafeBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,3" />
-                                                    <TextBlock x:Name="TxtPresetOnHighlights" Text="" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="11.5" TextWrapping="Wrap" LineHeight="17" Margin="0,0,0,8" />
-
-                                                    <TextBlock Text="{DynamicResource S.Preset.NipRec}" Foreground="{DynamicResource NvidiaAccentBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,3" />
-                                                    <TextBlock x:Name="TxtPresetNipSummary" Text="" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" TextWrapping="Wrap" LineHeight="17" />
+                                                <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                                    <TextBlock x:Name="TxtPresetTagline" Text="{DynamicResource S.Preset.TaglineDefault}" FontSize="13.5" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                    <TextBlock x:Name="TxtPresetWhy" Text="" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" TextWrapping="Wrap" Margin="0,2,0,0" />
                                                 </StackPanel>
-
-                                                <StackPanel Grid.Column="2">
-                                                    <TextBlock Text="{DynamicResource S.Preset.IntentionalOff}" Foreground="{DynamicResource StatusCondBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,3" />
-                                                    <TextBlock x:Name="TxtPresetOffHighlights" Text="" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="11.5" TextWrapping="Wrap" LineHeight="17" Margin="0,0,0,8" />
-
-                                                    <TextBlock Text="{DynamicResource S.Preset.ManualAdvice}" Foreground="{DynamicResource AccentTextBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,3" />
-                                                    <TextBlock x:Name="TxtPresetManualAdvice" Text="" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" TextWrapping="Wrap" LineHeight="17" />
-                                                </StackPanel>
+                                                <Button x:Name="BtnTogglePresetDetails" Grid.Column="1" Content="{DynamicResource S.Preset.ShowDetails}" Style="{StaticResource MiniCardButton}" VerticalAlignment="Top" Click="TogglePresetDetails_Click" />
                                             </Grid>
+
+                                            <!-- Row B: 3 Clean KPI Diff Tiles -->
+                                            <UniformGrid Columns="3" Margin="0,0,0,10">
+                                                <!-- KPI 1: Turn on -->
+                                                <Border Background="{DynamicResource CardElevatedBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="9" Padding="12,9" Margin="0,0,8,0">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Grid.Column="0" Width="3" Background="{DynamicResource StatusSafeBrush}" CornerRadius="2" Margin="0,1,10,1" />
+                                                        <StackPanel Grid.Column="1">
+                                                            <TextBlock x:Name="TxtPresetEnableCount" Text="+0" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource StatusSafeBrush}" Typography.NumeralAlignment="Tabular" />
+                                                            <TextBlock Text="{DynamicResource S.Preset.KpiEnable}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+
+                                                <!-- KPI 2: Turn off -->
+                                                <Border Background="{DynamicResource CardElevatedBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="9" Padding="12,9" Margin="0,0,8,0">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Grid.Column="0" Width="3" Background="{DynamicResource StatusCondBrush}" CornerRadius="2" Margin="0,1,10,1" />
+                                                        <StackPanel Grid.Column="1">
+                                                            <TextBlock x:Name="TxtPresetDisableCount" Text="−0" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource StatusCondBrush}" Typography.NumeralAlignment="Tabular" />
+                                                            <TextBlock Text="{DynamicResource S.Preset.KpiDisable}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+
+                                                <!-- KPI 3: Active in profile + Quick Inspect -->
+                                                <Border Background="{DynamicResource CardElevatedBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="9" Padding="12,9">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Grid.Column="0" Width="3" Background="{DynamicResource AccentBrush}" CornerRadius="2" Margin="0,1,10,1" />
+                                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                            <TextBlock x:Name="TxtPresetActiveRatio" Text="0 / 44" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Typography.NumeralAlignment="Tabular" />
+                                                            <TextBlock Text="{DynamicResource S.Preset.KpiInProfile}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" />
+                                                        </StackPanel>
+                                                        <Button x:Name="BtnInspectPresetDiff" Grid.Column="2" Content="{DynamicResource S.Preset.InspectDiff}" Style="{StaticResource MiniCardButton}" VerticalAlignment="Center" Margin="8,0,0,0" Click="InspectPresetDiff_Click" />
+                                                    </Grid>
+                                                </Border>
+                                            </UniformGrid>
+
+                                            <!-- Row C: Compact 1-Line NVIDIA .nip Strip -->
+                                            <Border Background="{DynamicResource CardElevatedBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="8" Padding="10,7">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Grid.Column="0" Background="{DynamicResource NvidiaSoftBgBrush}" CornerRadius="5" Padding="7,2" Margin="0,0,10,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{DynamicResource S.Preset.NipShortLabel}" Foreground="{DynamicResource NvidiaAccentBrush}" FontSize="10.5" FontWeight="Bold" />
+                                                    </Border>
+                                                    <TextBlock x:Name="TxtPresetNipSummary" Grid.Column="1" Text="" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                </Grid>
+                                            </Border>
+
+                                            <!-- Row D: Collapsible Details Drawer (collapsed by default) -->
+                                            <Border x:Name="PresetDetailsDrawer" Visibility="Collapsed" Margin="0,10,0,0">
+                                                <StackPanel>
+                                                    <Grid Margin="0,0,0,10">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="10" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+
+                                                        <!-- Mini-Card: Profile Focus & Active -->
+                                                        <Border Grid.Column="0" Background="{DynamicResource CardElevatedBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="9" Padding="12,10">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <Border Grid.Column="0" Width="3" Background="{DynamicResource StatusSafeBrush}" CornerRadius="2" Margin="0,1,10,1" />
+                                                                <StackPanel Grid.Column="1">
+                                                                    <TextBlock Text="{DynamicResource S.Preset.FocusActive}" Foreground="{DynamicResource StatusSafeBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,4" />
+                                                                    <TextBlock x:Name="TxtPresetOnHighlights" Text="" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="11.5" TextWrapping="Wrap" LineHeight="17" />
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </Border>
+
+                                                        <!-- Mini-Card: Intentionally OFF -->
+                                                        <Border Grid.Column="2" Background="{DynamicResource CardElevatedBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="9" Padding="12,10">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <Border Grid.Column="0" Width="3" Background="{DynamicResource StatusCondBrush}" CornerRadius="2" Margin="0,1,10,1" />
+                                                                <StackPanel Grid.Column="1">
+                                                                    <TextBlock Text="{DynamicResource S.Preset.IntentionalOff}" Foreground="{DynamicResource StatusCondBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,4" />
+                                                                    <TextBlock x:Name="TxtPresetOffHighlights" Text="" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="11.5" TextWrapping="Wrap" LineHeight="17" />
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </Border>
+                                                    </Grid>
+
+                                                    <!-- Full-Width Mini-Card: Optional Manual Advice -->
+                                                    <Border Background="{DynamicResource CardElevatedBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="9" Padding="12,10">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <Border Grid.Column="0" Width="3" Background="{DynamicResource AccentBrush}" CornerRadius="2" Margin="0,1,10,1" />
+                                                            <StackPanel Grid.Column="1">
+                                                                <TextBlock Text="{DynamicResource S.Preset.ManualAdvice}" Foreground="{DynamicResource AccentTextBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,4" />
+                                                                <TextBlock x:Name="TxtPresetManualAdvice" Text="" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" TextWrapping="Wrap" LineHeight="17" />
+                                                            </StackPanel>
+                                                        </Grid>
+                                                    </Border>
+                                                </StackPanel>
+                                            </Border>
                                         </StackPanel>
                                     </Border>
 
-                                    <!-- Portable Profile Export & Import (.maseprofile) -->
-                                    <Border Background="{DynamicResource CardElevatedBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="0,0,0,10">
-                                        <WrapPanel VerticalAlignment="Center">
-                                            <Button Content="{DynamicResource S.Preset.Export}" Style="{StaticResource SecondaryButton}" Padding="12,5.5" FontSize="12" Click="ExportUserProfile_Click" Margin="0,0,8,0" />
-                                            <Button Content="{DynamicResource S.Preset.Import}" Style="{StaticResource AccentGhostButton}" Padding="12,5.5" FontSize="12" Click="ImportUserProfile_Click" Margin="0,0,12,0" />
-                                            <TextBlock Text="{DynamicResource S.Preset.PortableHint}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                        </WrapPanel>
-                                    </Border>
+                                    <!-- Single Unified Footer Bar: Portable Profile (Left) | Safety Legend (Right) -->
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
 
-                                    <!-- Compact Safety Legend -->
-                                    <WrapPanel VerticalAlignment="Center">
-                                        <Border Background="{DynamicResource StatusSafeBgBrush}" CornerRadius="5" Padding="8,3" Margin="0,0,8,0">
-                                            <TextBlock Text="{DynamicResource S.Badge.Safe}" Foreground="{DynamicResource StatusSafeBrush}" FontSize="11" FontWeight="SemiBold" />
-                                        </Border>
-                                        <Border Background="{DynamicResource StatusCondBgBrush}" CornerRadius="5" Padding="8,3" Margin="0,0,8,0">
-                                            <TextBlock Text="{DynamicResource S.Badge.Cond}" Foreground="{DynamicResource StatusCondBrush}" FontSize="11" FontWeight="SemiBold" />
-                                        </Border>
-                                        <Border Background="{DynamicResource StatusRiskBgBrush}" CornerRadius="5" Padding="8,3">
-                                            <TextBlock Text="{DynamicResource S.Badge.Risk}" Foreground="{DynamicResource StatusRiskBrush}" FontSize="11" FontWeight="SemiBold" />
-                                        </Border>
-                                    </WrapPanel>
+                                        <WrapPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <Button Content="{DynamicResource S.Preset.Export}" Style="{StaticResource SecondaryButton}" Padding="12,5.5" FontSize="12" Click="ExportUserProfile_Click" ToolTip="{DynamicResource S.Preset.PortableHint}" Margin="0,0,8,0" />
+                                            <Button Content="{DynamicResource S.Preset.Import}" Style="{StaticResource AccentGhostButton}" Padding="12,5.5" FontSize="12" Click="ImportUserProfile_Click" ToolTip="{DynamicResource S.Preset.PortableHint}" />
+                                        </WrapPanel>
+
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border Background="{DynamicResource StatusSafeBgBrush}" CornerRadius="5" Padding="8,3" Margin="0,0,8,0">
+                                                <TextBlock Text="{DynamicResource S.Badge.Safe}" Foreground="{DynamicResource StatusSafeBrush}" FontSize="11" FontWeight="SemiBold" />
+                                            </Border>
+                                            <Border Background="{DynamicResource StatusCondBgBrush}" CornerRadius="5" Padding="8,3" Margin="0,0,8,0">
+                                                <TextBlock Text="{DynamicResource S.Badge.Cond}" Foreground="{DynamicResource StatusCondBrush}" FontSize="11" FontWeight="SemiBold" />
+                                            </Border>
+                                            <Border Background="{DynamicResource StatusRiskBgBrush}" CornerRadius="5" Padding="8,3">
+                                                <TextBlock Text="{DynamicResource S.Badge.Risk}" Foreground="{DynamicResource StatusRiskBrush}" FontSize="11" FontWeight="SemiBold" />
+                                            </Border>
+                                        </StackPanel>
+                                    </Grid>
                                 </StackPanel>
                             </Border>
 
@@ -1081,24 +1237,445 @@
                             </ItemsControl>
                         </StackPanel>
 
-                        <!-- ==================== PAGE 2: GAMING CORE ==================== -->
+                        <!-- ==================== PAGE: BENCHMARK & DIAGNOSIS ==================== -->
+                        <StackPanel x:Name="PageBenchmark" Visibility="Collapsed">
+                            <TextBlock Text="{DynamicResource S.Bench.Title}" FontSize="23" FontWeight="Bold" Margin="0,0,0,4" />
+                            <TextBlock Text="{DynamicResource S.Bench.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,0,0,14" />
+
+                            <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="10" Padding="4" Margin="0,0,0,18" HorizontalAlignment="Left">
+                                <WrapPanel>
+                                    <Button x:Name="PillBenchSystem" Content="{DynamicResource S.Sub.BenchSystem}" Tag="Benchmark:System" Style="{StaticResource AccentGhostButton}" Padding="12,5.5" FontSize="12" Margin="0,0,4,0" Click="SubNav_Click" />
+                                    <Button x:Name="PillBenchIngame" Content="{DynamicResource S.Sub.BenchIngame}" Tag="Benchmark:Ingame" Style="{StaticResource SecondaryButton}" Padding="12,5.5" FontSize="12" Margin="0,0,4,0" Click="SubNav_Click" />
+                                    <Button x:Name="PillBenchDiagnosis" Content="{DynamicResource S.Sub.BenchDiagnosis}" Tag="Benchmark:Diagnosis" Style="{StaticResource SecondaryButton}" Padding="12,5.5" FontSize="12" Click="SubNav_Click" />
+                                </WrapPanel>
+                            </Border>
+
+                            <!-- Sub-Section 1: Native Before / After System Benchmark -->
+                            <StackPanel x:Name="SecBenchSystem">
+                                <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,16" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource S.Bench.SysTitle}" FontSize="15.5" FontWeight="SemiBold" />
+                                        <TextBlock Text="{DynamicResource S.Bench.SysDesc}" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,12" />
+
+                                        <WrapPanel Margin="0,0,0,12">
+                                            <Button x:Name="BtnBenchSysBaseline" Content="{DynamicResource S.Bench.RunBaseline}" Style="{StaticResource PrimaryButton}" Padding="14,7" Margin="0,0,8,6" Click="RunSystemBenchmarkBaseline_Click" />
+                                            <Button x:Name="BtnBenchSysAfter" Content="{DynamicResource S.Bench.RunAfter}" Style="{StaticResource AccentGhostButton}" Padding="14,7" Margin="0,0,8,6" Click="RunSystemBenchmarkAfter_Click" />
+                                            <Button x:Name="BtnBenchSysCancel" Content="{DynamicResource S.Bench.Cancel}" Style="{StaticResource DangerButton}" Padding="12,7" Margin="0,0,8,6" Visibility="Collapsed" Click="CancelSystemBenchmark_Click" />
+                                            <Button x:Name="BtnBenchSysExport" Content="{DynamicResource S.Bench.ExportReport}" Style="{StaticResource SecondaryButton}" Padding="12,7" Margin="0,0,8,6" Click="ExportBenchmarkReport_Click" />
+                                            <Button x:Name="BtnBenchSysReset" Content="{DynamicResource S.Bench.Reset}" Style="{StaticResource SecondaryButton}" Padding="12,7" Margin="0,0,0,6" Click="ResetBenchmarks_Click" />
+                                        </WrapPanel>
+
+                                        <Grid Margin="0,2,0,0">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <TextBlock x:Name="TxtBenchSysStatus" Grid.Row="0" Text="—" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,6" />
+                                            <ProgressBar x:Name="ProgBenchSys" Grid.Row="1" Height="6" Minimum="0" Maximum="100" Value="0" Background="{DynamicResource CodeSurfaceBrush}" Foreground="{DynamicResource AccentBrush}" BorderThickness="0" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- 4-Column System KPI Cards -->
+                                <UniformGrid Columns="4" Margin="0,0,0,14">
+                                    <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="12" Padding="14,12" Margin="0,0,10,0">
+                                        <StackPanel>
+                                            <TextBlock Text="{DynamicResource S.Bench.KpiTimer}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="TxtBenchTimerVal" Text="—" FontSize="20" FontWeight="Bold" Margin="0,4,0,2" Typography.NumeralAlignment="Tabular" />
+                                            <TextBlock x:Name="TxtBenchTimerSub" Text="—" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" TextWrapping="Wrap" Typography.NumeralAlignment="Tabular" />
+                                            <TextBlock x:Name="TxtBenchTimerDelta" Text="" FontSize="11.5" FontWeight="SemiBold" Margin="0,6,0,0" Typography.NumeralAlignment="Tabular" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="12" Padding="14,12" Margin="0,0,10,0">
+                                        <StackPanel>
+                                            <TextBlock Text="{DynamicResource S.Bench.KpiCpu}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="TxtBenchCpuVal" Text="—" FontSize="20" FontWeight="Bold" Margin="0,4,0,2" Typography.NumeralAlignment="Tabular" />
+                                            <TextBlock x:Name="TxtBenchCpuSub" Text="—" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" TextWrapping="Wrap" Typography.NumeralAlignment="Tabular" />
+                                            <TextBlock x:Name="TxtBenchCpuDelta" Text="" FontSize="11.5" FontWeight="SemiBold" Margin="0,6,0,0" Typography.NumeralAlignment="Tabular" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="12" Padding="14,12" Margin="0,0,10,0">
+                                        <StackPanel>
+                                            <TextBlock Text="{DynamicResource S.Bench.KpiDpc}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="TxtBenchDpcVal" Text="—" FontSize="20" FontWeight="Bold" Margin="0,4,0,2" Typography.NumeralAlignment="Tabular" />
+                                            <TextBlock x:Name="TxtBenchDpcSub" Text="—" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" TextWrapping="Wrap" Typography.NumeralAlignment="Tabular" />
+                                            <TextBlock x:Name="TxtBenchDpcDelta" Text="" FontSize="11.5" FontWeight="SemiBold" Margin="0,6,0,0" Typography.NumeralAlignment="Tabular" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="12" Padding="14,12">
+                                        <StackPanel>
+                                            <TextBlock Text="{DynamicResource S.Bench.KpiRam}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="TxtBenchRamVal" Text="—" FontSize="20" FontWeight="Bold" Margin="0,4,0,2" Typography.NumeralAlignment="Tabular" />
+                                            <TextBlock x:Name="TxtBenchRamSub" Text="—" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" TextWrapping="Wrap" Typography.NumeralAlignment="Tabular" />
+                                            <TextBlock x:Name="TxtBenchRamDelta" Text="" FontSize="11.5" FontWeight="SemiBold" Margin="0,6,0,0" Typography.NumeralAlignment="Tabular" />
+                                        </StackPanel>
+                                    </Border>
+                                </UniformGrid>
+
+                                <!-- Verdict + Top Background Processes -->
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="1.25*" />
+                                        <ColumnDefinition Width="14" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border x:Name="BenchSysVerdictBorder" Grid.Column="0" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="12" Padding="16,14">
+                                        <StackPanel>
+                                            <TextBlock x:Name="TxtBenchSysVerdictTitle" Text="—" FontSize="14.5" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="TxtBenchSysVerdictBody" Text="—" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" LineHeight="18" Margin="0,6,0,0" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Grid.Column="2" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="12" Padding="16,14">
+                                        <StackPanel>
+                                            <TextBlock Text="{DynamicResource S.Bench.TopBgTitle}" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,8" />
+                                            <ItemsControl x:Name="ListBenchTopBg">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid Margin="0,0,0,5">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Grid.Column="1" Text="{Binding CpuText}" Foreground="{DynamicResource AccentTextBrush}" FontSize="11.5" FontWeight="SemiBold" Margin="10,0,10,0" Typography.NumeralAlignment="Tabular" />
+                                                            <TextBlock Grid.Column="2" Text="{Binding MemoryText}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" Typography.NumeralAlignment="Tabular" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </StackPanel>
+
+                            <!-- Sub-Section 2: In-Game FPS & Frametime Benchmark (Intel PresentMon) -->
+                            <StackPanel x:Name="SecBenchIngame" Visibility="Collapsed">
+                                <!-- PresentMon Setup & Safety Card -->
+                                <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,16" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,8">
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{DynamicResource S.Bench.IngameTitle}" FontSize="15.5" FontWeight="SemiBold" />
+                                                <TextBlock Text="{DynamicResource S.Bench.IngameDesc}" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                            <Border Background="{DynamicResource StatusSafeBgBrush}" BorderBrush="{DynamicResource StatusSafeBrush}" BorderThickness="1" CornerRadius="6" Padding="9,3.5" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                                <TextBlock Text="{DynamicResource S.Bench.AntiCheatBadge}" Foreground="{DynamicResource StatusSafeBrush}" FontSize="10.5" FontWeight="Bold" />
+                                            </Border>
+                                        </Grid>
+
+                                        <TextBlock x:Name="TxtPresentMonStatus" Text="—" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,10" TextWrapping="Wrap" />
+
+                                        <WrapPanel>
+                                            <Button x:Name="BtnDownloadPresentMon" Content="{DynamicResource S.Bench.DownloadPm}" Style="{StaticResource PrimaryButton}" Padding="13,6.5" Margin="0,0,8,6" Click="DownloadPresentMon_Click" />
+                                            <Button x:Name="BtnBrowsePresentMon" Content="{DynamicResource S.Bench.BrowsePm}" Style="{StaticResource SecondaryButton}" Padding="12,6.5" Margin="0,0,8,6" Click="BrowsePresentMon_Click" />
+                                            <Button x:Name="BtnImportPresentMonCsv" Content="{DynamicResource S.Bench.ImportCsv}" Style="{StaticResource AccentGhostButton}" Padding="12,6.5" Margin="0,0,0,6" Click="ImportPresentMonCsv_Click" />
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Capture Controls Card -->
+                                <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,16" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="1.6*" />
+                                                <ColumnDefinition Width="12" />
+                                                <ColumnDefinition Width="0.7*" />
+                                                <ColumnDefinition Width="12" />
+                                                <ColumnDefinition Width="0.9*" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="{DynamicResource S.Bench.TargetLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="6" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <ComboBox x:Name="CmbBenchProcess" Grid.Column="0" IsEditable="True" Height="32" />
+                                                    <Button Grid.Column="2" Content="{DynamicResource S.Common.Refresh}" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="11.5" Click="RefreshBenchProcesses_Click" />
+                                                </Grid>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="{DynamicResource S.Bench.DurationLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                                <ComboBox x:Name="CmbBenchDuration" Height="32" SelectedIndex="1">
+                                                    <ComboBoxItem Content="30 s" Tag="30" />
+                                                    <ComboBoxItem Content="60 s" Tag="60" />
+                                                    <ComboBoxItem Content="90 s" Tag="90" />
+                                                </ComboBox>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="4">
+                                                <TextBlock Text="{DynamicResource S.Bench.DelayLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                                <ComboBox x:Name="CmbBenchDelay" Height="32" SelectedIndex="0">
+                                                    <ComboBoxItem Content="5 s (Alt+Tab)" Tag="5" />
+                                                    <ComboBoxItem Content="10 s" Tag="10" />
+                                                    <ComboBoxItem Content="0 s" Tag="0" />
+                                                </ComboBox>
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <WrapPanel VerticalAlignment="Center" Margin="0,0,0,10">
+                                            <Button x:Name="BtnRecIngameBaseline" Content="{DynamicResource S.Bench.RecBaseline}" Style="{StaticResource PrimaryButton}" Padding="14,7" Margin="0,0,8,6" Click="RecordIngameBaseline_Click" />
+                                            <Button x:Name="BtnRecIngameAfter" Content="{DynamicResource S.Bench.RecAfter}" Style="{StaticResource AccentGhostButton}" Padding="14,7" Margin="0,0,8,6" Click="RecordIngameAfter_Click" />
+                                            <Button x:Name="BtnStopIngameRec" Content="{DynamicResource S.Bench.StopRec}" Style="{StaticResource DangerButton}" Padding="12,7" Margin="0,0,12,6" Visibility="Collapsed" Click="StopIngameCapture_Click" />
+                                            <CheckBox x:Name="ChkBenchBeep" Content="{DynamicResource S.Bench.BeepLabel}" IsChecked="True" VerticalAlignment="Center" Margin="0,0,0,6" />
+                                        </WrapPanel>
+
+                                        <TextBlock x:Name="TxtBenchIngameStatus" Text="—" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,6" />
+                                        <ProgressBar x:Name="ProgBenchIngame" Height="6" Minimum="0" Maximum="100" Value="0" Background="{DynamicResource CodeSurfaceBrush}" Foreground="{DynamicResource AccentBrush}" BorderThickness="0" />
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- 4-Column In-Game KPI Cards -->
+                                <UniformGrid Columns="4" Margin="0,0,0,14">
+                                    <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="12" Padding="14,12" Margin="0,0,10,0">
+                                        <StackPanel>
+                                            <TextBlock Text="{DynamicResource S.Bench.KpiAvgFps}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="TxtIngameAvgVal" Text="—" FontSize="20" FontWeight="Bold" Margin="0,4,0,2" Typography.NumeralAlignment="Tabular" />
+                                            <TextBlock x:Name="TxtIngameAvgSub" Text="—" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Typography.NumeralAlignment="Tabular" />
+                                            <TextBlock x:Name="TxtIngameAvgDelta" Text="" FontSize="11.5" FontWeight="SemiBold" Margin="0,6,0,0" Typography.NumeralAlignment="Tabular" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="12" Padding="14,12" Margin="0,0,10,0">
+                                        <StackPanel>
+                                            <TextBlock Text="{DynamicResource S.Bench.Kpi1Low}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="TxtIngame1LowVal" Text="—" FontSize="20" FontWeight="Bold" Margin="0,4,0,2" Typography.NumeralAlignment="Tabular" />
+                                            <TextBlock x:Name="TxtIngame1LowSub" Text="—" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Typography.NumeralAlignment="Tabular" />
+                                            <TextBlock x:Name="TxtIngame1LowDelta" Text="" FontSize="11.5" FontWeight="SemiBold" Margin="0,6,0,0" Typography.NumeralAlignment="Tabular" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="12" Padding="14,12" Margin="0,0,10,0">
+                                        <StackPanel>
+                                            <TextBlock Text="{DynamicResource S.Bench.Kpi01Low}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="TxtIngame01LowVal" Text="—" FontSize="20" FontWeight="Bold" Margin="0,4,0,2" Typography.NumeralAlignment="Tabular" />
+                                            <TextBlock x:Name="TxtIngame01LowSub" Text="—" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Typography.NumeralAlignment="Tabular" />
+                                            <TextBlock x:Name="TxtIngame01LowDelta" Text="" FontSize="11.5" FontWeight="SemiBold" Margin="0,6,0,0" Typography.NumeralAlignment="Tabular" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="12" Padding="14,12">
+                                        <StackPanel>
+                                            <TextBlock Text="{DynamicResource S.Bench.KpiStutterLimit}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="TxtIngameLimitVal" Text="—" FontSize="18" FontWeight="Bold" Margin="0,5,0,2" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock x:Name="TxtIngameLimitSub" Text="—" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Typography.NumeralAlignment="Tabular" />
+                                            <TextBlock x:Name="TxtIngameLimitDelta" Text="" FontSize="11.5" FontWeight="SemiBold" Margin="0,6,0,0" Typography.NumeralAlignment="Tabular" />
+                                        </StackPanel>
+                                    </Border>
+                                </UniformGrid>
+
+                                <!-- Dual Frametime Graph + Verdict -->
+                                <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="16,14" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,10">
+                                            <TextBlock Text="{DynamicResource S.Bench.ChartTitle}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <Rectangle Width="14" Height="2" Fill="{DynamicResource TextMutedBrush}" Margin="0,0,5,0" />
+                                                <TextBlock Text="{DynamicResource S.Bench.LegendBaseline}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,0,14,0" />
+                                                <Rectangle Width="14" Height="2.5" Fill="{DynamicResource AccentBrush}" Margin="0,0,5,0" />
+                                                <TextBlock Text="{DynamicResource S.Bench.LegendAfter}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="11" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <Grid Height="175">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="48" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <Grid Grid.Column="0" Margin="0,0,6,0">
+                                                <TextBlock x:Name="TxtFtAxisMax" Text="—" Foreground="{DynamicResource TextMutedBrush}" FontSize="10.5" HorizontalAlignment="Right" VerticalAlignment="Top" Typography.NumeralAlignment="Tabular" />
+                                                <TextBlock x:Name="TxtFtAxisMid" Text="—" Foreground="{DynamicResource TextMutedBrush}" FontSize="10.5" HorizontalAlignment="Right" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                                                <TextBlock x:Name="TxtFtAxisMin" Text="0 ms" Foreground="{DynamicResource TextMutedBrush}" FontSize="10.5" HorizontalAlignment="Right" VerticalAlignment="Bottom" Typography.NumeralAlignment="Tabular" />
+                                            </Grid>
+
+                                            <Border Grid.Column="1" Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+                                                <Canvas x:Name="FrametimeChartCanvas" SizeChanged="FrametimeChartCanvas_SizeChanged">
+                                                    <Polyline x:Name="FrametimeBaselineLine" Stroke="{DynamicResource TextMutedBrush}" StrokeThickness="1.5" StrokeDashArray="4 3" Opacity="0.85" />
+                                                    <Polyline x:Name="FrametimeAfterLine" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2" />
+                                                </Canvas>
+                                            </Border>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border x:Name="BenchIngameVerdictBorder" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="12" Padding="16,14">
+                                    <StackPanel>
+                                        <TextBlock x:Name="TxtBenchIngameVerdictTitle" Text="—" FontSize="14.5" FontWeight="SemiBold" />
+                                        <TextBlock x:Name="TxtBenchIngameVerdictBody" Text="—" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" LineHeight="18" Margin="0,6,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- Sub-Section 3: Automatic Bottleneck Diagnosis -->
+                            <StackPanel x:Name="SecBenchDiagnosis" Visibility="Collapsed">
+                                <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,14" Margin="0,0,0,14">
+                                    <Grid>
+                                        <StackPanel Margin="0,0,16,0">
+                                            <TextBlock Text="{DynamicResource S.Bench.DiagTitle}" FontSize="15.5" FontWeight="SemiBold" />
+                                            <TextBlock Text="{DynamicResource S.Bench.DiagDesc}" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                            <TextBlock x:Name="TxtBenchDiagSummary" Text="" Foreground="{DynamicResource AccentTextBrush}" FontSize="11.5" FontWeight="SemiBold" Margin="0,6,0,0" />
+                                        </StackPanel>
+                                        <Button x:Name="BtnRefreshDiagnosis" Content="{DynamicResource S.Bench.RefreshDiag}" Style="{StaticResource SecondaryButton}" Padding="12,6.5" HorizontalAlignment="Right" VerticalAlignment="Center" Click="RefreshDiagnosis_Click" />
+                                    </Grid>
+                                </Border>
+
+                                <ItemsControl x:Name="ListBottleneckDiagnosis">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="12" Padding="15,12" Margin="0,0,0,9">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="96" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <Border Grid.Column="0" Background="{Binding StatusBgHex}" CornerRadius="6" Padding="8,3.5" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                                        <TextBlock Text="{Binding SeverityBadge}" Foreground="{Binding StatusColorHex}" FontSize="10.5" FontWeight="Bold" />
+                                                    </Border>
+
+                                                    <StackPanel Grid.Column="1" Margin="8,0,12,0">
+                                                        <WrapPanel>
+                                                            <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,10,0" />
+                                                            <Border Background="{DynamicResource CodeSurfaceBrush}" CornerRadius="4" Padding="6,1.5" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding MetricBadge}" Foreground="{Binding StatusColorHex}" FontSize="11" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" />
+                                                            </Border>
+                                                        </WrapPanel>
+                                                        <TextBlock Text="{Binding Explanation}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" LineHeight="17.5" Margin="0,4,0,0" />
+                                                    </StackPanel>
+
+                                                    <Button Grid.Column="2" Content="{Binding ActionLabel}" Tag="{Binding TargetNavTag}" Style="{StaticResource MiniCardButton}" VerticalAlignment="Center" Visibility="{Binding HasAction, Converter={StaticResource BoolToVis}}" Click="DiagnosisJump_Click" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- ==================== PAGE 2: GAMING & DISPLAY (+ DEFENDER GAME FOLDERS) ==================== -->
                         <StackPanel x:Name="PageGamingCore" Visibility="Collapsed">
                             <TextBlock Text="{DynamicResource S.Gaming.Title}" FontSize="23" FontWeight="Bold" Margin="0,0,0,4" />
-                            <TextBlock Text="{DynamicResource S.Gaming.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,0,0,18" />
-                            <ItemsControl x:Name="ListGamingCore" ItemTemplate="{StaticResource TweakCardTemplate}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <ctrl:BentoTwoColumnPanel ColumnGap="12" RowGap="12" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                            </ItemsControl>
+                            <TextBlock Text="{DynamicResource S.Gaming.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,0,0,14" />
+
+                            <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="10" Padding="4" Margin="0,0,0,18" HorizontalAlignment="Left">
+                                <WrapPanel>
+                                    <Button x:Name="PillGamingTweaks" Content="{DynamicResource S.Sub.GamingTweaks}" Tag="GamingCore:Tweaks" Style="{StaticResource AccentGhostButton}" Padding="12,5.5" FontSize="12" Margin="0,0,4,0" Click="SubNav_Click" />
+                                    <Button x:Name="PillGamingDefender" Content="{DynamicResource S.Sub.GamingDefender}" Tag="GamingCore:Defender" Style="{StaticResource SecondaryButton}" Padding="12,5.5" FontSize="12" Click="SubNav_Click" />
+                                </WrapPanel>
+                            </Border>
+
+                            <StackPanel x:Name="SecGamingTweaks">
+                                <!-- Win32PrioritySeparation Profile Selector Card -->
+                                <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="16,14" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,10">
+                                            <StackPanel Margin="0,0,12,0">
+                                                <TextBlock Text="{DynamicResource S.Gaming.Win32Title}" FontSize="14.5" FontWeight="SemiBold" />
+                                                <TextBlock Text="{DynamicResource S.Gaming.Win32Desc}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                            <Border Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="6" Padding="9,3" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                                <TextBlock x:Name="TxtWin32CurrentBadge" Text="0x02 (2)" Foreground="{DynamicResource AccentTextBrush}" FontSize="11" FontWeight="Bold" Typography.NumeralAlignment="Tabular" />
+                                            </Border>
+                                        </Grid>
+
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <Border Grid.Column="0" Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="9" Padding="3" HorizontalAlignment="Left">
+                                                <WrapPanel>
+                                                    <Button x:Name="BtnWin32Mode26" Content="{DynamicResource S.Gaming.Win32Mode26}" Tag="38" Style="{StaticResource AccentGhostButton}" Padding="10,5" FontSize="11.5" Click="SelectWin32Mode_Click" Margin="0,0,3,0" />
+                                                    <Button x:Name="BtnWin32Mode2A" Content="{DynamicResource S.Gaming.Win32Mode2A}" Tag="42" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="11.5" Click="SelectWin32Mode_Click" Margin="0,0,3,0" />
+                                                    <Button x:Name="BtnWin32Mode18" Content="{DynamicResource S.Gaming.Win32Mode18}" Tag="24" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="11.5" Click="SelectWin32Mode_Click" Margin="0,0,3,0" />
+                                                    <Button x:Name="BtnWin32Mode02" Content="{DynamicResource S.Gaming.Win32Mode02}" Tag="2" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="11.5" Click="SelectWin32Mode_Click" />
+                                                </WrapPanel>
+                                            </Border>
+
+                                            <Button x:Name="BtnApplyWin32Mode" Grid.Column="1" Content="{DynamicResource S.Gaming.Win32Apply}" Style="{StaticResource PrimaryButton}" Padding="14,6.5" Margin="12,0,0,0" VerticalAlignment="Center" Click="ApplyWin32Mode_Click" />
+                                        </Grid>
+
+                                        <TextBlock x:Name="TxtWin32ModeHint" Text="" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" TextWrapping="Wrap" Margin="0,9,0,0" />
+                                    </StackPanel>
+                                </Border>
+
+                                <ItemsControl x:Name="ListGamingCore" ItemTemplate="{StaticResource TweakCardTemplate}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <ctrl:BentoTwoColumnPanel ColumnGap="12" RowGap="12" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                </ItemsControl>
+                            </StackPanel>
+
+                            <StackPanel x:Name="SecGamingDefender" Visibility="Collapsed">
+                                <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18">
+                                <StackPanel>
+                                    <WrapPanel Margin="0,0,0,4" VerticalAlignment="Center">
+                                        <TextBlock Text="{DynamicResource S.Cpu.DefenderTitle}" FontSize="15.5" FontWeight="SemiBold" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                        <Border Background="{DynamicResource StatusCondBgBrush}" BorderBrush="{DynamicResource StatusCondBrush}" BorderThickness="1" CornerRadius="5" Padding="7,1.5" VerticalAlignment="Center">
+                                            <TextBlock Text="{DynamicResource S.Badge.Cond}" Foreground="{DynamicResource StatusCondBrush}" FontSize="11" FontWeight="Bold" />
+                                        </Border>
+                                    </WrapPanel>
+                                    <TextBlock Text="{DynamicResource S.Cpu.DefenderDesc}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,12" />
+                                    <ItemsControl x:Name="ListDefenderFolders" Margin="0,0,0,12">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,0,0,7">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}">
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Label}" FontWeight="Medium" FontSize="13" />
+                                                            <TextBlock Text="{Binding Path}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" />
+                                                        </StackPanel>
+                                                    </CheckBox>
+                                                    <TextBlock Grid.Column="1" Text="{Binding StatusText}" Foreground="{Binding StatusColorHex}" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <WrapPanel>
+                                        <Button Content="{DynamicResource S.Common.SelectAll}" Style="{StaticResource SecondaryButton}" Click="SelectAllDefenderFolders_Click" Margin="0,0,8,6" />
+                                        <Button Content="{DynamicResource S.Common.DeselectAll}" Style="{StaticResource SecondaryButton}" Click="DeselectAllDefenderFolders_Click" Margin="0,0,10,6" />
+                                        <Button Content="{DynamicResource S.Cpu.DefenderApply}" Style="{StaticResource PrimaryButton}" Click="ApplyDefenderExclusions_Click" Margin="0,0,10,6" />
+                                        <Button Content="{DynamicResource S.Cpu.DefenderAddFolder}" Style="{StaticResource SecondaryButton}" Click="AddCustomDefenderFolder_Click" Margin="0,0,0,6" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+                            </StackPanel>
                         </StackPanel>
 
                         <!-- ==================== PAGE 3: NVIDIA GPU & .NIP ==================== -->
                         <StackPanel x:Name="PageNvidiaGpu" Visibility="Collapsed">
                             <TextBlock Text="{DynamicResource S.Nvidia.Title}" FontSize="23" FontWeight="Bold" Margin="0,0,0,4" />
-                            <TextBlock Text="{DynamicResource S.Nvidia.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,0,0,18" />
+                            <TextBlock Text="{DynamicResource S.Nvidia.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,0,0,14" />
 
+                            <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="10" Padding="4" Margin="0,0,0,18" HorizontalAlignment="Left">
+                                <WrapPanel>
+                                    <Button x:Name="PillNvidiaPreset" Content="{DynamicResource S.Sub.NvidiaPreset}" Tag="NvidiaGpu:Preset" Style="{StaticResource AccentGhostButton}" Padding="12,5.5" FontSize="12" Margin="0,0,4,0" Click="SubNav_Click" />
+                                    <Button x:Name="PillNvidiaTweaks" Content="{DynamicResource S.Sub.NvidiaTweaks}" Tag="NvidiaGpu:Tweaks" Style="{StaticResource SecondaryButton}" Padding="12,5.5" FontSize="12" Margin="0,0,4,0" Click="SubNav_Click" />
+                                    <Button x:Name="PillNvidiaNvc" Content="{DynamicResource S.Sub.NvidiaNvc}" Tag="NvidiaGpu:Nvc" Style="{StaticResource SecondaryButton}" Padding="12,5.5" FontSize="12" Margin="0,0,4,0" Click="SubNav_Click" />
+                                    <Button x:Name="PillNvidiaDrivers" Content="{DynamicResource S.Sub.NvidiaDrivers}" Tag="NvidiaGpu:Drivers" Style="{StaticResource SecondaryButton}" Padding="12,5.5" FontSize="12" Click="SubNav_Click" />
+                                </WrapPanel>
+                            </Border>
+
+                            <StackPanel x:Name="SecNvidiaPreset">
                             <!-- Paragon NVIDIA Green Halftone Dot-Matrix Hero Card (new_global.nip) -->
                             <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Margin="0,0,0,18" ClipToBounds="True">
                                 <Border.Triggers>
@@ -1207,23 +1784,24 @@
                                     </Grid>
                                 </Grid>
                             </Border>
+                            </StackPanel>
 
-                            <TextBlock Text="{DynamicResource S.Nvidia.SystemTweaks}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12" />
-                            <ItemsControl x:Name="ListNvidiaGpu" ItemTemplate="{StaticResource TweakCardTemplate}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <ctrl:BentoTwoColumnPanel ColumnGap="12" RowGap="12" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                            </ItemsControl>
-                        </StackPanel>
+                            <StackPanel x:Name="SecNvidiaTweaks" Visibility="Collapsed">
+                                <TextBlock Text="{DynamicResource S.Nvidia.SystemTweaks}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12" />
+                                <ItemsControl x:Name="ListNvidiaGpu" ItemTemplate="{StaticResource TweakCardTemplate}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <ctrl:BentoTwoColumnPanel ColumnGap="12" RowGap="12" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                </ItemsControl>
+                            </StackPanel>
 
-                        <!-- ==================== PAGE 4: TOOLS & TREIBER ==================== -->
-                        <StackPanel x:Name="PageToolsDrivers" Visibility="Collapsed">
-                            <TextBlock Text="{DynamicResource S.Sidebar.NavToolsDrivers}" FontSize="23" FontWeight="Bold" Margin="0,0,0,4" />
-                            <TextBlock Text="{DynamicResource S.Tools.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,0,0,18" />
+                            <StackPanel x:Name="SecNvidiaNvc" Visibility="Collapsed">
+                                <!-- Unified Driver Section (NVCleanstall) -->
+                                <TextBlock Text="{DynamicResource S.Tools.NvcTitleSection}" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                <TextBlock Text="{DynamicResource S.Tools.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12.5" Margin="0,0,0,14" />
 
-                            <!-- Paragon NVIDIA Green Halftone Dot-Matrix Hero Card (NVCleanstall) -->
                             <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Margin="0,0,0,18" ClipToBounds="True">
                                 <Border.Triggers>
                                     <EventTrigger RoutedEvent="MouseEnter">
@@ -1260,51 +1838,53 @@
                                         </Grid.ColumnDefinitions>
                                         <Border Grid.Column="0" Background="{DynamicResource NvidiaAccentBrush}" CornerRadius="14,0,0,14" />
                                         <StackPanel Grid.Column="1" Margin="20,18">
-                                        <WrapPanel VerticalAlignment="Center" Margin="0,0,0,6">
-                                            <Border Background="{DynamicResource StatusSafeBgBrush}" BorderBrush="{DynamicResource StatusSafeBrush}" BorderThickness="1" CornerRadius="5" Padding="8,2" Margin="0,0,8,0">
-                                                <TextBlock Text="{DynamicResource S.Tools.NvcBadge}" Foreground="{DynamicResource StatusSafeBrush}" FontSize="11" FontWeight="Bold" />
-                                            </Border>
-                                            <TextBlock Text="NVCleanstall 1.19.0" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
-                                        </WrapPanel>
-                                        <TextBlock x:Name="ToolsGpuDriverSummary" Text="{DynamicResource S.Tools.GpuDriverLoading}" Foreground="{DynamicResource AccentTextBrush}" FontSize="12.5" FontWeight="Medium" Margin="0,2,0,8" Typography.NumeralAlignment="Tabular" />
-                                        <TextBlock Text="{DynamicResource S.Tools.NvcDesc}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,14" />
+                                            <WrapPanel VerticalAlignment="Center" Margin="0,0,0,6">
+                                                <Border Background="{DynamicResource StatusSafeBgBrush}" BorderBrush="{DynamicResource StatusSafeBrush}" BorderThickness="1" CornerRadius="5" Padding="8,2" Margin="0,0,8,0">
+                                                    <TextBlock Text="{DynamicResource S.Tools.NvcBadge}" Foreground="{DynamicResource StatusSafeBrush}" FontSize="11" FontWeight="Bold" />
+                                                </Border>
+                                                <TextBlock Text="NVCleanstall 1.19.0" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
+                                            </WrapPanel>
+                                            <TextBlock x:Name="ToolsGpuDriverSummary" Text="{DynamicResource S.Tools.GpuDriverLoading}" Foreground="{DynamicResource AccentTextBrush}" FontSize="12.5" FontWeight="Medium" Margin="0,2,0,8" Typography.NumeralAlignment="Tabular" />
+                                            <TextBlock Text="{DynamicResource S.Tools.NvcDesc}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,14" />
 
-                                        <WrapPanel Margin="0,0,0,16">
-                                            <Button Content="{DynamicResource S.Nip.LaunchNvc}" Style="{StaticResource NvidiaButton}" Click="LaunchNVCleanstall_Click" Margin="0,0,10,6" />
-                                            <Button Content="{DynamicResource S.Tools.OpenDdu}" Style="{StaticResource SecondaryButton}" Click="OpenDduPage_Click" Margin="0,0,10,6" />
-                                            <Button Content="{DynamicResource S.Tools.SysRestore}" Tag="rstrui.exe" Style="{StaticResource SecondaryButton}" Click="LaunchWindowsTool_Click" Margin="0,0,0,6" />
-                                        </WrapPanel>
+                                            <WrapPanel Margin="0,0,0,16">
+                                                <Button Content="{DynamicResource S.Nip.LaunchNvc}" Style="{StaticResource NvidiaButton}" Click="LaunchNVCleanstall_Click" Margin="0,0,10,6" />
+                                                <Button Content="{DynamicResource S.Tools.OpenDdu}" Style="{StaticResource SecondaryButton}" Click="OpenDduPage_Click" Margin="0,0,10,6" />
+                                                <Button Content="{DynamicResource S.Tools.SysRestore}" Tag="rstrui.exe" Style="{StaticResource SecondaryButton}" Click="LaunchWindowsTool_Click" Margin="0,0,0,6" />
+                                            </WrapPanel>
 
-                                        <TextBlock Text="{DynamicResource S.Tools.NvcGuideTitle}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8" />
-                                        <ItemsControl x:Name="ListNvCleanstallGuide">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <Border Background="{DynamicResource CardElevatedBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="8" Padding="12,9" Margin="0,0,0,7">
-                                                        <Grid>
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="92" />
-                                                                <ColumnDefinition Width="*" />
-                                                            </Grid.ColumnDefinitions>
-                                                            <Border Background="{Binding BgHex}" CornerRadius="5" Padding="7,2" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,2,0,0">
-                                                                <TextBlock Text="{Binding StepBadge}" Foreground="{Binding ColorHex}" FontSize="11" FontWeight="Bold" />
-                                                            </Border>
-                                                            <StackPanel Grid.Column="1">
-                                                                <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,2" />
-                                                                <TextBlock Text="{Binding Description}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" LineHeight="18" />
-                                                            </StackPanel>
-                                                        </Grid>
-                                                    </Border>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </StackPanel>
+                                            <TextBlock Text="{DynamicResource S.Tools.NvcGuideTitle}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8" />
+                                            <ItemsControl x:Name="ListNvCleanstallGuide">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Background="{DynamicResource CardElevatedBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="8" Padding="12,9" Margin="0,0,0,7">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="92" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <Border Background="{Binding BgHex}" CornerRadius="5" Padding="7,2" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,2,0,0">
+                                                                    <TextBlock Text="{Binding StepBadge}" Foreground="{Binding ColorHex}" FontSize="11" FontWeight="Bold" />
+                                                                </Border>
+                                                                <StackPanel Grid.Column="1">
+                                                                    <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,2" />
+                                                                    <TextBlock Text="{Binding Description}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" LineHeight="18" />
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
                                     </Grid>
                                 </Grid>
                             </Border>
+                            </StackPanel>
 
+                            <StackPanel x:Name="SecNvidiaDrivers" Visibility="Collapsed">
                             <TextBlock Text="{DynamicResource S.Tools.DriverRecTitle}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,4" />
                             <TextBlock x:Name="ToolsBoardBiosSummary" Text="{DynamicResource S.Tools.BoardBiosLoading}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12.5" Margin="0,0,0,12" Typography.NumeralAlignment="Tabular" />
-                            <ItemsControl x:Name="ListDriverRecommendations" Margin="0,0,0,16">
+                            <ItemsControl x:Name="ListDriverRecommendations" Margin="0,0,0,6">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="16,14" Margin="0,0,0,10">
@@ -1330,77 +1910,24 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-
-                            <TextBlock Text="{DynamicResource S.Tools.IntegratedTitle}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12" />
-                            <UniformGrid Columns="2" Margin="0,0,0,16">
-                                <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="16" Margin="0,0,10,10">
-                                    <StackPanel>
-                                        <WrapPanel Margin="0,0,0,6" VerticalAlignment="Center">
-                                            <TextBlock Text="NVIDIA Profile Inspector" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,8,0" />
-                                            <Border Background="{DynamicResource StatusCondBgBrush}" BorderBrush="{DynamicResource StatusCondBrush}" BorderThickness="1" CornerRadius="5" Padding="6,1">
-                                                <TextBlock Text="{DynamicResource S.Badge.CondShort}" Foreground="{DynamicResource StatusCondBrush}" FontSize="11" FontWeight="Bold" />
-                                            </Border>
-                                        </WrapPanel>
-                                        <TextBlock Text="{DynamicResource S.Tools.InspectorDesc}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,12" LineHeight="18" />
-                                        <Button Content="{DynamicResource S.Tools.OpenInspectorGui}" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Click="LaunchProfileInspector_Click" />
-                                    </StackPanel>
-                                </Border>
-
-                                <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="16" Margin="0,0,0,10">
-                                    <StackPanel>
-                                        <WrapPanel Margin="0,0,0,6" VerticalAlignment="Center">
-                                            <TextBlock Text="O&amp;O ShutUp10++ (OOSU10)" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,8,0" />
-                                            <Border Background="{DynamicResource StatusSafeBgBrush}" BorderBrush="{DynamicResource StatusSafeBrush}" BorderThickness="1" CornerRadius="5" Padding="6,1">
-                                                <TextBlock Text="{DynamicResource S.Badge.Safe}" Foreground="{DynamicResource StatusSafeBrush}" FontSize="11" FontWeight="Bold" />
-                                            </Border>
-                                        </WrapPanel>
-                                        <TextBlock Text="{DynamicResource S.Tools.OosuDesc}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,12" LineHeight="18" />
-                                        <Button Content="{DynamicResource S.Tools.LaunchOosu}" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Click="LaunchOosu10_Click" />
-                                    </StackPanel>
-                                </Border>
-                            </UniformGrid>
-
-                            <TextBlock Text="{DynamicResource S.Tools.WinToolsTitle}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
-                            <WrapPanel>
-                                <Button Content="{DynamicResource S.Tools.SysRestore}" Tag="rstrui.exe" Style="{StaticResource SecondaryButton}" Click="LaunchWindowsTool_Click" Margin="0,0,10,8" />
-                                <Button Content="{DynamicResource S.Tools.DevMgmt}" Tag="devmgmt.msc" Style="{StaticResource SecondaryButton}" Click="LaunchWindowsTool_Click" Margin="0,0,10,8" />
-                                <Button Content="{DynamicResource S.Tools.PowerCpl}" Tag="powercfg.cpl" Style="{StaticResource SecondaryButton}" Click="LaunchWindowsTool_Click" Margin="0,0,10,8" />
-                                <Button Content="{DynamicResource S.Tools.DxDiag}" Tag="dxdiag.exe" Style="{StaticResource SecondaryButton}" Click="LaunchWindowsTool_Click" Margin="0,0,10,8" />
-                                <Button Content="{DynamicResource S.Tools.ResMon}" Tag="resmon.exe" Style="{StaticResource SecondaryButton}" Click="LaunchWindowsTool_Click" Margin="0,0,10,8" />
-                                <Button Content="{DynamicResource S.Tools.WinSec}" Tag="windowsdefender://" Style="{StaticResource SecondaryButton}" Click="LaunchWindowsTool_Click" Margin="0,0,0,8" />
-                            </WrapPanel>
+                            </StackPanel>
                         </StackPanel>
 
-                        <!-- ==================== PAGE 5: CPU, POWER & STORAGE ==================== -->
+                        <!-- ==================== PAGE 4: CPU, POWER & STORAGE ==================== -->
                         <StackPanel x:Name="PageCpuPowerStorage" Visibility="Collapsed">
                             <TextBlock Text="{DynamicResource S.Cpu.Title}" FontSize="23" FontWeight="Bold" Margin="0,0,0,4" />
-                            <TextBlock Text="{DynamicResource S.Cpu.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,0,0,18" />
+                            <TextBlock Text="{DynamicResource S.Cpu.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,0,0,14" />
 
-                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Margin="0,0,0,18">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="3" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <Border Grid.Column="0" Background="{DynamicResource StatusSafeBrush}" CornerRadius="14,0,0,14" />
-                                    <StackPanel Grid.Column="1" Margin="18,16">
-                                        <WrapPanel VerticalAlignment="Center" Margin="0,0,0,5">
-                                            <TextBlock Text="{DynamicResource S.Cpu.PowerSwitchTitle}" FontSize="15" FontWeight="SemiBold" Margin="0,0,10,0" VerticalAlignment="Center" />
-                                            <Border x:Name="EcoBadgeCpu" Background="{DynamicResource CardElevatedBrush}" CornerRadius="5" Padding="8,2" VerticalAlignment="Center">
-                                                <TextBlock x:Name="EcoBadgeCpuText" Text="{DynamicResource S.Cpu.PowerSwitchBadge}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" FontWeight="Bold" />
-                                            </Border>
-                                        </WrapPanel>
-                                        <TextBlock Text="{DynamicResource S.Cpu.PowerSwitchDesc}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,14" />
-                                        <WrapPanel>
-                                            <Button x:Name="BtnEcoModeCpu" Content="{DynamicResource S.Cpu.EnableEco}" Style="{StaticResource EcoButton}" Click="ApplyEcoPowerMode_Click" Margin="0,0,10,6" />
-                                            <Button x:Name="BtnGamingPowerCpu" Content="{DynamicResource S.Cpu.EnableGaming}" Style="{StaticResource SecondaryButton}" Click="ApplyGamingPowerMode_Click" Margin="0,0,0,6" />
-                                        </WrapPanel>
-                                    </StackPanel>
-                                </Grid>
+                            <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="10" Padding="4" Margin="0,0,0,18" HorizontalAlignment="Left">
+                                <WrapPanel>
+                                    <Button x:Name="PillCpuPlans" Content="{DynamicResource S.Sub.CpuPlans}" Tag="CpuPowerStorage:Plans" Style="{StaticResource AccentGhostButton}" Padding="12,5.5" FontSize="12" Margin="0,0,4,0" Click="SubNav_Click" />
+                                    <Button x:Name="PillCpuTweaks" Content="{DynamicResource S.Sub.CpuTweaks}" Tag="CpuPowerStorage:Tweaks" Style="{StaticResource SecondaryButton}" Padding="12,5.5" FontSize="12" Click="SubNav_Click" />
+                                </WrapPanel>
                             </Border>
 
+                            <StackPanel x:Name="SecCpuPlans">
                             <!-- Windows Powerplan-Manager Card -->
-                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,16" Margin="0,0,0,18">
+                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,16">
                                 <StackPanel>
                                     <Grid Margin="0,0,0,12">
                                         <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
@@ -1447,7 +1974,9 @@
                                     </ItemsControl>
                                 </StackPanel>
                             </Border>
+                            </StackPanel>
 
+                            <StackPanel x:Name="SecCpuTweaks" Visibility="Collapsed">
                             <ItemsControl x:Name="ListCpuPowerStorage" ItemTemplate="{StaticResource TweakCardTemplate}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
@@ -1455,50 +1984,24 @@
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                             </ItemsControl>
-
-                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18" Margin="0,6,0,0">
-                                <StackPanel>
-                                    <WrapPanel Margin="0,0,0,4" VerticalAlignment="Center">
-                                        <TextBlock Text="{DynamicResource S.Cpu.DefenderTitle}" FontSize="15.5" FontWeight="SemiBold" Margin="0,0,10,0" VerticalAlignment="Center" />
-                                        <Border Background="{DynamicResource StatusCondBgBrush}" BorderBrush="{DynamicResource StatusCondBrush}" BorderThickness="1" CornerRadius="5" Padding="7,1.5" VerticalAlignment="Center">
-                                            <TextBlock Text="{DynamicResource S.Badge.Cond}" Foreground="{DynamicResource StatusCondBrush}" FontSize="11" FontWeight="Bold" />
-                                        </Border>
-                                    </WrapPanel>
-                                    <TextBlock Text="{DynamicResource S.Cpu.DefenderDesc}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,12" />
-                                    <ItemsControl x:Name="ListDefenderFolders" Margin="0,0,0,12">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Grid Margin="0,0,0,7">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}">
-                                                        <StackPanel>
-                                                            <TextBlock Text="{Binding Label}" FontWeight="Medium" FontSize="13" />
-                                                            <TextBlock Text="{Binding Path}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" />
-                                                        </StackPanel>
-                                                    </CheckBox>
-                                                    <TextBlock Grid.Column="1" Text="{Binding StatusText}" Foreground="{Binding StatusColorHex}" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                                </Grid>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                    <WrapPanel>
-                                        <Button Content="{DynamicResource S.Common.SelectAll}" Style="{StaticResource SecondaryButton}" Click="SelectAllDefenderFolders_Click" Margin="0,0,8,6" />
-                                        <Button Content="{DynamicResource S.Common.DeselectAll}" Style="{StaticResource SecondaryButton}" Click="DeselectAllDefenderFolders_Click" Margin="0,0,10,6" />
-                                        <Button Content="{DynamicResource S.Cpu.DefenderApply}" Style="{StaticResource PrimaryButton}" Click="ApplyDefenderExclusions_Click" Margin="0,0,10,6" />
-                                        <Button Content="{DynamicResource S.Cpu.DefenderAddFolder}" Style="{StaticResource SecondaryButton}" Click="AddCustomDefenderFolder_Click" Margin="0,0,0,6" />
-                                    </WrapPanel>
-                                </StackPanel>
-                            </Border>
+                            </StackPanel>
                         </StackPanel>
 
-                        <!-- ==================== PAGE: RAM OPTIMIERUNG (ISLC + BREAKDOWN + AUTOSTART) ==================== -->
+                        <!-- ==================== PAGE 5: RAM & STARTUP ==================== -->
                         <StackPanel x:Name="PageRamOptimizer" Visibility="Collapsed">
                             <TextBlock Text="{DynamicResource S.Ram.Title}" FontSize="23" FontWeight="Bold" Margin="0,0,0,4" />
-                            <TextBlock Text="{DynamicResource S.Ram.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,0,0,18" />
+                            <TextBlock Text="{DynamicResource S.Ram.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,0,0,14" />
 
+                            <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="10" Padding="4" Margin="0,0,0,18" HorizontalAlignment="Left">
+                                <WrapPanel>
+                                    <Button x:Name="PillRamLiveIslc" Content="{DynamicResource S.Sub.RamLiveIslc}" Tag="RamOptimizer:LiveIslc" Style="{StaticResource AccentGhostButton}" Padding="12,5.5" FontSize="12" Margin="0,0,4,0" Click="SubNav_Click" />
+                                    <Button x:Name="PillRamSynezTweaks" Content="{DynamicResource S.Sub.RamSynezTweaks}" Tag="RamOptimizer:SynezTweaks" Style="{StaticResource SecondaryButton}" Padding="12,5.5" FontSize="12" Margin="0,0,4,0" Click="SubNav_Click" />
+                                    <Button x:Name="PillRamProcesses" Content="{DynamicResource S.Sub.RamProcesses}" Tag="RamOptimizer:Processes" Style="{StaticResource SecondaryButton}" Padding="12,5.5" FontSize="12" Margin="0,0,4,0" Click="SubNav_Click" />
+                                    <Button x:Name="PillRamStartup" Content="{DynamicResource S.Sub.RamStartup}" Tag="RamOptimizer:Startup" Style="{StaticResource SecondaryButton}" Padding="12,5.5" FontSize="12" Click="SubNav_Click" />
+                                </WrapPanel>
+                            </Border>
+
+                            <StackPanel x:Name="SecRamLiveIslc">
                             <!-- Card 1: Live RAM Kernel Breakdown -->
                             <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,16" Margin="0,0,0,16">
                                 <StackPanel>
@@ -1562,71 +2065,8 @@
                                 </StackPanel>
                             </Border>
 
-                            <!-- Card 2: SYNEZ 6-Punkte RAM-Check Score (aus SYNEZ-RAM-Guide.zip) -->
-                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,16" Margin="0,0,0,16">
-                                <StackPanel>
-                                    <Grid Margin="0,0,0,12">
-                                        <StackPanel>
-                                            <WrapPanel VerticalAlignment="Center">
-                                                <TextBlock Text="{DynamicResource S.Ram.SynezTitle}" FontSize="15.5" FontWeight="SemiBold" Margin="0,0,10,0" VerticalAlignment="Center" />
-                                                <Border Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="5" Padding="8,2" VerticalAlignment="Center">
-                                                    <TextBlock x:Name="TxtSynezScoreBadge" Text="Score: — / 6" Foreground="{DynamicResource AccentTextBrush}" FontSize="11" FontWeight="Bold" Typography.NumeralAlignment="Tabular" />
-                                                </Border>
-                                            </WrapPanel>
-                                            <TextBlock x:Name="TxtSynezMeta" Text="Uptime: — · hiberfil.sys: —" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" Margin="0,2,0,0" Typography.NumeralAlignment="Tabular" />
-                                        </StackPanel>
-                                        <Button Content="{DynamicResource S.Ram.SynezLoadPreset}" Style="{StaticResource PrimaryButton}" Padding="13,6.5" HorizontalAlignment="Right" VerticalAlignment="Center" Click="LoadSynezRamPreset_Click" />
-                                    </Grid>
-
-                                    <Border x:Name="BoxSynezRamWarning" Background="{DynamicResource StatusRiskBgBrush}" BorderBrush="{DynamicResource StatusRiskBrush}" BorderThickness="1" CornerRadius="8" Padding="11,8" Margin="0,0,0,10" Visibility="Collapsed">
-                                        <TextBlock x:Name="TxtSynezRamWarning" Foreground="{DynamicResource StatusRiskBrush}" FontSize="12" TextWrapping="Wrap" />
-                                    </Border>
-
-                                    <ItemsControl x:Name="ListSynezRamChecks">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <ctrl:BentoTwoColumnPanel ColumnGap="10" RowGap="8" />
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="9" Padding="12,9">
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="58" />
-                                                            <ColumnDefinition Width="*" />
-                                                        </Grid.ColumnDefinitions>
-                                                        <Border Background="{Binding BgHex}" CornerRadius="5" Padding="6,2.5" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,2,0,0">
-                                                            <TextBlock Text="{Binding BadgeText}" Foreground="{Binding ColorHex}" FontSize="10" FontWeight="Bold" />
-                                                        </Border>
-                                                        <StackPanel Grid.Column="1" Margin="8,0,0,0">
-                                                            <WrapPanel>
-                                                                <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" Margin="0,0,6,0" />
-                                                                <TextBlock Text="{Binding StatusText}" Foreground="{Binding ColorHex}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
-                                                            </WrapPanel>
-                                                            <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" TextWrapping="Wrap" LineHeight="16" Margin="0,2,0,0" />
-                                                        </StackPanel>
-                                                    </Grid>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-                            </Border>
-
-                            <!-- SYNEZ RAM & Kernel Tweaks (2-Column Bento Cards) -->
-                            <TextBlock Text="{DynamicResource S.Ram.TweaksTitle}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,4" />
-                            <TextBlock Text="{DynamicResource S.Ram.TweaksSubtitle}" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" Margin="0,0,0,12" />
-                            <ItemsControl x:Name="ListRamTweaks" ItemTemplate="{StaticResource TweakCardTemplate}" Margin="0,0,0,18">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <ctrl:BentoTwoColumnPanel ColumnGap="12" RowGap="12" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                            </ItemsControl>
-
                             <!-- Card 3: Native ISLC Standby-List Cleaner (Paragon Halftone Glow) -->
-                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Margin="0,0,0,16" ClipToBounds="True">
+                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" ClipToBounds="True">
                                 <Border.Triggers>
                                     <EventTrigger RoutedEvent="MouseEnter">
                                         <BeginStoryboard>
@@ -1690,9 +2130,76 @@
                                     </StackPanel>
                                 </Grid>
                             </Border>
+                            </StackPanel>
 
-                            <!-- Card 3: Top RAM Consumers (Live + Protected System List) -->
+                            <StackPanel x:Name="SecRamSynezTweaks" Visibility="Collapsed">
+                            <!-- Card 2: SYNEZ 6-Punkte RAM-Check Score (aus SYNEZ-RAM-Guide.zip) -->
                             <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,16" Margin="0,0,0,16">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,12">
+                                        <StackPanel>
+                                            <WrapPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{DynamicResource S.Ram.SynezTitle}" FontSize="15.5" FontWeight="SemiBold" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                                <Border Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="5" Padding="8,2" VerticalAlignment="Center">
+                                                    <TextBlock x:Name="TxtSynezScoreBadge" Text="Score: — / 6" Foreground="{DynamicResource AccentTextBrush}" FontSize="11" FontWeight="Bold" Typography.NumeralAlignment="Tabular" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <TextBlock x:Name="TxtSynezMeta" Text="Uptime: — · hiberfil.sys: —" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" Margin="0,2,0,0" Typography.NumeralAlignment="Tabular" />
+                                        </StackPanel>
+                                        <Button Content="{DynamicResource S.Ram.SynezLoadPreset}" Style="{StaticResource PrimaryButton}" Padding="13,6.5" HorizontalAlignment="Right" VerticalAlignment="Center" Click="LoadSynezRamPreset_Click" />
+                                    </Grid>
+
+                                    <Border x:Name="BoxSynezRamWarning" Background="{DynamicResource StatusRiskBgBrush}" BorderBrush="{DynamicResource StatusRiskBrush}" BorderThickness="1" CornerRadius="8" Padding="11,8" Margin="0,0,0,10" Visibility="Collapsed">
+                                        <TextBlock x:Name="TxtSynezRamWarning" Foreground="{DynamicResource StatusRiskBrush}" FontSize="12" TextWrapping="Wrap" />
+                                    </Border>
+
+                                    <ItemsControl x:Name="ListSynezRamChecks">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <ctrl:BentoTwoColumnPanel ColumnGap="10" RowGap="8" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="9" Padding="12,9">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="58" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Background="{Binding BgHex}" CornerRadius="5" Padding="6,2.5" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,2,0,0">
+                                                            <TextBlock Text="{Binding BadgeText}" Foreground="{Binding ColorHex}" FontSize="10" FontWeight="Bold" />
+                                                        </Border>
+                                                        <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                                            <WrapPanel>
+                                                                <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" Margin="0,0,6,0" />
+                                                                <TextBlock Text="{Binding StatusText}" Foreground="{Binding ColorHex}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
+                                                            </WrapPanel>
+                                                            <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" TextWrapping="Wrap" LineHeight="16" Margin="0,2,0,0" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- SYNEZ RAM & Kernel Tweaks (2-Column Bento Cards) -->
+                            <TextBlock Text="{DynamicResource S.Ram.TweaksTitle}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,4" />
+                            <TextBlock Text="{DynamicResource S.Ram.TweaksSubtitle}" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" Margin="0,0,0,12" />
+                            <ItemsControl x:Name="ListRamTweaks" ItemTemplate="{StaticResource TweakCardTemplate}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <ctrl:BentoTwoColumnPanel ColumnGap="12" RowGap="12" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                            </StackPanel>
+
+                            <StackPanel x:Name="SecRamProcesses" Visibility="Collapsed">
+                            <!-- Card 3: Top RAM Consumers (Live + Protected System List) -->
+                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,16">
                                 <StackPanel>
                                     <Grid Margin="0,0,0,12">
                                         <StackPanel>
@@ -1729,7 +2236,9 @@
                                     </ItemsControl>
                                 </StackPanel>
                             </Border>
+                            </StackPanel>
 
+                            <StackPanel x:Name="SecRamStartup" Visibility="Collapsed">
                             <!-- Card 4: Task-Manager-Compatible Startup Manager -->
                             <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,16">
                                 <StackPanel>
@@ -1767,12 +2276,24 @@
                                     </ItemsControl>
                                 </StackPanel>
                             </Border>
+                            </StackPanel>
                         </StackPanel>
 
-                        <!-- ==================== PAGE 6: INPUT & AUDIO ==================== -->
-                        <StackPanel x:Name="PageInputAudio" Visibility="Collapsed">
-                            <TextBlock Text="{DynamicResource S.Sidebar.NavInputAudio}" FontSize="23" FontWeight="Bold" Margin="0,0,0,4" />
-                            <TextBlock Text="{DynamicResource S.Input.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,0,0,18" />
+                        <!-- ==================== PAGE 6: INPUT, AUDIO & NETWORK ==================== -->
+                        <StackPanel x:Name="PageInputNetwork" Visibility="Collapsed">
+                            <TextBlock Text="{DynamicResource S.InputNet.Title}" FontSize="23" FontWeight="Bold" Margin="0,0,0,4" />
+                            <TextBlock Text="{DynamicResource S.InputNet.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,0,0,14" />
+
+                            <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="10" Padding="4" Margin="0,0,0,18" HorizontalAlignment="Left">
+                                <WrapPanel>
+                                    <Button x:Name="PillInputAudio" Content="{DynamicResource S.Sub.InputAudio}" Tag="InputNetwork:Input" Style="{StaticResource AccentGhostButton}" Padding="12,5.5" FontSize="12" Margin="0,0,4,0" Click="SubNav_Click" />
+                                    <Button x:Name="PillNetworkDns" Content="{DynamicResource S.Sub.NetworkDns}" Tag="InputNetwork:Network" Style="{StaticResource SecondaryButton}" Padding="12,5.5" FontSize="12" Click="SubNav_Click" />
+                                </WrapPanel>
+                            </Border>
+
+                            <StackPanel x:Name="SecInputAudio">
+                            <TextBlock Text="{DynamicResource S.Input.SectionTitle}" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,3" />
+                            <TextBlock Text="{DynamicResource S.Input.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12.5" Margin="0,0,0,12" />
                             <ItemsControl x:Name="ListInputAudio" ItemTemplate="{StaticResource TweakCardTemplate}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
@@ -1780,12 +2301,11 @@
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                             </ItemsControl>
-                        </StackPanel>
+                            </StackPanel>
 
-                        <!-- ==================== PAGE 7: NETWORK & DNS ==================== -->
-                        <StackPanel x:Name="PageNetwork" Visibility="Collapsed">
-                            <TextBlock Text="{DynamicResource S.Sidebar.NavNetwork}" FontSize="23" FontWeight="Bold" Margin="0,0,0,4" />
-                            <TextBlock Text="{DynamicResource S.Net.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,0,0,18" />
+                            <StackPanel x:Name="SecNetworkDns" Visibility="Collapsed">
+                            <TextBlock Text="{DynamicResource S.Net.SectionTitle}" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,3" />
+                            <TextBlock Text="{DynamicResource S.Net.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12.5" Margin="0,0,0,12" />
                             <ItemsControl x:Name="ListNetwork" ItemTemplate="{StaticResource TweakCardTemplate}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
@@ -1794,7 +2314,7 @@
                                 </ItemsControl.ItemsPanel>
                             </ItemsControl>
 
-                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18" Margin="0,6,0,0">
+                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18" Margin="0,12,0,0">
                                 <StackPanel>
                                     <TextBlock Text="{DynamicResource S.Net.DnsTitle}" FontSize="15.5" FontWeight="SemiBold" Margin="0,0,0,4" />
                                     <TextBlock Text="{DynamicResource S.Net.DnsDesc}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12.5" Margin="0,0,0,12" />
@@ -1806,12 +2326,23 @@
                                     </WrapPanel>
                                 </StackPanel>
                             </Border>
+                            </StackPanel>
                         </StackPanel>
 
-                        <!-- ==================== PAGE 8: DEBLOAT ==================== -->
+                        <!-- ==================== PAGE 7: DEBLOAT & TOOLS ==================== -->
                         <StackPanel x:Name="PageDebloat" Visibility="Collapsed">
                             <TextBlock Text="{DynamicResource S.Debloat.Title}" FontSize="23" FontWeight="Bold" Margin="0,0,0,4" />
-                            <TextBlock Text="{DynamicResource S.Debloat.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,0,0,18" />
+                            <TextBlock Text="{DynamicResource S.Debloat.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,0,0,14" />
+
+                            <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="10" Padding="4" Margin="0,0,0,18" HorizontalAlignment="Left">
+                                <WrapPanel>
+                                    <Button x:Name="PillDebloatTweaks" Content="{DynamicResource S.Sub.DebloatTweaks}" Tag="Debloat:Tweaks" Style="{StaticResource AccentGhostButton}" Padding="12,5.5" FontSize="12" Margin="0,0,4,0" Click="SubNav_Click" />
+                                    <Button x:Name="PillDebloatApps" Content="{DynamicResource S.Sub.DebloatApps}" Tag="Debloat:Apps" Style="{StaticResource SecondaryButton}" Padding="12,5.5" FontSize="12" Margin="0,0,4,0" Click="SubNav_Click" />
+                                    <Button x:Name="PillDebloatTools" Content="{DynamicResource S.Sub.DebloatTools}" Tag="Debloat:Tools" Style="{StaticResource SecondaryButton}" Padding="12,5.5" FontSize="12" Click="SubNav_Click" />
+                                </WrapPanel>
+                            </Border>
+
+                            <StackPanel x:Name="SecDebloatTweaks">
                             <ItemsControl x:Name="ListDebloat" ItemTemplate="{StaticResource TweakCardTemplate}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
@@ -1819,8 +2350,10 @@
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                             </ItemsControl>
+                            </StackPanel>
 
-                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18" Margin="0,6,0,14">
+                            <StackPanel x:Name="SecDebloatApps" Visibility="Collapsed">
+                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18">
                                 <StackPanel>
                                     <WrapPanel Margin="0,0,0,4" VerticalAlignment="Center">
                                         <TextBlock Text="{DynamicResource S.Debloat.AppsTitle}" FontSize="15.5" FontWeight="SemiBold" Margin="0,0,10,0" VerticalAlignment="Center" />
@@ -1856,14 +2389,46 @@
                                     </WrapPanel>
                                 </StackPanel>
                             </Border>
+                            </StackPanel>
 
-                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18">
+                            <StackPanel x:Name="SecDebloatTools" Visibility="Collapsed">
+                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18" Margin="0,0,0,14">
                                 <StackPanel>
                                     <TextBlock Text="{DynamicResource S.Debloat.TempTitle}" FontSize="15.5" FontWeight="SemiBold" Margin="0,0,0,4" />
                                     <TextBlock Text="{DynamicResource S.Debloat.TempDesc}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12.5" Margin="0,0,0,12" />
                                     <Button Content="{DynamicResource S.Debloat.CleanTempBtn}" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Click="CleanTempFiles_Click" />
                                 </StackPanel>
                             </Border>
+
+                            <!-- O&O ShutUp10++ -->
+                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <WrapPanel Margin="0,0,0,6" VerticalAlignment="Center">
+                                        <TextBlock Text="O&amp;O ShutUp10++ (OOSU10)" FontSize="15.5" FontWeight="SemiBold" Margin="0,0,8,0" />
+                                        <Border Background="{DynamicResource StatusSafeBgBrush}" BorderBrush="{DynamicResource StatusSafeBrush}" BorderThickness="1" CornerRadius="5" Padding="6,1">
+                                            <TextBlock Text="{DynamicResource S.Badge.Safe}" Foreground="{DynamicResource StatusSafeBrush}" FontSize="11" FontWeight="Bold" />
+                                        </Border>
+                                    </WrapPanel>
+                                    <TextBlock Text="{DynamicResource S.Tools.OosuDesc}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,12" LineHeight="18" />
+                                    <Button Content="{DynamicResource S.Tools.LaunchOosu}" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Click="LaunchOosu10_Click" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Windows Diagnostic & System Tools -->
+                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource S.Tools.WinToolsTitle}" FontSize="15.5" FontWeight="SemiBold" Margin="0,0,0,10" />
+                                    <WrapPanel>
+                                        <Button Content="{DynamicResource S.Tools.SysRestore}" Tag="rstrui.exe" Style="{StaticResource SecondaryButton}" Click="LaunchWindowsTool_Click" Margin="0,0,10,8" />
+                                        <Button Content="{DynamicResource S.Tools.DevMgmt}" Tag="devmgmt.msc" Style="{StaticResource SecondaryButton}" Click="LaunchWindowsTool_Click" Margin="0,0,10,8" />
+                                        <Button Content="{DynamicResource S.Tools.PowerCpl}" Tag="powercfg.cpl" Style="{StaticResource SecondaryButton}" Click="LaunchWindowsTool_Click" Margin="0,0,10,8" />
+                                        <Button Content="{DynamicResource S.Tools.DxDiag}" Tag="dxdiag.exe" Style="{StaticResource SecondaryButton}" Click="LaunchWindowsTool_Click" Margin="0,0,10,8" />
+                                        <Button Content="{DynamicResource S.Tools.ResMon}" Tag="resmon.exe" Style="{StaticResource SecondaryButton}" Click="LaunchWindowsTool_Click" Margin="0,0,10,8" />
+                                        <Button Content="{DynamicResource S.Tools.WinSec}" Tag="windowsdefender://" Style="{StaticResource SecondaryButton}" Click="LaunchWindowsTool_Click" Margin="0,0,0,8" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+                            </StackPanel>
                         </StackPanel>
 
                         <!-- ==================== PAGE 9: EXPERT / RISK ==================== -->
@@ -1894,13 +2459,48 @@
                             </ItemsControl>
                         </StackPanel>
 
-                        <!-- ==================== PAGE 10: LOGS & BACKUP ==================== -->
+                        <!-- ==================== PAGE 9: SETTINGS, BACKUP & LOGS ==================== -->
                         <StackPanel x:Name="PageLogs" Visibility="Collapsed">
                             <TextBlock Text="{DynamicResource S.Logs.Title}" FontSize="23" FontWeight="Bold" Margin="0,0,0,4" />
-                            <TextBlock Text="{DynamicResource S.Logs.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,0,0,16" />
+                            <TextBlock Text="{DynamicResource S.Logs.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,0,0,14" />
+
+                            <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="10" Padding="4" Margin="0,0,0,18" HorizontalAlignment="Left">
+                                <WrapPanel>
+                                    <Button x:Name="PillLogsSettings" Content="{DynamicResource S.Sub.LogsSettings}" Tag="Logs:Settings" Style="{StaticResource AccentGhostButton}" Padding="12,5.5" FontSize="12" Margin="0,0,4,0" Click="SubNav_Click" />
+                                    <Button x:Name="PillLogsBackupLog" Content="{DynamicResource S.Sub.LogsBackupLog}" Tag="Logs:BackupLog" Style="{StaticResource SecondaryButton}" Padding="12,5.5" FontSize="12" Click="SubNav_Click" />
+                                </WrapPanel>
+                            </Border>
+
+                            <StackPanel x:Name="SecLogsSettings">
+                            <TextBlock Text="{DynamicResource S.Logs.SectionSettings}" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,10" />
+
+                            <!-- Language / Sprache Card -->
+                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,16" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource S.Lang.Label}" FontSize="15.5" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                    <TextBlock Text="{DynamicResource S.Lang.Desc}" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10" />
+                                    <WrapPanel VerticalAlignment="Center">
+                                        <Button x:Name="BtnLangDeSettings" Content="Deutsch" Tag="de" Style="{StaticResource AccentGhostButton}" Click="SelectLanguage_Click" Margin="0,0,10,0" />
+                                        <Button x:Name="BtnLangEnSettings" Content="English" Tag="en" Style="{StaticResource SecondaryButton}" Click="SelectLanguage_Click" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Smart Boot-Session Cache Card -->
+                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,16" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource S.Cache.Title}" FontSize="15.5" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                    <TextBlock Text="{DynamicResource S.Cache.Desc}" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10" />
+                                    <CheckBox x:Name="ChkFastStartCache" Content="{DynamicResource S.Cache.Enable}" Click="FastStartCacheToggle_Click" Margin="0,0,0,10" />
+                                    <WrapPanel VerticalAlignment="Center">
+                                        <Button Content="{DynamicResource S.Cache.Clear}" Style="{StaticResource SecondaryButton}" Click="ClearScanCache_Click" Margin="0,0,12,4" />
+                                        <TextBlock x:Name="TxtScanCacheStatus" Text="{DynamicResource S.Cache.StatusActive}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,0,4" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
 
                             <!-- Auto-Update & Changelog Card -->
-                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,16" Margin="0,0,0,14">
+                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,16" Margin="0,0,0,20">
                                 <StackPanel>
                                     <WrapPanel VerticalAlignment="Center" Margin="0,0,0,6">
                                         <TextBlock Text="{DynamicResource S.Update.Title}" FontSize="15.5" FontWeight="SemiBold" Margin="0,0,10,0" VerticalAlignment="Center" />
@@ -1927,33 +2527,14 @@
                                     </WrapPanel>
                                 </StackPanel>
                             </Border>
+                            </StackPanel>
 
-                            <!-- Smart Boot-Session Cache Card -->
-                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,16" Margin="0,0,0,14">
-                                <StackPanel>
-                                    <TextBlock Text="{DynamicResource S.Cache.Title}" FontSize="15.5" FontWeight="SemiBold" Margin="0,0,0,4" />
-                                    <TextBlock Text="{DynamicResource S.Cache.Desc}" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10" />
-                                    <CheckBox x:Name="ChkFastStartCache" Content="{DynamicResource S.Cache.Enable}" Click="FastStartCacheToggle_Click" Margin="0,0,0,10" />
-                                    <WrapPanel VerticalAlignment="Center">
-                                        <Button Content="{DynamicResource S.Cache.Clear}" Style="{StaticResource SecondaryButton}" Click="ClearScanCache_Click" Margin="0,0,12,4" />
-                                        <TextBlock x:Name="TxtScanCacheStatus" Text="{DynamicResource S.Cache.StatusActive}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,0,4" />
-                                    </WrapPanel>
-                                </StackPanel>
-                            </Border>
+                            <StackPanel x:Name="SecLogsBackupLog" Visibility="Collapsed">
+                            <TextBlock Text="{DynamicResource S.Logs.SectionBackupLog}" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,10" />
 
-                            <!-- Language / Sprache Card -->
-                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,16" Margin="0,0,0,14">
-                                <StackPanel>
-                                    <TextBlock Text="{DynamicResource S.Lang.Label}" FontSize="15.5" FontWeight="SemiBold" Margin="0,0,0,4" />
-                                    <TextBlock Text="{DynamicResource S.Lang.Desc}" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10" />
-                                    <WrapPanel VerticalAlignment="Center">
-                                        <Button x:Name="BtnLangDeSettings" Content="Deutsch" Tag="de" Style="{StaticResource AccentGhostButton}" Click="SelectLanguage_Click" Margin="0,0,10,0" />
-                                        <Button x:Name="BtnLangEnSettings" Content="English" Tag="en" Style="{StaticResource SecondaryButton}" Click="SelectLanguage_Click" />
-                                    </WrapPanel>
-                                </StackPanel>
-                            </Border>
-
-                            <WrapPanel Margin="0,0,0,14">
+                            <WrapPanel Margin="0,0,0,12">
+                                <Button Content="{DynamicResource S.Dash.RestorePoint}" Style="{StaticResource SecondaryButton}" Click="CreateRestorePoint_Click" Margin="0,0,10,6" />
+                                <Button Content="{DynamicResource S.Dash.RegBackup}" Style="{StaticResource SecondaryButton}" Click="CreateRegBackup_Click" Margin="0,0,10,6" />
                                 <Button Content="{DynamicResource S.Logs.OpenBackup}" Style="{StaticResource SecondaryButton}" Click="OpenBackupFolder_Click" Margin="0,0,10,6" />
                                 <Button Content="{DynamicResource S.Logs.OpenLog}" Style="{StaticResource SecondaryButton}" Click="OpenLogFolder_Click" Margin="0,0,10,6" />
                                 <Button x:Name="BtnCopyLog" Content="{DynamicResource S.Logs.CopyLog}" Style="{StaticResource SecondaryButton}" Click="CopyLog_Click" Margin="0,0,0,6" />
@@ -1970,6 +2551,7 @@
                                     </ItemsControl>
                                 </ScrollViewer>
                             </Border>
+                            </StackPanel>
                         </StackPanel>
                     </Grid>
                 </ScrollViewer>
@@ -2055,6 +2637,125 @@
                                 <Button Content="{DynamicResource S.Win.Close}" Style="{StaticResource SecondaryButton}" Click="CloseUpdateModal_Click" Margin="0,0,10,0" />
                                 <Button x:Name="BtnInstallUpdate" Content="{DynamicResource S.UpdateModal.Install}" Style="{StaticResource PrimaryButton}" Click="InstallUpdate_Click" Visibility="Collapsed" />
                             </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ==================== STEALTH CHANGE-PREVIEW MODAL ==================== -->
+            <Grid x:Name="ChangePreviewModalOverlay" Grid.ColumnSpan="2" Panel.ZIndex="102" Background="#A6050507" Visibility="Collapsed">
+                <Border x:Name="ChangePreviewCard" Width="700" MaxHeight="680" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushStrong}" BorderThickness="1" CornerRadius="14" HorizontalAlignment="Center" VerticalAlignment="Center" ClipToBounds="True">
+                    <Grid>
+                        <Rectangle Fill="{DynamicResource CardBottomGlowBrush}" Opacity="0.22" IsHitTestVisible="False" />
+                        <Rectangle Fill="{DynamicResource HalftoneDotsBrush}" OpacityMask="{DynamicResource CardBottomFadeMask}" Opacity="0.40" IsHitTestVisible="False" />
+                        <StackPanel Margin="24,22">
+                            <WrapPanel VerticalAlignment="Center" Margin="0,0,0,8">
+                                <Border x:Name="ChangePreviewBadgeBorder" Background="{DynamicResource StatusSafeBgBrush}" BorderBrush="{DynamicResource StatusSafeBrush}" BorderThickness="1" CornerRadius="6" Padding="8,2.5" Margin="0,0,10,0">
+                                    <TextBlock x:Name="TxtChangePreviewBadge" Text="" Foreground="{DynamicResource StatusSafeBrush}" FontSize="10.5" FontWeight="Bold" />
+                                </Border>
+                            </WrapPanel>
+                            <TextBlock x:Name="TxtChangePreviewTitle" Text="" FontSize="19" FontWeight="Bold" Margin="0,0,0,3" TextWrapping="Wrap" />
+                            <TextBlock x:Name="TxtChangePreviewSubtitle" Text="" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,12" TextWrapping="Wrap" Typography.NumeralAlignment="Tabular" />
+
+                            <Border x:Name="BoxChangePreviewRisk" Background="{DynamicResource StatusRiskBgBrush}" BorderBrush="{DynamicResource StatusRiskBrush}" BorderThickness="1" CornerRadius="9" Padding="12,9" Margin="0,0,0,12" Visibility="Collapsed">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource S.Preview.RiskTitle}" Foreground="{DynamicResource StatusRiskBrush}" FontSize="12" FontWeight="Bold" Margin="0,0,0,2" />
+                                    <TextBlock Text="{DynamicResource S.Preview.RiskBody}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" TextWrapping="Wrap" LineHeight="16" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="10" Padding="10" Margin="0,0,0,16">
+                                <ScrollViewer MaxHeight="360" VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl x:Name="ListChangePreviewItems">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{DynamicResource CardElevatedBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="8" Padding="12,9" Margin="0,0,0,7">
+                                                    <StackPanel>
+                                                        <WrapPanel VerticalAlignment="Center" Margin="0,0,0,5">
+                                                            <Border Background="{Binding ActionBgHex}" CornerRadius="4" Padding="6,1.5" Margin="0,0,6,2">
+                                                                <TextBlock Text="{Binding ActionLabel}" Foreground="{Binding ActionColorHex}" FontSize="10" FontWeight="Bold" />
+                                                            </Border>
+                                                            <Border Background="{Binding SafetyBgHex}" CornerRadius="4" Padding="6,1.5" Margin="0,0,6,2">
+                                                                <TextBlock Text="{Binding SafetyBadgeText}" Foreground="{Binding SafetyColorHex}" FontSize="10" FontWeight="Bold" />
+                                                            </Border>
+                                                            <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="0,0,6,2">
+                                                                <TextBlock Text="{Binding TargetTypeBadge}" Foreground="{DynamicResource TextMutedBrush}" FontSize="9.5" FontWeight="Bold" />
+                                                            </Border>
+                                                            <Border Background="{DynamicResource StatusCondBgBrush}" CornerRadius="4" Padding="6,1.5" Margin="0,0,6,2" Visibility="{Binding RequiresReboot, Converter={StaticResource BoolToVis}}">
+                                                                <TextBlock Text="{Binding RebootLabel}" Foreground="{DynamicResource StatusCondBrush}" FontSize="9.5" FontWeight="Bold" />
+                                                            </Border>
+                                                            <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,0,2" />
+                                                        </WrapPanel>
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Grid.Column="0" Text="{DynamicResource S.Preview.DirectLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="10.5" FontWeight="SemiBold" Margin="0,0,6,0" />
+                                                            <TextBlock Grid.Column="1" Text="{Binding DirectTarget}" FontFamily="Cascadia Mono, Consolas" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="15" />
+                                                        </Grid>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </Border>
+
+                            <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Button x:Name="BtnChangePreviewCancel" Content="{DynamicResource S.Preview.Discard}" Style="{StaticResource SecondaryButton}" Click="ChangePreviewCancel_Click" Margin="0,0,8,0" />
+                                <Button x:Name="BtnChangePreviewQueue" Content="{DynamicResource S.Preview.QueueOnly}" Style="{StaticResource SecondaryButton}" Click="ChangePreviewQueue_Click" Margin="0,0,8,0" />
+                                <Button x:Name="BtnChangePreviewApply" Content="{DynamicResource S.Preview.ApplyNow}" Style="{StaticResource PrimaryButton}" Click="ChangePreviewApply_Click" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ==================== UNIFIED STEALTH DIALOG / COMPLETION MODAL ==================== -->
+            <Grid x:Name="AppDialogOverlay" Grid.ColumnSpan="2" Panel.ZIndex="103" Background="#A6050507" Visibility="Collapsed">
+                <Border x:Name="AppDialogCard" Width="560" MaxHeight="640" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushStrong}" BorderThickness="1" CornerRadius="14" HorizontalAlignment="Center" VerticalAlignment="Center" ClipToBounds="True">
+                    <Grid>
+                        <Rectangle Fill="{DynamicResource CardBottomGlowBrush}" Opacity="0.24" IsHitTestVisible="False" />
+                        <Rectangle Fill="{DynamicResource HalftoneDotsBrush}" OpacityMask="{DynamicResource CardBottomFadeMask}" Opacity="0.42" IsHitTestVisible="False" />
+                        <StackPanel Margin="24,22">
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border x:Name="DialogIconBorder" Grid.Column="0" Width="40" Height="40" CornerRadius="10" BorderThickness="1.5" Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentBrush}" Margin="0,0,14,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="DialogIconGlyph" Text="&#xE73E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17" Foreground="{DynamicResource AccentTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <WrapPanel VerticalAlignment="Center" Margin="0,0,0,3">
+                                        <Border x:Name="DialogStatusBadge" CornerRadius="5" Padding="7,1.5" Margin="0,0,6,2" Visibility="Collapsed">
+                                            <TextBlock x:Name="TxtDialogStatusBadge" Text="" FontSize="10" FontWeight="Bold" />
+                                        </Border>
+                                        <Border x:Name="DialogRebootBadge" Background="{DynamicResource StatusCondBgBrush}" BorderBrush="{DynamicResource StatusCondBrush}" BorderThickness="1" CornerRadius="5" Padding="7,1.5" Margin="0,0,0,2" Visibility="Collapsed">
+                                            <TextBlock Text="{DynamicResource S.Dialog.RebootRecommended}" Foreground="{DynamicResource StatusCondBrush}" FontSize="10" FontWeight="Bold" />
+                                        </Border>
+                                    </WrapPanel>
+                                    <TextBlock x:Name="TxtDialogTitle" Text="" FontSize="18" FontWeight="Bold" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock x:Name="TxtDialogMessage" Text="" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12.8" TextWrapping="Wrap" LineHeight="19.5" Margin="0,0,0,14" />
+
+                            <StackPanel x:Name="DialogDetailsPanel" Visibility="Collapsed" Margin="0,0,0,16">
+                                <TextBlock Text="{DynamicResource S.Dialog.DetailsLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,5" />
+                                <Border Background="{DynamicResource CodeSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="10" Padding="12,10">
+                                    <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
+                                        <TextBlock x:Name="TxtDialogDetails" FontFamily="Cascadia Mono, Consolas" FontSize="10.8" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="16.5" />
+                                    </ScrollViewer>
+                                </Border>
+                            </StackPanel>
+
+                            <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Button x:Name="BtnDialogCancel" Content="" Style="{StaticResource SecondaryButton}" Click="AppDialogCancel_Click" Margin="0,0,8,0" Visibility="Collapsed" />
+                                <Button x:Name="BtnDialogSecondary" Content="" Style="{StaticResource SecondaryButton}" Click="AppDialogSecondary_Click" Margin="0,0,8,0" Visibility="Collapsed" />
+                                <Button x:Name="BtnDialogPrimary" Content="{DynamicResource S.Dialog.Ok}" Style="{StaticResource PrimaryButton}" Padding="18,8" Click="AppDialogPrimary_Click" />
+                            </WrapPanel>
                         </StackPanel>
                     </Grid>
                 </Border>

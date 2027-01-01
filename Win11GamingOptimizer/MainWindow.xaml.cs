@@ -24,8 +24,24 @@ public partial class MainWindow : Window
     private bool _nipUiReady;
     private string _graphMetric = "CPU";
     private string _currentPageTag = "Dashboard";
+    private readonly Dictionary<string, string> _activeSubSections = new(StringComparer.Ordinal)
+    {
+        ["Benchmark"] = "System",
+        ["GamingCore"] = "Tweaks",
+        ["NvidiaGpu"] = "Preset",
+        ["CpuPowerStorage"] = "Plans",
+        ["RamOptimizer"] = "LiveIslc",
+        ["InputNetwork"] = "Input",
+        ["Debloat"] = "Tweaks",
+        ["Logs"] = "Settings"
+    };
+    private BenchmarkStore _benchmarkStore = new();
+    private bool _benchmarkLoaded;
+    private CancellationTokenSource? _benchCts;
+    private string _currentSubKey = string.Empty;
     private bool _hasPlayedInitialEntrance;
     private bool _profileInitialized;
+    private int _selectedWin32Mode = 38;
     private DeviceFormFactor _selectedFormFactor = DeviceFormFactor.Desktop;
     private PerformanceTier _selectedTier = PerformanceTier.MidTier;
     private DateTime _lastAutoStandbyPurgeUtc = DateTime.MinValue;
@@ -37,6 +53,8 @@ public partial class MainWindow : Window
     private UpdateCheckResult? _pendingUpdate;
     private readonly PreloadedAppData? _preloaded;
     private Task? _initTask;
+    private TaskCompletionSource<StealthDialogResult>? _dialogTcs;
+    private TaskCompletionSource<StealthDialogResult>? _previewTcs;
 
     internal bool SuppressThemePersistence { get; set; }
     internal bool SuppressEntranceAnimations { get; set; }
@@ -47,6 +65,7 @@ public partial class MainWindow : Window
     {
         _preloaded = preloaded;
         InitializeComponent();
+        PreviewKeyDown += MainWindow_PreviewKeyDown;
         LogEntriesList.ItemsSource = _logger.Entries;
         SyncAppearanceButtons(ThemeManagerService.LoadSavedTheme());
         SyncLanguageButtons(Localizer.Current);
@@ -84,6 +103,9 @@ public partial class MainWindow : Window
 
         Closed += (_, _) =>
         {
+            _benchCts?.Cancel();
+            _benchCts?.Dispose();
+            _benchCts = null;
             _telemetryTimer.Stop();
             _telemetry.Dispose();
         };
@@ -120,7 +142,7 @@ public partial class MainWindow : Window
         BtnLangEnSettings.Style = lang == AppLanguage.English ? ghost : secondary;
     }
 
-    private void SelectLanguage_Click(object sender, RoutedEventArgs e)
+    private async void SelectLanguage_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button btn) return;
         var parsed = Localizer.ParseCode(btn.Tag?.ToString());
@@ -139,15 +161,16 @@ public partial class MainWindow : Window
             "Sprache umgestellt auf: Deutsch",
             "Language switched to: English"));
 
-        var res = MessageBox.Show(
+        var res = await ShowStealthDialogAsync(
+            Localizer.T("Sprache geändert", "Language changed"),
             Localizer.T(
                 "Sprache wurde auf Deutsch umgestellt. Jetzt neu starten, damit alle Texte und Tweaks vollständig auf Deutsch geladen werden?",
                 "Language switched to English. Restart now so all text and tweaks reload in English?"),
-            Localizer.T("Sprache geändert", "Language changed"),
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question);
+            StealthDialogTone.Info,
+            primaryText: Localizer.T("Jetzt neu starten", "Restart now"),
+            cancelText: Localizer.T("Später", "Later"));
 
-        if (res == MessageBoxResult.Yes)
+        if (res == StealthDialogResult.Primary)
         {
             try
             {
@@ -336,8 +359,8 @@ public partial class MainWindow : Window
         BadgeGamingCore.Text = FormatCategoryRatio(TweakCategory.GamingCore);
         BadgeNvidiaGpu.Text = FormatCategoryRatio(TweakCategory.NvidiaGpu);
         BadgeCpuPowerStorage.Text = FormatCategoryRatio(TweakCategory.CpuPowerStorage);
-        BadgeInputAudio.Text = FormatCategoryRatio(TweakCategory.InputAudio);
-        BadgeNetwork.Text = FormatCategoryRatio(TweakCategory.Network);
+        var inputNetItems = _tweaks.Where(t => t.Category is TweakCategory.InputAudio or TweakCategory.Network).ToList();
+        BadgeInputNetwork.Text = $"{inputNetItems.Count(t => t.SystemState == true)}/{inputNetItems.Count}";
         BadgeDebloat.Text = FormatCategoryRatio(TweakCategory.Debloat);
         BadgeExpert.Text = FormatCategoryRatio(TweakCategory.Expert);
 
@@ -386,6 +409,15 @@ public partial class MainWindow : Window
         }
         RefreshHardwarePresetUi();
 
+        _selectedWin32Mode = TweakCatalogService.ReadWin32PrioritySeparation() switch
+        {
+            38 => 38,
+            42 => 42,
+            24 => 24,
+            _ => 2
+        };
+        RefreshWin32PriorityUi();
+
         // RAM Optimizer initial bind (read-only!)
         TxtRamSizeAdvice.Text = _hw.RamTotalGb >= 31.5
             ? Localizer.T(
@@ -414,6 +446,13 @@ public partial class MainWindow : Window
         ChkFastStartCache.IsChecked = ThemeManagerService.LoadFastStartCacheEnabled();
         _cacheUiReady = true;
         UpdateScanCacheStatusText();
+
+        if (!_benchmarkLoaded)
+        {
+            _benchmarkStore = BenchmarkService.LoadStore();
+            _benchmarkLoaded = true;
+        }
+        RefreshBenchmarkAllUi();
     }
 
     private string FormatCategoryRatio(TweakCategory cat)
@@ -604,39 +643,104 @@ public partial class MainWindow : Window
         }
     }
 
-    private void NavigateToPage(string pageTag)
+    private void SubNav_Click(object sender, RoutedEventArgs e)
     {
+        if (sender is not Button btn || btn.Tag is not string raw) return;
+        var parts = raw.Split(':', 2);
+        if (parts.Length == 2)
+        {
+            NavigateToSection(parts[0], parts[1]);
+        }
+    }
+
+    private void NavigateToPage(string pageTag) => NavigateToSection(pageTag, null);
+
+    private void NavigateToSection(string pageTag, string? subKey)
+    {
+        // Keep main sidebar RadioButton in sync (e.g. when navigating from Dashboard DETAILS or a sub-item)
+        RadioButton? navTarget = pageTag switch
+        {
+            "Dashboard" => NavDashboard,
+            "Benchmark" => NavBenchmark,
+            "GamingCore" => NavGamingCore,
+            "NvidiaGpu" => NavNvidiaGpu,
+            "CpuPowerStorage" => NavCpuPowerStorage,
+            "RamOptimizer" => NavRamOptimizer,
+            "InputNetwork" => NavInputNetwork,
+            "Debloat" => NavDebloat,
+            "Expert" => NavExpert,
+            "Logs" => NavLogs,
+            _ => null
+        };
+        if (navTarget != null && navTarget.IsChecked != true)
+        {
+            navTarget.IsChecked = true;
+        }
+
         PageDashboard.Visibility = pageTag == "Dashboard" ? Visibility.Visible : Visibility.Collapsed;
+        PageBenchmark.Visibility = pageTag == "Benchmark" ? Visibility.Visible : Visibility.Collapsed;
         PageGamingCore.Visibility = pageTag == "GamingCore" ? Visibility.Visible : Visibility.Collapsed;
         PageNvidiaGpu.Visibility = pageTag == "NvidiaGpu" ? Visibility.Visible : Visibility.Collapsed;
-        PageToolsDrivers.Visibility = pageTag == "ToolsDrivers" ? Visibility.Visible : Visibility.Collapsed;
         PageCpuPowerStorage.Visibility = pageTag == "CpuPowerStorage" ? Visibility.Visible : Visibility.Collapsed;
         PageRamOptimizer.Visibility = pageTag == "RamOptimizer" ? Visibility.Visible : Visibility.Collapsed;
-        PageInputAudio.Visibility = pageTag == "InputAudio" ? Visibility.Visible : Visibility.Collapsed;
-        PageNetwork.Visibility = pageTag == "Network" ? Visibility.Visible : Visibility.Collapsed;
+        PageInputNetwork.Visibility = pageTag == "InputNetwork" ? Visibility.Visible : Visibility.Collapsed;
         PageDebloat.Visibility = pageTag == "Debloat" ? Visibility.Visible : Visibility.Collapsed;
         PageExpert.Visibility = pageTag == "Expert" ? Visibility.Visible : Visibility.Collapsed;
         PageLogs.Visibility = pageTag == "Logs" ? Visibility.Visible : Visibility.Collapsed;
 
+        // Expand ONLY the active page's collapsible sidebar sub-nav
+        SubNavBenchmark.Visibility = pageTag == "Benchmark" ? Visibility.Visible : Visibility.Collapsed;
+        SubNavGamingCore.Visibility = pageTag == "GamingCore" ? Visibility.Visible : Visibility.Collapsed;
+        SubNavNvidiaGpu.Visibility = pageTag == "NvidiaGpu" ? Visibility.Visible : Visibility.Collapsed;
+        SubNavCpuPowerStorage.Visibility = pageTag == "CpuPowerStorage" ? Visibility.Visible : Visibility.Collapsed;
+        SubNavRamOptimizer.Visibility = pageTag == "RamOptimizer" ? Visibility.Visible : Visibility.Collapsed;
+        SubNavInputNetwork.Visibility = pageTag == "InputNetwork" ? Visibility.Visible : Visibility.Collapsed;
+        SubNavDebloat.Visibility = pageTag == "Debloat" ? Visibility.Visible : Visibility.Collapsed;
+        SubNavLogs.Visibility = pageTag == "Logs" ? Visibility.Visible : Visibility.Collapsed;
+
+        // Resolve sub-section (remember last visited per page)
+        string resolvedSub = string.Empty;
+        if (_activeSubSections.TryGetValue(pageTag, out var remembered))
+        {
+            resolvedSub = string.IsNullOrEmpty(subKey) ? remembered : subKey;
+            _activeSubSections[pageTag] = resolvedSub;
+        }
+
+        UIElement? activeSection = ApplySubSectionVisibility(pageTag, resolvedSub);
+        SyncSubNavButtons(pageTag, resolvedSub);
+
+        var subLabel = GetSubSectionLabel(pageTag, resolvedSub);
         BreadcrumbText.Text = pageTag switch
         {
             "Dashboard" => Localizer.T("Dashboard", "Dashboard"),
-            "GamingCore" => Localizer.T("Tweaks › Gaming & Display", "Tweaks › Gaming & Display"),
-            "NvidiaGpu" => Localizer.T("Tweaks › NVIDIA GPU & .nip", "Tweaks › NVIDIA GPU & .nip"),
-            "ToolsDrivers" => Localizer.T("Tools & Treiber", "Tools & Drivers"),
-            "CpuPowerStorage" => Localizer.T("Tweaks › CPU, Power & SSD", "Tweaks › CPU, Power & SSD"),
-            "RamOptimizer" => Localizer.T("Tweaks › RAM-Optimierung", "Tweaks › RAM Optimizer"),
-            "InputAudio" => Localizer.T("Tweaks › Eingabe & Audio", "Tweaks › Input & Audio"),
-            "Network" => Localizer.T("Tweaks › Netzwerk & DNS", "Tweaks › Network & DNS"),
-            "Debloat" => Localizer.T("Tweaks › Win 11 Debloat", "Tweaks › Win 11 Debloat"),
-            "Expert" => Localizer.T("Tweaks › Experten (Risiko)", "Tweaks › Expert (Risk)"),
-            "Logs" => Localizer.T("Protokoll & Backup", "Logs & Backup"),
+            "Benchmark" => $"{Localizer.T("Benchmark & Diagnose", "Benchmark & Diagnosis")} › {subLabel}",
+            "GamingCore" => $"{Localizer.T("Optimierung › Gaming & Display", "Optimization › Gaming & Display")} › {subLabel}",
+            "NvidiaGpu" => $"{Localizer.T("Optimierung › NVIDIA & Treiber", "Optimization › NVIDIA & Drivers")} › {subLabel}",
+            "CpuPowerStorage" => $"{Localizer.T("Optimierung › CPU & Energie", "Optimization › CPU & Power")} › {subLabel}",
+            "RamOptimizer" => $"{Localizer.T("Optimierung › RAM & Autostart", "Optimization › RAM & Startup")} › {subLabel}",
+            "InputNetwork" => $"{Localizer.T("Optimierung › Eingabe & Netzwerk", "Optimization › Input & Network")} › {subLabel}",
+            "Debloat" => $"{Localizer.T("Optimierung › Debloat & Tools", "Optimization › Debloat & Tools")} › {subLabel}",
+            "Expert" => Localizer.T("Optimierung › Experten (Risiko)", "Optimization › Expert (Risk)"),
+            "Logs" => $"{Localizer.T("System › Einstellungen & Log", "System › Settings & Logs")} › {subLabel}",
             _ => pageTag
         };
 
         MainScrollViewer.ScrollToTop();
 
-        if (pageTag == "RamOptimizer")
+        if (pageTag == "Benchmark")
+        {
+            RefreshPresentMonStatusUi();
+            if (resolvedSub == "Ingame")
+            {
+                RefreshBenchProcesses_Click(this, new RoutedEventArgs());
+                RedrawFrametimeChart();
+            }
+            else if (resolvedSub == "Diagnosis")
+            {
+                RefreshDiagnosisUi();
+            }
+        }
+        else if (pageTag == "RamOptimizer")
         {
             RefreshRamBreakdownUi();
             _ = RefreshSynezScoreAsync();
@@ -647,32 +751,236 @@ public partial class MainWindow : Window
             _ = RefreshPowerPlansAsync();
         }
 
-        if (pageTag != _currentPageTag)
+        bool changed = pageTag != _currentPageTag || resolvedSub != _currentSubKey;
+        if (changed)
         {
             _currentPageTag = pageTag;
+            _currentSubKey = resolvedSub;
             if (!SuppressEntranceAnimations)
             {
-                UIElement? activePage = pageTag switch
+                UIElement? target = activeSection ?? (pageTag switch
                 {
                     "Dashboard" => PageDashboard,
-                    "GamingCore" => PageGamingCore,
-                    "NvidiaGpu" => PageNvidiaGpu,
-                    "ToolsDrivers" => PageToolsDrivers,
-                    "CpuPowerStorage" => PageCpuPowerStorage,
-                    "RamOptimizer" => PageRamOptimizer,
-                    "InputAudio" => PageInputAudio,
-                    "Network" => PageNetwork,
-                    "Debloat" => PageDebloat,
                     "Expert" => PageExpert,
-                    "Logs" => PageLogs,
                     _ => null
-                };
-                if (activePage != null)
+                });
+                if (target != null)
                 {
-                    MotionHelper.AnimatePageEntrance(activePage);
+                    MotionHelper.AnimatePageEntrance(target);
                 }
             }
         }
+    }
+
+    private UIElement? ApplySubSectionVisibility(string pageTag, string subKey)
+    {
+        switch (pageTag)
+        {
+            case "Benchmark":
+                SecBenchSystem.Visibility = subKey == "System" ? Visibility.Visible : Visibility.Collapsed;
+                SecBenchIngame.Visibility = subKey == "Ingame" ? Visibility.Visible : Visibility.Collapsed;
+                SecBenchDiagnosis.Visibility = subKey == "Diagnosis" ? Visibility.Visible : Visibility.Collapsed;
+                return subKey switch
+                {
+                    "Ingame" => SecBenchIngame,
+                    "Diagnosis" => SecBenchDiagnosis,
+                    _ => SecBenchSystem
+                };
+
+            case "GamingCore":
+                SecGamingTweaks.Visibility = subKey == "Tweaks" ? Visibility.Visible : Visibility.Collapsed;
+                SecGamingDefender.Visibility = subKey == "Defender" ? Visibility.Visible : Visibility.Collapsed;
+                return subKey == "Defender" ? SecGamingDefender : SecGamingTweaks;
+
+            case "NvidiaGpu":
+                SecNvidiaPreset.Visibility = subKey == "Preset" ? Visibility.Visible : Visibility.Collapsed;
+                SecNvidiaTweaks.Visibility = subKey == "Tweaks" ? Visibility.Visible : Visibility.Collapsed;
+                SecNvidiaNvc.Visibility = subKey == "Nvc" ? Visibility.Visible : Visibility.Collapsed;
+                SecNvidiaDrivers.Visibility = subKey == "Drivers" ? Visibility.Visible : Visibility.Collapsed;
+                return subKey switch
+                {
+                    "Tweaks" => SecNvidiaTweaks,
+                    "Nvc" => SecNvidiaNvc,
+                    "Drivers" => SecNvidiaDrivers,
+                    _ => SecNvidiaPreset
+                };
+
+            case "CpuPowerStorage":
+                SecCpuPlans.Visibility = subKey == "Plans" ? Visibility.Visible : Visibility.Collapsed;
+                SecCpuTweaks.Visibility = subKey == "Tweaks" ? Visibility.Visible : Visibility.Collapsed;
+                return subKey == "Tweaks" ? SecCpuTweaks : SecCpuPlans;
+
+            case "RamOptimizer":
+                SecRamLiveIslc.Visibility = subKey == "LiveIslc" ? Visibility.Visible : Visibility.Collapsed;
+                SecRamSynezTweaks.Visibility = subKey == "SynezTweaks" ? Visibility.Visible : Visibility.Collapsed;
+                SecRamProcesses.Visibility = subKey == "Processes" ? Visibility.Visible : Visibility.Collapsed;
+                SecRamStartup.Visibility = subKey == "Startup" ? Visibility.Visible : Visibility.Collapsed;
+                return subKey switch
+                {
+                    "SynezTweaks" => SecRamSynezTweaks,
+                    "Processes" => SecRamProcesses,
+                    "Startup" => SecRamStartup,
+                    _ => SecRamLiveIslc
+                };
+
+            case "InputNetwork":
+                SecInputAudio.Visibility = subKey == "Input" ? Visibility.Visible : Visibility.Collapsed;
+                SecNetworkDns.Visibility = subKey == "Network" ? Visibility.Visible : Visibility.Collapsed;
+                return subKey == "Network" ? SecNetworkDns : SecInputAudio;
+
+            case "Debloat":
+                SecDebloatTweaks.Visibility = subKey == "Tweaks" ? Visibility.Visible : Visibility.Collapsed;
+                SecDebloatApps.Visibility = subKey == "Apps" ? Visibility.Visible : Visibility.Collapsed;
+                SecDebloatTools.Visibility = subKey == "Tools" ? Visibility.Visible : Visibility.Collapsed;
+                return subKey switch
+                {
+                    "Apps" => SecDebloatApps,
+                    "Tools" => SecDebloatTools,
+                    _ => SecDebloatTweaks
+                };
+
+            case "Logs":
+                SecLogsSettings.Visibility = subKey == "Settings" ? Visibility.Visible : Visibility.Collapsed;
+                SecLogsBackupLog.Visibility = subKey == "BackupLog" ? Visibility.Visible : Visibility.Collapsed;
+                return subKey == "BackupLog" ? SecLogsBackupLog : SecLogsSettings;
+
+            default:
+                return null;
+        }
+    }
+
+    private void SyncSubNavButtons(string pageTag, string subKey)
+    {
+        var sideInactive = (Style)FindResource("SubNavButton");
+        var sideActive = (Style)FindResource("SubNavButtonActive");
+        var pillInactive = (Style)FindResource("SecondaryButton");
+        var pillActive = (Style)FindResource("AccentGhostButton");
+
+        void Sync(Button sideBtn, Button pillBtn, string expectedPage, string expectedSub)
+        {
+            bool active = pageTag == expectedPage && subKey == expectedSub;
+            sideBtn.Style = active ? sideActive : sideInactive;
+            pillBtn.Style = active ? pillActive : pillInactive;
+        }
+
+        Sync(SideSubBenchSystem, PillBenchSystem, "Benchmark", "System");
+        Sync(SideSubBenchIngame, PillBenchIngame, "Benchmark", "Ingame");
+        Sync(SideSubBenchDiagnosis, PillBenchDiagnosis, "Benchmark", "Diagnosis");
+
+        Sync(SideSubGamingTweaks, PillGamingTweaks, "GamingCore", "Tweaks");
+        Sync(SideSubGamingDefender, PillGamingDefender, "GamingCore", "Defender");
+
+        Sync(SideSubNvidiaPreset, PillNvidiaPreset, "NvidiaGpu", "Preset");
+        Sync(SideSubNvidiaTweaks, PillNvidiaTweaks, "NvidiaGpu", "Tweaks");
+        Sync(SideSubNvidiaNvc, PillNvidiaNvc, "NvidiaGpu", "Nvc");
+        Sync(SideSubNvidiaDrivers, PillNvidiaDrivers, "NvidiaGpu", "Drivers");
+
+        Sync(SideSubCpuPlans, PillCpuPlans, "CpuPowerStorage", "Plans");
+        Sync(SideSubCpuTweaks, PillCpuTweaks, "CpuPowerStorage", "Tweaks");
+
+        Sync(SideSubRamLiveIslc, PillRamLiveIslc, "RamOptimizer", "LiveIslc");
+        Sync(SideSubRamSynezTweaks, PillRamSynezTweaks, "RamOptimizer", "SynezTweaks");
+        Sync(SideSubRamProcesses, PillRamProcesses, "RamOptimizer", "Processes");
+        Sync(SideSubRamStartup, PillRamStartup, "RamOptimizer", "Startup");
+
+        Sync(SideSubInputAudio, PillInputAudio, "InputNetwork", "Input");
+        Sync(SideSubNetworkDns, PillNetworkDns, "InputNetwork", "Network");
+
+        Sync(SideSubDebloatTweaks, PillDebloatTweaks, "Debloat", "Tweaks");
+        Sync(SideSubDebloatApps, PillDebloatApps, "Debloat", "Apps");
+        Sync(SideSubDebloatTools, PillDebloatTools, "Debloat", "Tools");
+
+        Sync(SideSubLogsSettings, PillLogsSettings, "Logs", "Settings");
+        Sync(SideSubLogsBackupLog, PillLogsBackupLog, "Logs", "BackupLog");
+    }
+
+    private static string GetSubSectionLabel(string pageTag, string subKey) => (pageTag, subKey) switch
+    {
+        ("Benchmark", "System") => Localizer.S("S.Sub.BenchSystem"),
+        ("Benchmark", "Ingame") => Localizer.S("S.Sub.BenchIngame"),
+        ("Benchmark", "Diagnosis") => Localizer.S("S.Sub.BenchDiagnosis"),
+        ("GamingCore", "Tweaks") => Localizer.S("S.Sub.GamingTweaks"),
+        ("GamingCore", "Defender") => Localizer.S("S.Sub.GamingDefender"),
+        ("NvidiaGpu", "Preset") => Localizer.S("S.Sub.NvidiaPreset"),
+        ("NvidiaGpu", "Tweaks") => Localizer.S("S.Sub.NvidiaTweaks"),
+        ("NvidiaGpu", "Nvc") => Localizer.S("S.Sub.NvidiaNvc"),
+        ("NvidiaGpu", "Drivers") => Localizer.S("S.Sub.NvidiaDrivers"),
+        ("CpuPowerStorage", "Plans") => Localizer.S("S.Sub.CpuPlans"),
+        ("CpuPowerStorage", "Tweaks") => Localizer.S("S.Sub.CpuTweaks"),
+        ("RamOptimizer", "LiveIslc") => Localizer.S("S.Sub.RamLiveIslc"),
+        ("RamOptimizer", "SynezTweaks") => Localizer.S("S.Sub.RamSynezTweaks"),
+        ("RamOptimizer", "Processes") => Localizer.S("S.Sub.RamProcesses"),
+        ("RamOptimizer", "Startup") => Localizer.S("S.Sub.RamStartup"),
+        ("InputNetwork", "Input") => Localizer.S("S.Sub.InputAudio"),
+        ("InputNetwork", "Network") => Localizer.S("S.Sub.NetworkDns"),
+        ("Debloat", "Tweaks") => Localizer.S("S.Sub.DebloatTweaks"),
+        ("Debloat", "Apps") => Localizer.S("S.Sub.DebloatApps"),
+        ("Debloat", "Tools") => Localizer.S("S.Sub.DebloatTools"),
+        ("Logs", "Settings") => Localizer.S("S.Sub.LogsSettings"),
+        ("Logs", "BackupLog") => Localizer.S("S.Sub.LogsBackupLog"),
+        _ => string.Empty
+    };
+
+    private void SelectWin32Mode_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && int.TryParse(btn.Tag?.ToString(), out var mode))
+        {
+            _selectedWin32Mode = mode;
+            RefreshWin32PriorityUi();
+        }
+    }
+
+    private void RefreshWin32PriorityUi()
+    {
+        if (BtnWin32Mode26 == null) return;
+        var ghost = (Style)FindResource("AccentGhostButton");
+        var secondary = (Style)FindResource("SecondaryButton");
+
+        BtnWin32Mode26.Style = _selectedWin32Mode == 38 ? ghost : secondary;
+        BtnWin32Mode2A.Style = _selectedWin32Mode == 42 ? ghost : secondary;
+        BtnWin32Mode18.Style = _selectedWin32Mode == 24 ? ghost : secondary;
+        BtnWin32Mode02.Style = _selectedWin32Mode == 2 ? ghost : secondary;
+
+        int live = TweakCatalogService.ReadWin32PrioritySeparation();
+        TxtWin32CurrentBadge.Text = Localizer.T($"Aktiv: 0x{live:X2} ({live})", $"Active: 0x{live:X2} ({live})");
+
+        TxtWin32ModeHint.Text = _selectedWin32Mode switch
+        {
+            38 => Localizer.T(
+                "0x26 (38) — Kurze, variable Zeitscheiben mit 3:1 Vordergrund-Boost. Guter Allrounder für Gaming & 1%-Lows.",
+                "0x26 (38) -- Short, variable quanta with 3:1 foreground boost. Strong all-rounder for gaming & 1% lows."),
+            42 => Localizer.T(
+                "0x2A (42) — Kurze, feste Zeitscheiben mit 3:1 Vordergrund-Boost. Manche Shooter reagieren direkter — am besten mit PresentMon gegen 0x26 testen.",
+                "0x2A (42) -- Short, fixed quanta with 3:1 foreground boost. Can feel snappier in some shooters -- compare vs 0x26 using PresentMon."),
+            24 => Localizer.T(
+                "0x18 (24) — Lange, feste Zeitscheiben ohne Vordergrund-Boost. Ruhiger für Rendering/Multitasking.",
+                "0x18 (24) -- Long, fixed quanta with no foreground boost. Steadier for rendering/multitasking."),
+            _ => Localizer.T(
+                "0x02 (2) — Windows-11-Standardverhalten (automatisch ausgewogen).",
+                "0x02 (2) -- Default Windows 11 scheduling behavior (balanced).")
+        };
+    }
+
+    private async void ApplyWin32Mode_Click(object sender, RoutedEventArgs e)
+    {
+        bool ok = TweakCatalogService.WriteWin32PrioritySeparation(_selectedWin32Mode, _logger.Log);
+        var tweak = _tweaks.FirstOrDefault(t => t.Id == "win32_priority");
+        tweak?.RefreshStatusAndSyncToggle(syncToggle: true);
+        UpdatePendingCounter();
+        InvalidateScanCacheIfAllowed();
+        RefreshWin32PriorityUi();
+
+        string details = $@"HKLM\SYSTEM\CurrentControlSet\Control\PriorityControl → Win32PrioritySeparation = 0x{_selectedWin32Mode:X2} ({_selectedWin32Mode})";
+        await ShowStealthDialogAsync(
+            Localizer.T("Win32PrioritySeparation gespeichert", "Win32PrioritySeparation saved"),
+            ok
+                ? Localizer.T(
+                    "Das CPU-Zeitscheiben-Profil wurde sofort übernommen. Vergleiche 1%-Lows am besten direkt im Tab 'Benchmark & Diagnose'.",
+                    "The CPU quantum profile was applied immediately. Compare 1% lows directly in the 'Benchmark & Diagnosis' tab.")
+                : Localizer.T("Wert konnte nicht geschrieben werden.", "Could not write value."),
+            ok ? StealthDialogTone.Success : StealthDialogTone.Warning,
+            badgeText: ok ? $"0x{_selectedWin32Mode:X2} ({_selectedWin32Mode})" : Localizer.T("⚠ FEHLER", "⚠ ERROR"),
+            detailsText: details);
     }
 
     private void ToggleTweakDetails_Click(object sender, RoutedEventArgs e)
@@ -705,22 +1013,18 @@ public partial class MainWindow : Window
         BtnApply.IsEnabled = !busy && _tweaks.Count(t => t.IsDirty) > 0;
         BtnEcoModeDashboard.IsEnabled = !busy;
         BtnGamingPowerDashboard.IsEnabled = !busy;
-        BtnEcoModeCpu.IsEnabled = !busy;
-        BtnGamingPowerCpu.IsEnabled = !busy;
     }
 
     private void UpdateEcoModeBadge()
     {
         bool eco = PowerProfileService.IsEcoModeActive();
+        var planName = string.IsNullOrWhiteSpace(_hw.ActivePowerPlanName)
+            ? Localizer.T("Unbekannt", "Unknown")
+            : _hw.ActivePowerPlanName;
+
         var textDash = eco
-            ? Localizer.T("● ENERGIESPAREN AKTIV", "● ECO MODE ACTIVE")
-            : Localizer.T("● GAMING / AUSBALANCIERT", "● GAMING / BALANCED");
-        var textCpu = eco
-            ? Localizer.T("Aktueller Modus: Energiesparen", "Current mode: Eco")
-            : Localizer.T("Aktueller Modus: Gaming / Ausbalanciert", "Current mode: Gaming / Balanced");
-        var bg = (Brush)(eco
-            ? (Application.Current.TryFindResource("StatusSafeBgBrush") ?? Brushes.DarkGreen)
-            : (Application.Current.TryFindResource("AccentSoftBrush") ?? Brushes.SlateGray));
+            ? Localizer.T($"● ENERGIESPAREN AKTIV ({planName})", $"● ECO MODE ACTIVE ({planName})")
+            : Localizer.T($"● GAMING AKTIV ({planName})", $"● GAMING ACTIVE ({planName})");
         var fg = (Brush)(eco
             ? (Application.Current.TryFindResource("StatusSafeBrush") ?? Brushes.LightGreen)
             : (Application.Current.TryFindResource("AccentTextBrush") ?? Brushes.White));
@@ -728,9 +1032,12 @@ public partial class MainWindow : Window
         EcoBadgeDashboardText.Text = textDash;
         EcoBadgeDashboardText.Foreground = fg;
 
-        EcoBadgeCpu.Background = bg;
-        EcoBadgeCpuText.Text = textCpu;
-        EcoBadgeCpuText.Foreground = fg;
+        var secondary = (Style)FindResource("SecondaryButton");
+        var ecoActive = (Style)FindResource("EcoButton");
+        var gamingActive = (Style)FindResource("AccentGhostButton");
+
+        BtnEcoModeDashboard.Style = eco ? ecoActive : secondary;
+        BtnGamingPowerDashboard.Style = eco ? secondary : gamingActive;
     }
 
     // ==================== POWER MODES ====================
@@ -757,23 +1064,33 @@ public partial class MainWindow : Window
                 ? Localizer.T("Energiespar-Modus aktiv.", "Eco mode active.")
                 : Localizer.T("Energiespar-Modus mit Warnungen aktiv (siehe Log).", "Eco mode active with warnings (see log)."));
 
-        MessageBox.Show(
-            Localizer.T(
-                "Der Energiespar-Modus wurde aktiviert:\n" +
-                "• Energieplan → Energiesparmodus\n" +
-                "• PCIe ASPM → Max, USB/NVMe/NIC-Energiesparen → AN\n" +
-                "• Power Throttling → AN, GlobalTimerResolution → AUS\n" +
-                (_hw.IsNvidia ? "• NVIDIA Power Management → Normal / Adaptiv\n" : "") +
-                "\nHinweis: Energieplan, PCIe, USB, NVMe, NIC & NVIDIA greifen sofort. Für GlobalTimerResolution / Power Throttling wird ein Neustart empfohlen.",
-                "Eco mode is now active:\n" +
-                "• Power plan → Power Saver\n" +
-                "• PCIe ASPM → Max, USB/NVMe/NIC power saving → ON\n" +
-                "• Power Throttling → ON, GlobalTimerResolution → OFF\n" +
-                (_hw.IsNvidia ? "• NVIDIA Power Management → Normal / Adaptive\n" : "") +
-                "\nPower plan, PCIe, USB, NVMe, NIC, and NVIDIA apply right away. Reboot is recommended for GlobalTimerResolution / Power Throttling."),
+        var ecoDetails = Localizer.T(
+            "• powercfg /setactive Power Saver (Energiesparmodus)\n" +
+            "• powercfg AC: PCIe ASPM=2 (Max), USB-Suspend=1, NVMe Idle=100ms, Disk-Sleep=600s, CPU Min=5%\n" +
+            "• HKLM\\SYSTEM\\CurrentControlSet\\Control\\Power\\PowerThrottling → PowerThrottlingOff = 0\n" +
+            "• HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\kernel → GlobalTimerResolutionRequests entfernt\n" +
+            "• Win32_USBController (PCI\\VEN_*) → Power Management Flags = 1\n" +
+            "• Get-NetAdapter → *EEE, GreenEthernet, PowerSavingMode = 1" +
+            (_hw.IsNvidia ? "\n• NVIDIA Power Management → Normal / Adaptiv (0), DisableDynamicPstate entfernt" : ""),
+            "• powercfg /setactive Power Saver\n" +
+            "• powercfg AC: PCIe ASPM=2 (Max), USB suspend=1, NVMe idle=100ms, disk sleep=600s, CPU min=5%\n" +
+            "• HKLM\\SYSTEM\\CurrentControlSet\\Control\\Power\\PowerThrottling → PowerThrottlingOff = 0\n" +
+            "• HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\kernel → GlobalTimerResolutionRequests removed\n" +
+            "• Win32_USBController (PCI\\VEN_*) → Power Management Flags = 1\n" +
+            "• Get-NetAdapter → *EEE, GreenEthernet, PowerSavingMode = 1" +
+            (_hw.IsNvidia ? "\n• NVIDIA Power Management → Normal / Adaptive (0), DisableDynamicPstate removed" : ""));
+
+        await ShowStealthDialogAsync(
             Localizer.T("Energiespar-Modus aktiv", "Eco mode active"),
-            MessageBoxButton.OK,
-            ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+            Localizer.T(
+                "Energieplan, PCIe, USB, NVMe, NIC und NVIDIA greifen sofort. Für Registry-Power-Werte wird ein Neustart empfohlen.",
+                "Power plan, PCIe, USB, NVMe, NIC, and NVIDIA apply right away. A reboot is recommended for registry power values."),
+            ok ? StealthDialogTone.Success : StealthDialogTone.Warning,
+            badgeText: ok
+                ? Localizer.T("✓ ENERGIESPAREN AKTIV", "✓ ECO MODE ACTIVE")
+                : Localizer.T("⚠ MIT WARNUNGEN", "⚠ WITH WARNINGS"),
+            detailsText: ecoDetails,
+            showRebootBadge: true);
     }
 
     private async void ApplyGamingPowerMode_Click(object sender, RoutedEventArgs e)
@@ -799,23 +1116,33 @@ public partial class MainWindow : Window
                 ? Localizer.T("Gaming-Power-Modus aktiv.", "Gaming power mode active.")
                 : Localizer.T("Gaming-Power-Modus mit Warnungen aktiv (siehe Log).", "Gaming power mode active with warnings (see log)."));
 
-        MessageBox.Show(
-            Localizer.T(
-                "Der Gaming-Power-Modus wurde aktiviert:\n" +
-                "• Energieplan → Ausbalanciert (Balanced)\n" +
-                "• PCIe ASPM=0, USB-Suspend=0, NVMe Idle=0, Disk-Sleep=0\n" +
-                "• USB-/NIC-Energiesparen → AUS\n" +
-                (_hw.IsNvidia ? "• NVIDIA Power Management → Maximale Leistung\n" : "") +
-                "\nHinweis: Energieplan, PCIe, USB, NVMe, NIC & NVIDIA greifen sofort. Für Registry-Power-Änderungen wird ein Neustart empfohlen.",
-                "Gaming power mode is now active:\n" +
-                "• Power plan → Balanced\n" +
-                "• PCIe ASPM=0, USB Suspend=0, NVMe Idle=0, Disk Sleep=0\n" +
-                "• USB / NIC power saving → OFF\n" +
-                (_hw.IsNvidia ? "• NVIDIA Power Management → Maximum Performance\n" : "") +
-                "\nPower plan, PCIe, USB, NVMe, NIC, and NVIDIA apply right away. Reboot is recommended for registry power changes."),
+        var gamingDetails = Localizer.T(
+            "• powercfg /setactive Balanced (381b4222-f694-41f0-9685-ff5bb260df2e)\n" +
+            "• powercfg AC: PCIe ASPM=0, USB-Suspend=0, NVMe Idle=0, Disk-Sleep=0\n" +
+            "• HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\kernel → GlobalTimerResolutionRequests = 1 (Desktop)\n" +
+            "• HKLM\\SYSTEM\\CurrentControlSet\\Control\\Power\\PowerThrottling → PowerThrottlingOff (Intel Hybrid/Laptop = 0, sonst 1)\n" +
+            "• Win32_USBController (PCI\\VEN_*) → Power Management Flags = 0\n" +
+            "• Get-NetAdapter → *EEE, GreenEthernet, PowerSavingMode = 0" +
+            (_hw.IsNvidia ? "\n• NVIDIA Power Management → Maximale Leistung (1)" : ""),
+            "• powercfg /setactive Balanced (381b4222-f694-41f0-9685-ff5bb260df2e)\n" +
+            "• powercfg AC: PCIe ASPM=0, USB suspend=0, NVMe idle=0, disk sleep=0\n" +
+            "• HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\kernel → GlobalTimerResolutionRequests = 1 (Desktop)\n" +
+            "• HKLM\\SYSTEM\\CurrentControlSet\\Control\\Power\\PowerThrottling → PowerThrottlingOff (Intel Hybrid/laptop = 0, else 1)\n" +
+            "• Win32_USBController (PCI\\VEN_*) → Power Management Flags = 0\n" +
+            "• Get-NetAdapter → *EEE, GreenEthernet, PowerSavingMode = 0" +
+            (_hw.IsNvidia ? "\n• NVIDIA Power Management → Maximum Performance (1)" : ""));
+
+        await ShowStealthDialogAsync(
             Localizer.T("Gaming-Power-Modus aktiv", "Gaming power mode active"),
-            MessageBoxButton.OK,
-            ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+            Localizer.T(
+                "Energieplan, PCIe, USB, NVMe, NIC und NVIDIA greifen sofort. Für Registry-Power-Werte wird ein Neustart empfohlen.",
+                "Power plan, PCIe, USB, NVMe, NIC, and NVIDIA apply right away. A reboot is recommended for registry power values."),
+            ok ? StealthDialogTone.Success : StealthDialogTone.Warning,
+            badgeText: ok
+                ? Localizer.T("✓ GAMING AKTIV", "✓ GAMING ACTIVE")
+                : Localizer.T("⚠ MIT WARNUNGEN", "⚠ WITH WARNINGS"),
+            detailsText: gamingDetails,
+            showRebootBadge: true);
     }
 
     // ==================== PRESETS & BACKUPS ====================
@@ -866,28 +1193,42 @@ public partial class MainWindow : Window
         TxtPresetManualAdvice.Text = profile.ManualReviewAdvice;
         TxtPresetNipSummary.Text = profile.RecommendedNipSummary;
 
-        if (diff.ToEnableCount == 0 && diff.ToDisableCount == 0)
+        TxtPresetEnableCount.Text = $"+{diff.ToEnableCount}";
+        TxtPresetDisableCount.Text = $"−{diff.ToDisableCount}";
+        TxtPresetActiveRatio.Text = $"{diff.TotalEnabledInPreset} / {_tweaks.Count}";
+
+        bool hasDiff = diff.ToEnableCount > 0 || diff.ToDisableCount > 0;
+        BtnInspectPresetDiff.IsEnabled = hasDiff;
+        BtnInspectPresetDiff.Opacity = hasDiff ? 1.0 : 0.45;
+
+        UpdatePresetDetailsToggleButton();
+    }
+
+    private void UpdatePresetDetailsToggleButton()
+    {
+        if (BtnTogglePresetDetails == null || PresetDetailsDrawer == null) return;
+        bool isOpen = PresetDetailsDrawer.Visibility == Visibility.Visible;
+        var key = isOpen ? "S.Preset.HideDetails" : "S.Preset.ShowDetails";
+        BtnTogglePresetDetails.Content = TryFindResource(key) as string
+            ?? (isOpen ? "Details ▴" : "Details ▾");
+    }
+
+    private void TogglePresetDetails_Click(object sender, RoutedEventArgs e)
+    {
+        if (PresetDetailsDrawer == null) return;
+        bool expand = PresetDetailsDrawer.Visibility != Visibility.Visible;
+        PresetDetailsDrawer.Visibility = expand ? Visibility.Visible : Visibility.Collapsed;
+        UpdatePresetDetailsToggleButton();
+
+        if (expand && !SuppressEntranceAnimations)
         {
-            TxtPresetDiffSummary.Text = Localizer.T(
-                $"Dein PC entspricht bereits exakt diesem Profil ({diff.TotalEnabledInPreset}/{_tweaks.Count} aktiv).",
-                $"This PC already matches this profile ({diff.TotalEnabledInPreset}/{_tweaks.Count} active).");
+            MotionHelper.AnimatePageEntrance(PresetDetailsDrawer);
         }
-        else
-        {
-            var enPreview = diff.ToEnableTitles.Count > 0
-                ? Localizer.T(
-                    $"\n+ Einschalten ({diff.ToEnableCount}): {string.Join(", ", diff.ToEnableTitles.Take(5))}{(diff.ToEnableTitles.Count > 5 ? $" (+{diff.ToEnableTitles.Count - 5} weitere)" : "")}",
-                    $"\n+ Turn on ({diff.ToEnableCount}): {string.Join(", ", diff.ToEnableTitles.Take(5))}{(diff.ToEnableTitles.Count > 5 ? $" (+{diff.ToEnableTitles.Count - 5} more)" : "")}")
-                : "";
-            var disPreview = diff.ToDisableTitles.Count > 0
-                ? Localizer.T(
-                    $"\n− Ausschalten ({diff.ToDisableCount}): {string.Join(", ", diff.ToDisableTitles.Take(4))}{(diff.ToDisableTitles.Count > 4 ? $" (+{diff.ToDisableTitles.Count - 4} weitere)" : "")}",
-                    $"\n− Turn off ({diff.ToDisableCount}): {string.Join(", ", diff.ToDisableTitles.Take(4))}{(diff.ToDisableTitles.Count > 4 ? $" (+{diff.ToDisableTitles.Count - 4} more)" : "")}")
-                : "";
-            TxtPresetDiffSummary.Text = Localizer.T(
-                $"Geplante Änderungen vs. aktueller PC ({diff.TotalEnabledInPreset}/{_tweaks.Count} aktiv im Profil):{enPreview}{disPreview}",
-                $"Planned changes vs. current PC ({diff.TotalEnabledInPreset}/{_tweaks.Count} active in profile):{enPreview}{disPreview}");
-        }
+    }
+
+    private void InspectPresetDiff_Click(object sender, RoutedEventArgs e)
+    {
+        LoadRecommendedPreset_Click(sender, e);
     }
 
     private void UpdateOptimizationScoreUi(HardwarePresetProfile profile)
@@ -908,10 +1249,10 @@ public partial class MainWindow : Window
             $"Profile base: {scoreRes.ProfileName}  ·  Tweaks: {scoreRes.TweakScore}/750 ({scoreRes.ActiveProfileTweaks}/{scoreRes.TotalProfileTweaks} active)  ·  Hardware: {scoreRes.HwScore}/250 ({scoreRes.PassedHwChecks}/{scoreRes.TotalHwChecks} OK)");
     }
 
-    private void LoadRecommendedPreset_Click(object sender, RoutedEventArgs e)
+    private async void LoadRecommendedPreset_Click(object sender, RoutedEventArgs e)
     {
+        var snapshot = _tweaks.ToDictionary(t => t.Id, t => t.IsEnabled, StringComparer.OrdinalIgnoreCase);
         var profile = HardwarePresetService.BuildPreset(_selectedFormFactor, _selectedTier, _hw, _tweaks);
-        var diff = HardwarePresetService.ComputeDiff(_tweaks, profile);
 
         foreach (var t in _tweaks)
         {
@@ -919,7 +1260,53 @@ public partial class MainWindow : Window
                 t.IsEnabled = target;
         }
 
-        // Sync NVIDIA .nip UI options to match the selected hardware profile (preview & persist!)
+        var pending = _tweaks.Where(t => t.IsDirty).ToList();
+        if (pending.Count == 0)
+        {
+            ApplyPresetNipOptions(profile);
+            await ShowStealthDialogAsync(
+                profile.DisplayName,
+                Localizer.T(
+                    "Dein PC entspricht bereits exakt diesem Profil — keine Tweak-Änderungen nötig. Die passenden NVIDIA-.nip-Einstellungen wurden vorgemerkt.",
+                    "Your PC already matches this profile — no tweak changes needed. Matching NVIDIA .nip options were loaded."),
+                StealthDialogTone.Info,
+                badgeText: Localizer.T("✓ BEREITS AKTUELL", "✓ ALREADY UP TO DATE"));
+            return;
+        }
+
+        var choice = await ShowChangePreviewAsync(
+            Localizer.T($"PRESET · {profile.DisplayName.ToUpperInvariant()}", $"PRESET · {profile.DisplayName.ToUpperInvariant()}"),
+            Localizer.T($"Änderungen für {profile.DisplayName}", $"Changes for {profile.DisplayName}"),
+            pending,
+            allowQueueOnly: true);
+
+        if (choice == StealthDialogResult.Cancel)
+        {
+            RestoreTweakSnapshot(snapshot);
+            return;
+        }
+
+        ApplyPresetNipOptions(profile);
+        UpdatePendingCounter();
+        RefreshHardwarePresetUi();
+        _logger.Log(Localizer.T(
+            $"Hardware-Preset gewählt: {profile.DisplayName} ({pending.Count} Änderungen, Modus={choice}).",
+            $"Hardware preset chosen: {profile.DisplayName} ({pending.Count} changes, mode={choice})."));
+
+        if (choice == StealthDialogResult.Primary)
+        {
+            await ApplyPendingTweaksInternalAsync(pending);
+        }
+        else
+        {
+            FooterStatusText.Text = Localizer.T(
+                $"{profile.DisplayName} vorgemerkt ({pending.Count} Änderungen — noch nicht angewendet).",
+                $"{profile.DisplayName} queued ({pending.Count} changes — not applied yet).");
+        }
+    }
+
+    private void ApplyPresetNipOptions(HardwarePresetProfile profile)
+    {
         _nipOptions.SyncMode = profile.NipSyncMode;
         _nipOptions.FpsCapMode = profile.NipFpsCapMode;
         _nipOptions.GlobalReBarEnabled = profile.NipReBar;
@@ -932,47 +1319,119 @@ public partial class MainWindow : Window
             "Hardware-Profil-Einstellungen gespeichert — im NVIDIA-Tab 'Anwenden' klicken.",
             "Hardware profile settings saved — click 'Apply' in the NVIDIA tab."));
         UpdateNipPreview();
-        UpdatePendingCounter();
-        RefreshHardwarePresetUi();
-        FooterStatusText.Text = Localizer.T(
-            $"{profile.DisplayName} geladen ({diff.ToEnableCount} EIN, {diff.ToDisableCount} AUS vorgemerkt — noch nicht angewendet!).",
-            $"{profile.DisplayName} loaded ({diff.ToEnableCount} ON, {diff.ToDisableCount} OFF queued — not applied yet).");
-        _logger.Log(Localizer.T(
-            $"Hardware-Preset geladen: {profile.DisplayName} (+{diff.ToEnableCount} EIN, -{diff.ToDisableCount} AUS, NIP PowerMax={profile.NipPowerMaxPerf}, TexQual={profile.NipTextureQualityBalanced}).",
-            $"Hardware preset loaded: {profile.DisplayName} (+{diff.ToEnableCount} ON, -{diff.ToDisableCount} OFF, NIP PowerMax={profile.NipPowerMaxPerf}, TexQual={profile.NipTextureQualityBalanced})."));
     }
 
-    private void LoadSafeOnlyPreset_Click(object sender, RoutedEventArgs e)
+    private void RestoreTweakSnapshot(Dictionary<string, bool> snapshot)
     {
+        foreach (var t in _tweaks)
+        {
+            if (snapshot.TryGetValue(t.Id, out var prev))
+                t.IsEnabled = prev;
+        }
+        UpdatePendingCounter();
+    }
+
+    private async void LoadSafeOnlyPreset_Click(object sender, RoutedEventArgs e)
+    {
+        var snapshot = _tweaks.ToDictionary(t => t.Id, t => t.IsEnabled, StringComparer.OrdinalIgnoreCase);
         foreach (var t in _tweaks)
         {
             t.IsEnabled = t.Safety == SafetyLevel.Safe
                 ? t.Recommendation == RecommendationLevel.RecommendedOn
                 : t.WindowsDefaultState;
         }
+
+        var pending = _tweaks.Where(t => t.IsDirty).ToList();
+        if (pending.Count == 0)
+        {
+            await ShowStealthDialogAsync(
+                Localizer.T("Nur 100 % sichere Tweaks", "100% safe tweaks only"),
+                Localizer.T(
+                    "Dein PC entspricht bereits exakt dem sicheren Standard — keine Änderungen nötig.",
+                    "Your PC already matches the safe preset — no changes needed."),
+                StealthDialogTone.Success,
+                badgeText: Localizer.T("🛡 BEREITS SICHER", "🛡 ALREADY SAFE"));
+            return;
+        }
+
+        var choice = await ShowChangePreviewAsync(
+            Localizer.T("🛡 NUR 100 % SICHERE TWEAKS", "🛡 100% SAFE TWEAKS ONLY"),
+            Localizer.T("Diese Einstellungen & Dateien werden genau geändert", "Exact settings & targets that will change"),
+            pending,
+            allowQueueOnly: true);
+
+        if (choice == StealthDialogResult.Cancel)
+        {
+            RestoreTweakSnapshot(snapshot);
+            return;
+        }
+
         UpdatePendingCounter();
-        FooterStatusText.Text = Localizer.T(
-            "Nur als SICHER markierte Empfehlungen geladen (noch nicht angewendet!).",
-            "Loaded safe-marked recommendations only (not applied yet).");
         _logger.Log(Localizer.T(
-            "Sicherheits-Preset ('Nur 100 % sichere Tweaks') geladen.",
-            "Safe preset ('100% safe tweaks only') loaded."));
+            $"Sicherheits-Preset gewählt ({pending.Count} Änderungen, Modus={choice}).",
+            $"Safe preset chosen ({pending.Count} changes, mode={choice})."));
+
+        if (choice == StealthDialogResult.Primary)
+        {
+            await ApplyPendingTweaksInternalAsync(pending);
+        }
+        else
+        {
+            FooterStatusText.Text = Localizer.T(
+                $"Nur als SICHER markierte Empfehlungen vorgemerkt ({pending.Count} Änderungen — noch nicht angewendet).",
+                $"Queued safe-marked recommendations only ({pending.Count} changes — not applied yet).");
+        }
     }
 
-    private void LoadDefaultPreset_Click(object sender, RoutedEventArgs e)
+    private async void LoadDefaultPreset_Click(object sender, RoutedEventArgs e)
     {
+        var snapshot = _tweaks.ToDictionary(t => t.Id, t => t.IsEnabled, StringComparer.OrdinalIgnoreCase);
         foreach (var t in _tweaks) t.IsEnabled = t.WindowsDefaultState;
+
+        var pending = _tweaks.Where(t => t.IsDirty).ToList();
+        if (pending.Count == 0)
+        {
+            await ShowStealthDialogAsync(
+                Localizer.T("Windows-Standard", "Windows defaults"),
+                Localizer.T(
+                    "Alle Schalter stehen bereits auf dem Windows-Standard — nichts zurückzusetzen.",
+                    "All toggles are already at Windows defaults — nothing to revert."),
+                StealthDialogTone.Info,
+                badgeText: Localizer.T("✓ STANDARD AKTIV", "✓ DEFAULTS ACTIVE"));
+            return;
+        }
+
+        var choice = await ShowChangePreviewAsync(
+            Localizer.T("WINDOWS-STANDARD", "WINDOWS DEFAULTS"),
+            Localizer.T("Diese Einstellungen werden auf Standard zurückgesetzt", "These settings will revert to defaults"),
+            pending,
+            allowQueueOnly: true);
+
+        if (choice == StealthDialogResult.Cancel)
+        {
+            RestoreTweakSnapshot(snapshot);
+            return;
+        }
+
         UpdatePendingCounter();
-        FooterStatusText.Text = Localizer.T(
-            "Alle Schalter auf Windows-Standard gesetzt (zum Übernehmen 'Änderungen anwenden' klicken).",
-            "All toggles set to Windows defaults (click 'Apply changes' to write them).");
         _logger.Log(Localizer.T(
-            "Standard-Preset (Windows-11-Ausgangszustand) geladen.",
-            "Default preset (Windows 11 defaults) loaded."));
+            $"Standard-Preset gewählt ({pending.Count} Änderungen, Modus={choice}).",
+            $"Default preset chosen ({pending.Count} changes, mode={choice})."));
+
+        if (choice == StealthDialogResult.Primary)
+        {
+            await ApplyPendingTweaksInternalAsync(pending);
+        }
+        else
+        {
+            FooterStatusText.Text = Localizer.T(
+                $"Alle Schalter auf Windows-Standard vorgemerkt ({pending.Count} Änderungen).",
+                $"All toggles queued for Windows defaults ({pending.Count} changes).");
+        }
     }
 
     // ==================== PORTABLE USER PROFILES (.maseprofile) ====================
-    private void ExportUserProfile_Click(object sender, RoutedEventArgs e)
+    private async void ExportUserProfile_Click(object sender, RoutedEventArgs e)
     {
         var defaultName = $"MaseProfile_{Environment.MachineName}";
         var dlg = new SaveFileDialog
@@ -1010,36 +1469,32 @@ public partial class MainWindow : Window
             FooterStatusText.Text = Localizer.T(
                 $"Profil '{profile.ProfileName}' exportiert.",
                 $"Exported profile '{profile.ProfileName}'.");
-            MessageBox.Show(
-                Localizer.T(
-                    $"Profil erfolgreich exportiert!\n\n" +
-                    $"• Datei: {dlg.FileName}\n" +
-                    $"• Tweaks: {profile.Tweaks.Count(kv => kv.Value)}/{profile.Tweaks.Count} EIN\n" +
-                    $"• NVIDIA .nip: {profile.Nip.SyncMode} / {profile.Nip.FpsCapMode}\n" +
-                    $"• Darstellung: {(profile.Theme == AppTheme.StealthDark ? "Stealth Dark" : "Stealth White")}\n\n" +
-                    $"Du kannst diese Datei auf einem anderen PC über 'Profil importieren…' laden.",
-                    $"Profile exported.\n\n" +
-                    $"• File: {dlg.FileName}\n" +
-                    $"• Tweaks: {profile.Tweaks.Count(kv => kv.Value)}/{profile.Tweaks.Count} ON\n" +
-                    $"• NVIDIA .nip: {profile.Nip.SyncMode} / {profile.Nip.FpsCapMode}\n" +
-                    $"• Theme: {(profile.Theme == AppTheme.StealthDark ? "Stealth Dark" : "Stealth White")}\n\n" +
-                    $"You can load this file on another PC using 'Import profile…'."),
+            await ShowStealthDialogAsync(
                 Localizer.T("Profil exportiert", "Profile exported"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+                Localizer.T(
+                    "Du kannst diese Datei auf einem anderen PC über 'Profil importieren…' laden.",
+                    "You can load this file on another PC using 'Import profile…'."),
+                StealthDialogTone.Success,
+                badgeText: Localizer.T("✓ EXPORTIERT", "✓ EXPORTED"),
+                detailsText: Localizer.T(
+                    $"Datei: {dlg.FileName}\n" +
+                    $"Tweaks: {profile.Tweaks.Count(kv => kv.Value)}/{profile.Tweaks.Count} EIN\n" +
+                    $"NVIDIA .nip: {profile.Nip.SyncMode} / {profile.Nip.FpsCapMode}\n" +
+                    $"Darstellung: {(profile.Theme == AppTheme.StealthDark ? "Stealth Dark" : "Stealth White")}",
+                    $"File: {dlg.FileName}\n" +
+                    $"Tweaks: {profile.Tweaks.Count(kv => kv.Value)}/{profile.Tweaks.Count} ON\n" +
+                    $"NVIDIA .nip: {profile.Nip.SyncMode} / {profile.Nip.FpsCapMode}\n" +
+                    $"Theme: {(profile.Theme == AppTheme.StealthDark ? "Stealth Dark" : "Stealth White")}"));
         }
         catch (Exception ex)
         {
             _logger.Log(Localizer.T(
                 $"[FEHLER] Profil-Export fehlgeschlagen: {ex.Message}",
                 $"[ERROR] Profile export failed: {ex.Message}"));
-            MessageBox.Show(
-                Localizer.T(
-                    $"Profil konnte nicht gespeichert werden:\n{ex.Message}",
-                    $"Could not save profile:\n{ex.Message}"),
+            await ShowStealthDialogAsync(
                 Localizer.T("Profil-Export fehlgeschlagen", "Profile export failed"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+                ex.Message,
+                StealthDialogTone.Warning);
         }
     }
 
@@ -1057,11 +1512,10 @@ public partial class MainWindow : Window
         var result = ProfileExportService.ImportFromFile(dlg.FileName, _tweaks, _hw);
         if (!result.Success || result.Profile == null)
         {
-            MessageBox.Show(
-                result.ErrorMessage,
+            await ShowStealthDialogAsync(
                 Localizer.T("Profil-Import fehlgeschlagen", "Profile import failed"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+                result.ErrorMessage,
+                StealthDialogTone.Warning);
             return;
         }
 
@@ -1109,13 +1563,19 @@ public partial class MainWindow : Window
             "• NO = Load into toggles only (preview)\n" +
             "• CANCEL = Change nothing");
 
-        var choice = MessageBox.Show(
-            summary,
+        var choice = await ShowStealthDialogAsync(
             Localizer.T("Profil importieren", "Import profile"),
-            MessageBoxButton.YesNoCancel,
-            result.SafetyWarnings.Count > 0 ? MessageBoxImage.Warning : MessageBoxImage.Question);
+            Localizer.T(
+                $"Profil '{profile.ProfileName}' von {profile.SourceHardwareSummary} übernehmen?",
+                $"Import profile '{profile.ProfileName}' from {profile.SourceHardwareSummary}?"),
+            result.SafetyWarnings.Count > 0 ? StealthDialogTone.Warning : StealthDialogTone.Info,
+            primaryText: Localizer.T("Direkt anwenden", "Apply now"),
+            secondaryText: Localizer.T("Nur in Schalter laden", "Load preview only"),
+            cancelText: Localizer.T("Abbrechen", "Cancel"),
+            badgeText: Localizer.T($"+{result.ToEnableCount} EIN · −{result.ToDisableCount} AUS", $"+{result.ToEnableCount} ON · −{result.ToDisableCount} OFF"),
+            detailsText: summary);
 
-        if (choice == MessageBoxResult.Cancel) return;
+        if (choice == StealthDialogResult.Cancel) return;
 
         // Apply to UI state for both Yes (apply now) and No (preview)
         foreach (var t in _tweaks)
@@ -1157,10 +1617,10 @@ public partial class MainWindow : Window
         RefreshHardwarePresetUi();
         UpdatePendingCounter();
         _logger.Log(Localizer.T(
-            $"Profil importiert: '{profile.ProfileName}' ({result.MatchedTweaks.Count} Tweaks, +{result.ToEnableCount} EIN, -{result.ToDisableCount} AUS, DirektAnwenden={choice == MessageBoxResult.Yes}).",
-            $"Profile imported: '{profile.ProfileName}' ({result.MatchedTweaks.Count} tweaks, +{result.ToEnableCount} ON, -{result.ToDisableCount} OFF, ApplyNow={choice == MessageBoxResult.Yes})."));
+            $"Profil importiert: '{profile.ProfileName}' ({result.MatchedTweaks.Count} Tweaks, +{result.ToEnableCount} EIN, -{result.ToDisableCount} AUS, DirektAnwenden={choice == StealthDialogResult.Primary}).",
+            $"Profile imported: '{profile.ProfileName}' ({result.MatchedTweaks.Count} tweaks, +{result.ToEnableCount} ON, -{result.ToDisableCount} OFF, ApplyNow={choice == StealthDialogResult.Primary})."));
 
-        if (choice == MessageBoxResult.No)
+        if (choice == StealthDialogResult.Secondary)
         {
             FooterStatusText.Text = Localizer.T(
                 $"Profil '{profile.ProfileName}' in die Schalter geladen (Vorschau — noch nicht angewendet).",
@@ -1174,25 +1634,37 @@ public partial class MainWindow : Window
         int succeeded = 0, failed = 0;
         bool rebootNeeded = false;
         bool nipOk = true;
+        string backupPath = string.Empty;
+        var appliedLines = new List<string>();
 
         await Task.Run(() =>
         {
             if (dirty.Count > 0)
             {
-                BackupService.CreateRegistryBackup(_logger.Log);
+                backupPath = BackupService.CreateRegistryBackup(_logger.Log);
                 foreach (var t in dirty)
                 {
                     try
                     {
                         _logger.Log($"[{(t.IsEnabled ? "APPLY" : "REVERT")}] {t.Title}…");
                         bool ok = t.IsEnabled ? t.Apply(_logger.Log) : t.Revert(_logger.Log);
-                        if (ok) { succeeded++; if (t.RequiresReboot) rebootNeeded = true; }
-                        else failed++;
+                        if (ok)
+                        {
+                            succeeded++;
+                            if (t.RequiresReboot) rebootNeeded = true;
+                            appliedLines.Add($"[✓ {(t.IsEnabled ? Localizer.T("EIN", "ON") : Localizer.T("AUS", "OFF"))}] {t.Title}\n    → {t.TechnicalSummary}");
+                        }
+                        else
+                        {
+                            failed++;
+                            appliedLines.Add($"[✗] {t.Title}");
+                        }
                     }
                     catch (Exception ex)
                     {
                         failed++;
                         _logger.Log(Localizer.T($"[FEHLER] {t.Title}: {ex.Message}", $"[ERROR] {t.Title}: {ex.Message}"));
+                        appliedLines.Add($"[✗] {t.Title}: {ex.Message}");
                     }
                     t.RefreshStatusAndSyncToggle(syncToggle: true);
                 }
@@ -1212,19 +1684,24 @@ public partial class MainWindow : Window
             $"Profil '{profile.ProfileName}' angewendet: {succeeded} OK, {failed} Fehler.",
             $"Applied profile '{profile.ProfileName}': {succeeded} OK, {failed} failed."));
 
-        MessageBox.Show(
-            Localizer.T(
-                $"Profil '{profile.ProfileName}' wurde übernommen!\n\n" +
-                $"• Tweaks: {succeeded} erfolgreich, {failed} Fehler\n" +
-                (_hw.IsNvidia ? $"• NVIDIA .nip: {(nipOk ? "Erfolgreich angewendet" : "Fehler (siehe Protokoll)")}\n" : "• NVIDIA .nip: Übersprungen (keine NVIDIA-GPU)\n") +
-                (rebootNeeded ? "\nEin Neustart des PCs wird empfohlen." : ""),
-                $"Profile '{profile.ProfileName}' applied.\n\n" +
-                $"• Tweaks: {succeeded} OK, {failed} failed\n" +
-                (_hw.IsNvidia ? $"• NVIDIA .nip: {(nipOk ? "Applied" : "Failed (see log)")}\n" : "• NVIDIA .nip: Skipped (no NVIDIA GPU)\n") +
-                (rebootNeeded ? "\nA reboot is recommended." : "")),
+        var profileDetails =
+            (string.IsNullOrEmpty(backupPath) ? "" : $"Backup: {backupPath}\n\n") +
+            (_hw.IsNvidia
+                ? Localizer.T($"NVIDIA .nip: {(nipOk ? "Erfolgreich angewendet" : "Fehler (siehe Log)")}\n\n", $"NVIDIA .nip: {(nipOk ? "Applied" : "Failed (see log)")}\n\n")
+                : Localizer.T("NVIDIA .nip: Übersprungen (keine NVIDIA-GPU)\n\n", "NVIDIA .nip: Skipped (no NVIDIA GPU)\n\n")) +
+            string.Join("\n", appliedLines);
+
+        await ShowStealthDialogAsync(
             Localizer.T("Profil angewendet", "Profile applied"),
-            MessageBoxButton.OK,
-            failed == 0 && nipOk ? MessageBoxImage.Information : MessageBoxImage.Warning);
+            Localizer.T(
+                $"Profil '{profile.ProfileName}' wurde übernommen ({succeeded} OK, {failed} Fehler).",
+                $"Profile '{profile.ProfileName}' applied ({succeeded} OK, {failed} failed)."),
+            failed == 0 && nipOk ? StealthDialogTone.Success : StealthDialogTone.Warning,
+            badgeText: failed == 0 && nipOk
+                ? Localizer.T("✓ ABGESCHLOSSEN", "✓ COMPLETED")
+                : Localizer.T("⚠ MIT FEHLERN", "⚠ WITH ERRORS"),
+            detailsText: profileDetails,
+            showRebootBadge: rebootNeeded);
     }
 
     private async void CreateRestorePoint_Click(object sender, RoutedEventArgs e)
@@ -1236,13 +1713,13 @@ public partial class MainWindow : Window
             ok
                 ? Localizer.T("Wiederherstellungspunkt erstellt.", "Restore point created.")
                 : Localizer.T("Wiederherstellungspunkt fehlgeschlagen (siehe Log).", "Restore point failed (see log)."));
-        MessageBox.Show(
-            ok
-                ? Localizer.T("Windows-Wiederherstellungspunkt wurde erfolgreich erstellt.", "Windows restore point created.")
-                : Localizer.T("Wiederherstellungspunkt konnte nicht erstellt werden. Details im Tab 'Protokoll & Backup'.", "Could not create a restore point. See the 'Logs & Backup' tab for details."),
+        await ShowStealthDialogAsync(
             Localizer.T("Wiederherstellungspunkt", "Restore point"),
-            MessageBoxButton.OK,
-            ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+            ok
+                ? Localizer.T("Windows-Wiederherstellungspunkt 'Mase Utility' wurde erstellt.", "Windows restore point 'Mase Utility' created.")
+                : Localizer.T("Wiederherstellungspunkt konnte nicht erstellt werden. Details findest du unter 'Einstellungen & Log'.", "Could not create a restore point. Check 'Settings & Logs' for details."),
+            ok ? StealthDialogTone.Success : StealthDialogTone.Warning,
+            badgeText: ok ? Localizer.T("✓ GESICHERT", "✓ CREATED") : Localizer.T("⚠ FEHLGESCHLAGEN", "⚠ FAILED"));
     }
 
     private async void CreateRegBackup_Click(object sender, RoutedEventArgs e)
@@ -1250,11 +1727,12 @@ public partial class MainWindow : Window
         SetBusy(true, Localizer.T("Erstelle Registry-Backup…", "Creating registry backup…"));
         var path = await Task.Run(() => BackupService.CreateRegistryBackup(_logger.Log));
         SetBusy(false, Localizer.T("Registry-Backup gespeichert.", "Registry backup saved."));
-        MessageBox.Show(
-            Localizer.T($"Registry-Backup wurde gespeichert unter:\n{path}", $"Registry backup saved to:\n{path}"),
+        await ShowStealthDialogAsync(
             Localizer.T("Registry-Backup", "Registry backup"),
-            MessageBoxButton.OK,
-            MessageBoxImage.Information);
+            Localizer.T("Die relevanten Windows-Registry-Zweige wurden gesichert.", "Relevant Windows registry branches were backed up."),
+            StealthDialogTone.Success,
+            badgeText: Localizer.T("✓ GESPEICHERT", "✓ SAVED"),
+            detailsText: path);
     }
 
     // ==================== RESCAN & APPLY ====================
@@ -1368,40 +1846,51 @@ public partial class MainWindow : Window
         var pending = _tweaks.Where(t => t.IsDirty).ToList();
         if (pending.Count == 0) return;
 
-        if (pending.Any(t => t.Category == TweakCategory.Expert && t.IsEnabled))
-        {
-            var confirm = MessageBox.Show(
-                Localizer.T(
-                    "Du aktivierst mindestens einen Experten-/Risiko-Schalter (z. B. HVCI/VBS aus).\n" +
-                    "Dies kann Anti-Cheat-Systeme (FACEIT / Vanguard) beeinflussen.\n\nMöchtest du trotzdem fortfahren?",
-                    "You are enabling at least one expert/risk tweak (for example HVCI/VBS off).\n" +
-                    "This can affect anti-cheat systems (FACEIT / Vanguard).\n\nContinue anyway?"),
-                Localizer.T("Anti-Cheat / Risiko-Bestätigung", "Anti-cheat / risk confirmation"),
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning);
-            if (confirm != MessageBoxResult.Yes) return;
-        }
+        var choice = await ShowChangePreviewAsync(
+            Localizer.T("ÄNDERUNGEN PRÜFEN", "REVIEW CHANGES"),
+            Localizer.T("Diese Einstellungen & Dateien werden genau geändert", "Exact settings & targets that will change"),
+            pending,
+            allowQueueOnly: false);
+        if (choice != StealthDialogResult.Primary) return;
 
+        await ApplyPendingTweaksInternalAsync(pending);
+    }
+
+    private async Task ApplyPendingTweaksInternalAsync(List<TweakItem> pending)
+    {
         SetBusy(true, Localizer.T($"Wende {pending.Count} Änderungen an…", $"Applying {pending.Count} changes…"));
         int succeeded = 0, failed = 0;
         bool rebootNeeded = false;
+        string backupPath = string.Empty;
+        var appliedLines = new List<string>();
 
         await Task.Run(() =>
         {
-            BackupService.CreateRegistryBackup(_logger.Log);
+            backupPath = BackupService.CreateRegistryBackup(_logger.Log);
             foreach (var t in pending)
             {
+                bool enable = t.IsEnabled;
                 try
                 {
-                    _logger.Log($"[{(t.IsEnabled ? "APPLY" : "REVERT")}] {t.Title}…");
-                    bool ok = t.IsEnabled ? t.Apply(_logger.Log) : t.Revert(_logger.Log);
-                    if (ok) { succeeded++; if (t.RequiresReboot) rebootNeeded = true; }
-                    else failed++;
+                    _logger.Log($"[{(enable ? "APPLY" : "REVERT")}] {t.Title} → {t.TechnicalSummary}");
+                    bool ok = enable ? t.Apply(_logger.Log) : t.Revert(_logger.Log);
+                    if (ok)
+                    {
+                        succeeded++;
+                        if (t.RequiresReboot) rebootNeeded = true;
+                        appliedLines.Add($"[✓ {(enable ? Localizer.T("EIN", "ON") : Localizer.T("AUS", "OFF"))}] {t.Title}\n    → {t.TechnicalSummary}");
+                    }
+                    else
+                    {
+                        failed++;
+                        appliedLines.Add($"[✗] {t.Title}\n    → {t.TechnicalSummary}");
+                    }
                 }
                 catch (Exception ex)
                 {
                     failed++;
                     _logger.Log(Localizer.T($"[FEHLER] {t.Title}: {ex.Message}", $"[ERROR] {t.Title}: {ex.Message}"));
+                    appliedLines.Add($"[✗] {t.Title}: {ex.Message}");
                 }
                 t.RefreshStatusAndSyncToggle(syncToggle: true);
             }
@@ -1412,18 +1901,25 @@ public partial class MainWindow : Window
         await RefreshAndSaveScanCacheAsync();
         SetBusy(false, Localizer.T($"Fertig: {succeeded} OK, {failed} Fehler.", $"Done: {succeeded} OK, {failed} failed."));
 
-        var msg = Localizer.T(
-            $"{succeeded} Änderung(en) erfolgreich angewendet." +
-            (failed > 0 ? $"\n{failed} Fehler (siehe Protokoll)." : "") +
-            (rebootNeeded ? "\n\nEin Neustart des PCs wird empfohlen, damit alle Änderungen aktiv werden." : ""),
-            $"{succeeded} change(s) applied." +
-            (failed > 0 ? $"\n{failed} failed (see log)." : "") +
-            (rebootNeeded ? "\n\nReboot your PC so all changes take effect." : ""));
-        MessageBox.Show(
-            msg,
-            Localizer.T("Änderungen angewendet", "Changes applied"),
-            MessageBoxButton.OK,
-            failed > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
+        var summary = Localizer.T(
+            $"{succeeded} Änderung(en) erfolgreich übernommen" +
+            (failed > 0 ? $", {failed} fehlgeschlagen (siehe Details)." : "."),
+            $"{succeeded} change(s) applied" +
+            (failed > 0 ? $", {failed} failed (see details)." : "."));
+
+        var details =
+            $"Backup: {backupPath}\n\n" +
+            string.Join("\n", appliedLines);
+
+        await ShowStealthDialogAsync(
+            Localizer.T("Änderungen abgeschlossen", "Changes completed"),
+            summary,
+            failed > 0 ? StealthDialogTone.Warning : StealthDialogTone.Success,
+            badgeText: failed > 0
+                ? Localizer.T("⚠ MIT FEHLERN", "⚠ WITH ERRORS")
+                : Localizer.T("✓ ABGESCHLOSSEN", "✓ COMPLETED"),
+            detailsText: details,
+            showRebootBadge: rebootNeeded);
     }
 
     // ==================== NVIDIA .NIP ====================
@@ -1581,17 +2077,18 @@ public partial class MainWindow : Window
             ok
                 ? Localizer.T("Mase Preset erfolgreich angewendet.", "Mase Preset applied.")
                 : Localizer.T("NVIDIA .nip-Import fehlgeschlagen.", "NVIDIA .nip import failed."));
-        MessageBox.Show(
+        await ShowStealthDialogAsync(
+            Localizer.T("Mase Preset", "Mase Preset"),
             ok
                 ? Localizer.T(
-                    "Dein gespeichertes Mase Preset (new_global.nip) wurde erfolgreich via NVIDIA Profile Inspector angewendet.",
-                    "Mase Preset (new_global.nip) was applied with NVIDIA Profile Inspector.")
+                    "Dein gespeichertes Mase Preset (new_global.nip) wurde via NVIDIA Profile Inspector im Treiber gespeichert.",
+                    "Mase Preset (new_global.nip) was saved into the NVIDIA driver via NVIDIA Profile Inspector.")
                 : Localizer.T(
-                    "Import fehlgeschlagen. Details im Tab 'Protokoll & Backup'.",
-                    "Import failed. See the 'Logs & Backup' tab for details."),
-            Localizer.T("Mase Preset", "Mase Preset"),
-            MessageBoxButton.OK,
-            ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+                    "Import fehlgeschlagen. Details findest du unter 'Einstellungen & Log'.",
+                    "Import failed. Check 'Settings & Logs' for details."),
+            ok ? StealthDialogTone.Success : StealthDialogTone.Warning,
+            badgeText: ok ? Localizer.T("✓ ANGEWENDET", "✓ APPLIED") : Localizer.T("⚠ FEHLER", "⚠ FAILED"),
+            detailsText: NvidiaNipService.BuildHumanReadableSummary(_nipOptions, _hw.MonitorRefreshHz));
     }
 
     private async void ClearShaderCache_Click(object sender, RoutedEventArgs e)
@@ -1601,16 +2098,16 @@ public partial class MainWindow : Window
         SetBusy(false, Localizer.T(
             $"Shader-Cache geleert ({bytes / (1024d * 1024d):0.0} MB).",
             $"Shader cache cleared ({bytes / (1024d * 1024d):0.0} MB)."));
-        MessageBox.Show(
+        await ShowStealthDialogAsync(
+            Localizer.T("Shader-Cache", "Shader cache"),
             Localizer.T(
                 $"{files} Cache-Dateien gelöscht ({bytes / (1024d * 1024d):0.0} MB freigegeben).",
                 $"{files} cache files deleted ({bytes / (1024d * 1024d):0.0} MB freed)."),
-            Localizer.T("Shader-Cache", "Shader cache"),
-            MessageBoxButton.OK,
-            MessageBoxImage.Information);
+            StealthDialogTone.Success,
+            badgeText: Localizer.T("✓ BEREINIGT", "✓ CLEARED"));
     }
 
-    private void AddHighPerfApp_Click(object sender, RoutedEventArgs e)
+    private async void AddHighPerfApp_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new OpenFileDialog
         {
@@ -1620,7 +2117,8 @@ public partial class MainWindow : Window
         if (dlg.ShowDialog(this) == true)
         {
             bool ok = NvidiaNipService.AddHighPerformanceGpuApp(dlg.FileName, _logger.Log);
-            MessageBox.Show(
+            await ShowStealthDialogAsync(
+                Localizer.T("DirectX GPU-Präferenz", "DirectX GPU preference"),
                 ok
                     ? Localizer.T(
                         $"'{Path.GetFileName(dlg.FileName)}' wurde auf 'Hohe Leistung (dGPU)' gesetzt.",
@@ -1628,9 +2126,8 @@ public partial class MainWindow : Window
                     : Localizer.T(
                         "Konnte GPU-Präferenz nicht speichern.",
                         "Could not save GPU preference."),
-                Localizer.T("DirectX GPU-Präferenz", "DirectX GPU preference"),
-                MessageBoxButton.OK,
-                ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+                ok ? StealthDialogTone.Success : StealthDialogTone.Warning,
+                detailsText: $"HKCU\\SOFTWARE\\Microsoft\\DirectX\\UserGpuPreferences\n{dlg.FileName} = GpuPreference=2;");
         }
     }
 
@@ -1653,7 +2150,7 @@ public partial class MainWindow : Window
         foreach (var f in _hw.DetectedGameFolders) f.IsSelected = false;
     }
 
-    private void AddCustomDefenderFolder_Click(object sender, RoutedEventArgs e)
+    private async void AddCustomDefenderFolder_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new OpenFolderDialog
         {
@@ -1663,13 +2160,13 @@ public partial class MainWindow : Window
         {
             if (!DebloatAndMaintenanceService.IsSafeGameExclusionPath(dlg.FolderName, out var reason))
             {
-                MessageBox.Show(
+                await ShowStealthDialogAsync(
+                    Localizer.T("Unsicherer Defender-Ausschluss blockiert", "Unsafe Defender exclusion blocked"),
                     Localizer.T(
                         $"Dieser Ordner wird aus Sicherheitsgründen blockiert:\n{reason}",
                         $"This folder is blocked for safety:\n{reason}"),
-                    Localizer.T("Unsicherer Defender-Ausschluss blockiert", "Unsafe Defender exclusion blocked"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
+                    StealthDialogTone.Danger,
+                    badgeText: Localizer.T("⛔ BLOCKIERT", "⛔ BLOCKED"));
                 _logger.Log(Localizer.T(
                     $"SICHERHEITSSTOPP: Eigener Defender-Ordner abgelehnt ({dlg.FolderName}): {reason}",
                     $"SAFETY STOP: Custom Defender folder rejected ({dlg.FolderName}): {reason}"));
@@ -1723,13 +2220,17 @@ public partial class MainWindow : Window
     {
         var count = _bloatApps.Count(a => a.IsSelected);
         if (count == 0) return;
-        if (MessageBox.Show(
-                Localizer.T(
-                    $"{count} ausgewählte App(s) inkl. Provisioned Packages entfernen?",
-                    $"Remove {count} selected app(s) including provisioned packages?"),
-                Localizer.T("Apps entfernen", "Remove apps"),
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        var selectedNames = string.Join("\n", _bloatApps.Where(a => a.IsSelected).Select(a => $"• {a.Name} ({a.PackagePattern})"));
+        var confirm = await ShowStealthDialogAsync(
+            Localizer.T("Apps entfernen", "Remove apps"),
+            Localizer.T(
+                $"{count} ausgewählte App(s) inkl. Provisioned Packages entfernen?",
+                $"Remove {count} selected app(s) including provisioned packages?"),
+            StealthDialogTone.Warning,
+            primaryText: Localizer.T("Jetzt entfernen", "Remove now"),
+            cancelText: Localizer.T("Abbrechen", "Cancel"),
+            detailsText: selectedNames);
+        if (confirm != StealthDialogResult.Primary) return;
         SetBusy(true, Localizer.T($"Entferne {count} ausgewählte App(s)…", $"Removing {count} selected app(s)…"));
         int removed = await Task.Run(() => DebloatAndMaintenanceService.RemoveSelectedBloatApps(_bloatApps, _logger.Log));
         InvalidateScanCacheIfAllowed();
@@ -1743,13 +2244,14 @@ public partial class MainWindow : Window
         SetBusy(false, Localizer.T(
             $"Temp bereinigt ({bytes / (1024d * 1024d):0.0} MB).",
             $"Temp cleaned ({bytes / (1024d * 1024d):0.0} MB)."));
-        MessageBox.Show(
+        await ShowStealthDialogAsync(
+            Localizer.T("Temp-Cleaner", "Temp cleaner"),
             Localizer.T(
                 $"{files} temporäre Dateien gelöscht ({bytes / (1024d * 1024d):0.0} MB freigegeben).",
                 $"{files} temp files deleted ({bytes / (1024d * 1024d):0.0} MB freed)."),
-            Localizer.T("Temp-Cleaner", "Temp cleaner"),
-            MessageBoxButton.OK,
-            MessageBoxImage.Information);
+            StealthDialogTone.Success,
+            badgeText: Localizer.T("✓ BEREINIGT", "✓ CLEANED"),
+            detailsText: "%TEMP%\nC:\\Windows\\Temp");
     }
 
     // ==================== TOOLS & DRIVERS ====================
@@ -1905,7 +2407,10 @@ public partial class MainWindow : Window
         BtnPurgeStandby.IsEnabled = true;
         if (!ok)
         {
-            MessageBox.Show(msg, Localizer.T("Standby-List Cleaner", "Standby list cleaner"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            await ShowStealthDialogAsync(
+                Localizer.T("Standby-List Cleaner", "Standby list cleaner"),
+                msg,
+                StealthDialogTone.Warning);
         }
     }
 
@@ -1935,14 +2440,15 @@ public partial class MainWindow : Window
         if (sender is not Button btn || btn.Tag is not RamProcessGroupItem item) return;
         if (item.IsProtected) return;
 
-        var res = MessageBox.Show(
-            Localizer.T(
-                $"Alle Instanzen von '{item.DisplayName}' ({item.InstanceCount} Prozess(e), {item.MemoryText}) schließen?\n\nUngespeicherte Daten in dieser App gehen ggf. verloren.",
-                $"Close all instances of '{item.DisplayName}' ({item.InstanceCount} process(es), {item.MemoryText})?\n\nUnsaved work in this app may be lost."),
+        var res = await ShowStealthDialogAsync(
             Localizer.T("Prozess schließen", "Close process"),
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question);
-        if (res != MessageBoxResult.Yes) return;
+            Localizer.T(
+                $"Alle Instanzen von '{item.DisplayName}' ({item.InstanceCount} Prozess(e), {item.MemoryText}) schließen?\nUngespeicherte Daten in dieser App gehen ggf. verloren.",
+                $"Close all instances of '{item.DisplayName}' ({item.InstanceCount} process(es), {item.MemoryText})?\nUnsaved work in this app may be lost."),
+            StealthDialogTone.Warning,
+            primaryText: Localizer.T("Schließen", "Close"),
+            cancelText: Localizer.T("Abbrechen", "Cancel"));
+        if (res != StealthDialogResult.Primary) return;
 
         var (_, _, msg) = await Task.Run(() => RamOptimizerService.CloseProcessGroup(item, _logger.Log));
         FooterStatusText.Text = msg;
@@ -1958,7 +2464,7 @@ public partial class MainWindow : Window
             $"Found {_startupApps.Count} startup entries.");
     }
 
-    private void StartupAppToggle_Click(object sender, RoutedEventArgs e)
+    private async void StartupAppToggle_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not System.Windows.Controls.Primitives.ToggleButton tb || tb.Tag is not StartupAppItem item) return;
         bool desired = tb.IsChecked == true;
@@ -1966,13 +2472,12 @@ public partial class MainWindow : Window
         if (!ok)
         {
             item.IsEnabled = !desired;
-            MessageBox.Show(
+            await ShowStealthDialogAsync(
+                Localizer.T("Autostart-Manager", "Startup manager"),
                 Localizer.T(
                     $"Konnte Autostart '{item.Name}' nicht ändern (Administratorrechte prüfen).",
                     $"Could not change startup entry '{item.Name}' (check admin rights)."),
-                Localizer.T("Autostart-Manager", "Startup manager"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+                StealthDialogTone.Warning);
             return;
         }
         InvalidateScanCacheIfAllowed();
@@ -2018,11 +2523,11 @@ public partial class MainWindow : Window
             ok
                 ? Localizer.T($"Eigener Gaming-Plan '{name}' aktiv.", $"Custom gaming plan '{name}' active.")
                 : Localizer.T("Fehler beim Erstellen des Gaming-Plans.", "Failed to create gaming plan."));
-        MessageBox.Show(
-            msg,
+        await ShowStealthDialogAsync(
             Localizer.T("Eigener Gaming-Energieplan", "Custom gaming power plan"),
-            MessageBoxButton.OK,
-            ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+            msg,
+            ok ? StealthDialogTone.Success : StealthDialogTone.Warning,
+            badgeText: ok ? Localizer.T("✓ AKTIVIERT", "✓ ACTIVE") : Localizer.T("⚠ FEHLER", "⚠ FAILED"));
     }
 
     private async void ImportPowPlan_Click(object sender, RoutedEventArgs e)
@@ -2045,11 +2550,11 @@ public partial class MainWindow : Window
             ok
                 ? Localizer.T("Energieplan importiert.", "Power plan imported.")
                 : Localizer.T("Import fehlgeschlagen.", "Import failed."));
-        MessageBox.Show(
-            msg,
+        await ShowStealthDialogAsync(
             Localizer.T(".pow Import", ".pow import"),
-            MessageBoxButton.OK,
-            ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+            msg,
+            ok ? StealthDialogTone.Success : StealthDialogTone.Warning,
+            detailsText: dlg.FileName);
     }
 
     private async void ActivatePowerPlan_Click(object sender, RoutedEventArgs e)
@@ -2080,11 +2585,11 @@ public partial class MainWindow : Window
 
         var (ok, msg) = await Task.Run(() => PowerPlanManagerService.ExportPlanToPow(plan, dlg.FileName, _logger.Log));
         FooterStatusText.Text = msg;
-        MessageBox.Show(
-            msg,
+        await ShowStealthDialogAsync(
             Localizer.T("Powerplan Export", "Power plan export"),
-            MessageBoxButton.OK,
-            ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+            msg,
+            ok ? StealthDialogTone.Success : StealthDialogTone.Warning,
+            detailsText: dlg.FileName);
     }
 
     private async void DeletePowerPlan_Click(object sender, RoutedEventArgs e)
@@ -2092,14 +2597,16 @@ public partial class MainWindow : Window
         if (sender is not Button btn || btn.Tag is not PowerPlanItem plan) return;
         if (!plan.CanDelete) return;
 
-        var res = MessageBox.Show(
-            Localizer.T(
-                $"Energieplan '{plan.Name}' wirklich dauerhaft löschen?\n({plan.Guid})",
-                $"Permanently delete power plan '{plan.Name}'?\n({plan.Guid})"),
+        var res = await ShowStealthDialogAsync(
             Localizer.T("Energieplan löschen", "Delete power plan"),
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question);
-        if (res != MessageBoxResult.Yes) return;
+            Localizer.T(
+                $"Energieplan '{plan.Name}' wirklich dauerhaft löschen?",
+                $"Permanently delete power plan '{plan.Name}'?"),
+            StealthDialogTone.Warning,
+            primaryText: Localizer.T("Löschen", "Delete"),
+            cancelText: Localizer.T("Abbrechen", "Cancel"),
+            detailsText: $"GUID: {plan.Guid}");
+        if (res != StealthDialogResult.Primary) return;
 
         var (ok, msg) = await Task.Run(() => PowerPlanManagerService.DeletePlan(plan, _logger.Log));
         await RefreshPowerPlansAsync();
@@ -2107,11 +2614,10 @@ public partial class MainWindow : Window
         FooterStatusText.Text = msg;
         if (!ok)
         {
-            MessageBox.Show(
-                msg,
+            await ShowStealthDialogAsync(
                 Localizer.T("Energieplan löschen", "Delete power plan"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+                msg,
+                StealthDialogTone.Warning);
         }
     }
 
@@ -2145,18 +2651,17 @@ public partial class MainWindow : Window
             "Alpha notice will show again on the next launch.");
     }
 
-    private void SaveUpdateRepo_Click(object sender, RoutedEventArgs e)
+    private async void SaveUpdateRepo_Click(object sender, RoutedEventArgs e)
     {
         var repo = TxtUpdateRepo.Text.Trim();
         if (!string.IsNullOrEmpty(repo) && !UpdateService.IsValidRepoSlug(repo))
         {
-            MessageBox.Show(
-                Localizer.T(
-                    "Bitte gib das Repository im Format 'owner/repo' an (z. B. deinname/MaseUtility).",
-                    "Enter the repository as 'owner/repo' (for example yourname/MaseUtility)."),
+            await ShowStealthDialogAsync(
                 Localizer.T("Ungültiges Repository", "Invalid repository"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+                Localizer.T(
+                    "Bitte gib das Repository im Format 'owner/repo' an (z. B. dzpsy/MaseUtility).",
+                    "Enter the repository as 'owner/repo' (for example dzpsy/MaseUtility)."),
+                StealthDialogTone.Warning);
             return;
         }
         if (!SuppressThemePersistence)
@@ -2249,8 +2754,780 @@ public partial class MainWindow : Window
         else
         {
             BtnInstallUpdate.IsEnabled = true;
-            MessageBox.Show(msg, Localizer.T("Auto-Update", "Auto-update"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            await ShowStealthDialogAsync(
+                Localizer.T("Auto-Update", "Auto-update"),
+                msg,
+                StealthDialogTone.Warning);
         }
+    }
+
+    // ==================== STEALTH MODALS (CHANGE PREVIEW & UNIFIED DIALOG) ====================
+    private void MainWindow_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Escape) return;
+
+        if (AppDialogOverlay.Visibility == Visibility.Visible)
+        {
+            CompleteAppDialog(StealthDialogResult.Cancel);
+            e.Handled = true;
+        }
+        else if (ChangePreviewModalOverlay.Visibility == Visibility.Visible)
+        {
+            CompleteChangePreview(StealthDialogResult.Cancel);
+            e.Handled = true;
+        }
+    }
+
+    private static string ClassifyTargetType(string technicalSummary)
+    {
+        var s = technicalSummary ?? string.Empty;
+        if (s.Contains("bcdedit", StringComparison.OrdinalIgnoreCase)) return "BCDEDIT";
+        if (s.Contains("powercfg", StringComparison.OrdinalIgnoreCase)) return "POWERCFG";
+        if (s.Contains("netsh", StringComparison.OrdinalIgnoreCase) || s.Contains("NetAdapter", StringComparison.OrdinalIgnoreCase)) return "NETSH / NIC";
+        if (s.Contains("fsutil", StringComparison.OrdinalIgnoreCase)) return "FSUTIL / SSD";
+        if (s.Contains("MMAgent", StringComparison.OrdinalIgnoreCase)) return "MMAGENT / RAM";
+        if (s.Contains("sc stop", StringComparison.OrdinalIgnoreCase) || s.Contains("ScheduledTask", StringComparison.OrdinalIgnoreCase))
+            return Localizer.T("DIENST / TASK", "SERVICE / TASK");
+        if (s.Contains("HKLM", StringComparison.OrdinalIgnoreCase) || s.Contains("HKCU", StringComparison.OrdinalIgnoreCase) ||
+            s.Contains(@"\", StringComparison.Ordinal))
+            return "REGISTRY";
+        return Localizer.T("SYSTEM", "SYSTEM");
+    }
+
+    private Task<StealthDialogResult> ShowChangePreviewAsync(
+        string badgeText,
+        string title,
+        List<TweakItem> pendingItems,
+        bool allowQueueOnly)
+    {
+        int onCount = pendingItems.Count(t => t.IsEnabled);
+        int offCount = pendingItems.Count - onCount;
+        bool hasExpert = pendingItems.Any(t => t.Category == TweakCategory.Expert && t.IsEnabled);
+
+        TxtChangePreviewBadge.Text = badgeText;
+        TxtChangePreviewTitle.Text = title;
+        TxtChangePreviewSubtitle.Text = Localizer.T(
+            $"+{onCount} aktivieren  ·  −{offCount} zurücksetzen  ·  Automatisches Registry-Backup vor dem Schreiben",
+            $"+{onCount} enable  ·  −{offCount} revert  ·  Automatic registry backup before writing");
+        BoxChangePreviewRisk.Visibility = hasExpert ? Visibility.Visible : Visibility.Collapsed;
+
+        ChangePreviewBadgeBorder.Background = (Brush)(Application.Current.TryFindResource(hasExpert ? "StatusRiskBgBrush" : "StatusSafeBgBrush") ?? Brushes.Transparent);
+        ChangePreviewBadgeBorder.BorderBrush = (Brush)(Application.Current.TryFindResource(hasExpert ? "StatusRiskBrush" : "StatusSafeBrush") ?? Brushes.Gray);
+        TxtChangePreviewBadge.Foreground = (Brush)(Application.Current.TryFindResource(hasExpert ? "StatusRiskBrush" : "StatusSafeBrush") ?? Brushes.White);
+
+        ListChangePreviewItems.ItemsSource = pendingItems.Select(t => new ChangePreviewItem
+        {
+            Title = t.Title,
+            ActionLabel = t.IsEnabled ? Localizer.T("+ AKTIVIEREN", "+ ENABLE") : Localizer.T("− ZURÜCKSETZEN", "− REVERT"),
+            ActionColorHex = t.IsEnabled ? "#4ADE80" : "#94A3B8",
+            ActionBgHex = t.IsEnabled ? "#052E16" : "#1E293B",
+            SafetyBadgeText = t.SafetyBadgeText,
+            SafetyColorHex = t.SafetyColorHex,
+            SafetyBgHex = t.SafetyBgHex,
+            TargetTypeBadge = ClassifyTargetType(t.TechnicalSummary),
+            DirectTarget = t.TechnicalSummary,
+            RequiresReboot = t.RequiresReboot
+        }).ToList();
+
+        BtnChangePreviewQueue.Visibility = allowQueueOnly ? Visibility.Visible : Visibility.Collapsed;
+        BtnChangePreviewCancel.Content = allowQueueOnly ? Localizer.S("S.Preview.Discard") : Localizer.T("Abbrechen", "Cancel");
+
+        _previewTcs?.TrySetResult(StealthDialogResult.Cancel);
+        _previewTcs = new TaskCompletionSource<StealthDialogResult>();
+
+        ChangePreviewModalOverlay.Visibility = Visibility.Visible;
+        if (!SuppressEntranceAnimations) MotionHelper.AnimatePageEntrance(ChangePreviewCard);
+        return _previewTcs.Task;
+    }
+
+    private void CompleteChangePreview(StealthDialogResult result)
+    {
+        ChangePreviewModalOverlay.Visibility = Visibility.Collapsed;
+        var tcs = _previewTcs;
+        _previewTcs = null;
+        tcs?.TrySetResult(result);
+    }
+
+    private void ChangePreviewCancel_Click(object sender, RoutedEventArgs e) => CompleteChangePreview(StealthDialogResult.Cancel);
+    private void ChangePreviewQueue_Click(object sender, RoutedEventArgs e) => CompleteChangePreview(StealthDialogResult.Secondary);
+    private void ChangePreviewApply_Click(object sender, RoutedEventArgs e) => CompleteChangePreview(StealthDialogResult.Primary);
+
+    private Task<StealthDialogResult> ShowStealthDialogAsync(
+        string title,
+        string message,
+        StealthDialogTone tone = StealthDialogTone.Info,
+        string? primaryText = null,
+        string? secondaryText = null,
+        string? cancelText = null,
+        string? badgeText = null,
+        string? detailsText = null,
+        bool showRebootBadge = false)
+    {
+        var (glyph, bgKey, borderKey, fgKey) = tone switch
+        {
+            StealthDialogTone.Success => ("\uE73E", "StatusSafeBgBrush", "StatusSafeBrush", "StatusSafeBrush"),
+            StealthDialogTone.Warning => ("\uE7BA", "StatusCondBgBrush", "StatusCondBrush", "StatusCondBrush"),
+            StealthDialogTone.Danger => ("\uEA39", "StatusRiskBgBrush", "StatusRiskBrush", "StatusRiskBrush"),
+            _ => ("\uE946", "AccentSoftBrush", "AccentBrush", "AccentTextBrush")
+        };
+
+        var bg = (Brush)(Application.Current.TryFindResource(bgKey) ?? Brushes.Transparent);
+        var border = (Brush)(Application.Current.TryFindResource(borderKey) ?? Brushes.Gray);
+        var fg = (Brush)(Application.Current.TryFindResource(fgKey) ?? Brushes.White);
+
+        DialogIconGlyph.Text = glyph;
+        DialogIconGlyph.Foreground = fg;
+        DialogIconBorder.Background = bg;
+        DialogIconBorder.BorderBrush = border;
+
+        if (!string.IsNullOrWhiteSpace(badgeText))
+        {
+            TxtDialogStatusBadge.Text = badgeText;
+            TxtDialogStatusBadge.Foreground = fg;
+            DialogStatusBadge.Background = bg;
+            DialogStatusBadge.BorderBrush = border;
+            DialogStatusBadge.BorderThickness = new Thickness(1);
+            DialogStatusBadge.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            DialogStatusBadge.Visibility = Visibility.Collapsed;
+        }
+
+        DialogRebootBadge.Visibility = showRebootBadge ? Visibility.Visible : Visibility.Collapsed;
+        TxtDialogTitle.Text = title;
+        TxtDialogMessage.Text = message;
+
+        if (!string.IsNullOrWhiteSpace(detailsText))
+        {
+            TxtDialogDetails.Text = detailsText;
+            DialogDetailsPanel.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            DialogDetailsPanel.Visibility = Visibility.Collapsed;
+        }
+
+        BtnDialogPrimary.Content = primaryText ?? Localizer.S("S.Dialog.Ok");
+        BtnDialogSecondary.Content = secondaryText ?? string.Empty;
+        BtnDialogSecondary.Visibility = string.IsNullOrEmpty(secondaryText) ? Visibility.Collapsed : Visibility.Visible;
+        BtnDialogCancel.Content = cancelText ?? string.Empty;
+        BtnDialogCancel.Visibility = string.IsNullOrEmpty(cancelText) ? Visibility.Collapsed : Visibility.Visible;
+
+        _dialogTcs?.TrySetResult(StealthDialogResult.Cancel);
+        _dialogTcs = new TaskCompletionSource<StealthDialogResult>();
+
+        AppDialogOverlay.Visibility = Visibility.Visible;
+        if (!SuppressEntranceAnimations) MotionHelper.AnimatePageEntrance(AppDialogCard);
+        return _dialogTcs.Task;
+    }
+
+    private void CompleteAppDialog(StealthDialogResult result)
+    {
+        AppDialogOverlay.Visibility = Visibility.Collapsed;
+        var tcs = _dialogTcs;
+        _dialogTcs = null;
+        tcs?.TrySetResult(result);
+    }
+
+    private void AppDialogPrimary_Click(object sender, RoutedEventArgs e) => CompleteAppDialog(StealthDialogResult.Primary);
+    private void AppDialogSecondary_Click(object sender, RoutedEventArgs e) => CompleteAppDialog(StealthDialogResult.Secondary);
+    private void AppDialogCancel_Click(object sender, RoutedEventArgs e) => CompleteAppDialog(StealthDialogResult.Cancel);
+
+    // ==================== BENCHMARK & BOTTLENECK DIAGNOSIS ====================
+    private void RefreshBenchmarkAllUi()
+    {
+        RefreshSystemBenchmarkUi();
+        RefreshPresentMonStatusUi();
+        RefreshIngameBenchmarkUi();
+        RefreshDiagnosisUi();
+        if (CmbBenchProcess.Items.Count == 0)
+        {
+            PopulateBenchProcessList();
+        }
+    }
+
+    private void SaveBenchmarkStoreIfAllowed()
+    {
+        if (SuppressThemePersistence) return;
+        try { BenchmarkService.SaveStore(_benchmarkStore); } catch { }
+    }
+
+    private void RefreshSystemBenchmarkUi()
+    {
+        var baseRes = _benchmarkStore.SystemBaseline;
+        var lastRes = _benchmarkStore.SystemLatest ?? baseRes;
+
+        if (lastRes == null)
+        {
+            TxtBenchTimerVal.Text = "—";
+            TxtBenchTimerSub.Text = Localizer.T("Noch kein System-Test", "No system test yet");
+            TxtBenchTimerDelta.Text = "";
+            TxtBenchCpuVal.Text = "—";
+            TxtBenchCpuSub.Text = Localizer.T("Noch kein System-Test", "No system test yet");
+            TxtBenchCpuDelta.Text = "";
+            TxtBenchDpcVal.Text = "—";
+            TxtBenchDpcSub.Text = Localizer.T("Noch kein System-Test", "No system test yet");
+            TxtBenchDpcDelta.Text = "";
+            TxtBenchRamVal.Text = "—";
+            TxtBenchRamSub.Text = Localizer.T("Noch kein System-Test", "No system test yet");
+            TxtBenchRamDelta.Text = "";
+            TxtBenchSysVerdictTitle.Text = Localizer.T("Bereit für die Baseline-Messung", "Ready for baseline run");
+            TxtBenchSysVerdictBody.Text = Localizer.T(
+                "1) Klicke 'Baseline speichern' vor deinen Änderungen.\n2) Wende Tweaks an und starte den PC neu.\n3) Klicke 'Nachher testen' für einen objektiven Vergleich.",
+                "1) Click 'Save Baseline' before changing settings.\n2) Apply tweaks and reboot your PC.\n3) Click 'Run After Test' for an objective comparison.");
+            ListBenchTopBg.ItemsSource = null;
+            return;
+        }
+
+        TxtBenchTimerVal.Text = $"{lastRes.JitterMs:0.00} ms";
+        TxtBenchTimerSub.Text = $"Res {lastRes.TimerResolutionMs:0.00} · P99 {lastRes.P99WakeupMs:0.0} ms";
+
+        TxtBenchCpuVal.Text = $"{lastRes.CpuConsistencyPct:0.0}%";
+        TxtBenchCpuSub.Text = $"1T {lastRes.CpuSingleScore:0} · MT {lastRes.CpuMultiScore:0}";
+
+        double dpcTotal = lastRes.AvgDpcPercent + lastRes.AvgInterruptPercent;
+        TxtBenchDpcVal.Text = $"{dpcTotal:0.00}%";
+        TxtBenchDpcSub.Text = $"DPC {lastRes.AvgDpcPercent:0.00}% · INT {lastRes.AvgInterruptPercent:0.00}%";
+
+        TxtBenchRamVal.Text = $"{lastRes.RamInUseMb / 1024.0:0.0} GB";
+        TxtBenchRamSub.Text = Localizer.T(
+            $"SB {lastRes.RamStandbyMb / 1024.0:0.0} GB · {lastRes.ProcessCount} Proz.",
+            $"SB {lastRes.RamStandbyMb / 1024.0:0.0} GB · {lastRes.ProcessCount} procs");
+
+        ListBenchTopBg.ItemsSource = lastRes.TopBackgroundProcesses;
+
+        if (baseRes != null && _benchmarkStore.SystemLatest != null)
+        {
+            var cmp = BenchmarkService.CompareSystem(baseRes, _benchmarkStore.SystemLatest);
+            SetDeltaText(TxtBenchTimerDelta, cmp.JitterDeltaMs, "ms", lowerIsBetter: true);
+            SetDeltaText(TxtBenchCpuDelta, cmp.CpuConsistencyDeltaPct, "% pts", lowerIsBetter: false);
+            SetDeltaText(TxtBenchDpcDelta, cmp.DpcTotalDeltaPct, "%", lowerIsBetter: true);
+            SetDeltaText(TxtBenchRamDelta, cmp.RamInUseDeltaMb, "MB", lowerIsBetter: true);
+            TxtBenchSysVerdictTitle.Text = cmp.VerdictTitle;
+            TxtBenchSysVerdictBody.Text = cmp.VerdictDetail;
+        }
+        else
+        {
+            TxtBenchTimerDelta.Text = Localizer.T("● Baseline gespeichert", "● Baseline saved");
+            TxtBenchTimerDelta.Foreground = (Brush)FindResource("AccentTextBrush");
+            TxtBenchCpuDelta.Text = lastRes.PowerPlanName;
+            TxtBenchCpuDelta.Foreground = (Brush)FindResource("TextMutedBrush");
+            TxtBenchDpcDelta.Text = $"{lastRes.ContextSwitchesPerSec:N0} CS/s";
+            TxtBenchDpcDelta.Foreground = (Brush)FindResource("TextMutedBrush");
+            TxtBenchRamDelta.Text = lastRes.TimestampUtc.ToLocalTime().ToString("dd.MM HH:mm");
+            TxtBenchRamDelta.Foreground = (Brush)FindResource("TextMutedBrush");
+            TxtBenchSysVerdictTitle.Text = Localizer.T("Baseline gespeichert — jetzt nach Änderungen vergleichen", "Baseline saved -- compare after changes");
+            TxtBenchSysVerdictBody.Text = Localizer.T(
+                $"Powerplan bei Messung: {lastRes.PowerPlanName}. Nach deinen Tweaks + Neustart klicke auf 'Nachher testen'.",
+                $"Power plan during run: {lastRes.PowerPlanName}. After applying tweaks + reboot, click 'Run After Test'.");
+        }
+    }
+
+    private void SetDeltaText(TextBlock target, double delta, string unit, bool lowerIsBetter)
+    {
+        double abs = Math.Abs(delta);
+        if (abs < 0.01)
+        {
+            target.Text = Localizer.T("±0 (gleich)", "±0 (unchanged)");
+            target.Foreground = (Brush)FindResource("TextMutedBrush");
+            return;
+        }
+
+        bool improved = lowerIsBetter ? delta < 0 : delta > 0;
+        string sign = delta > 0 ? "+" : "−";
+        string val = unit == "MB" ? $"{abs:0}" : $"{abs:0.00}";
+        target.Text = $"{sign}{val} {unit} {(improved ? "▲" : "▼")}";
+        target.Foreground = (Brush)FindResource(improved ? "StatusSafeBrush" : "StatusCondBrush");
+    }
+
+    private async void RunSystemBenchmarkBaseline_Click(object sender, RoutedEventArgs e)
+        => await RunSystemBenchmarkInternalAsync(saveAsBaseline: true);
+
+    private async void RunSystemBenchmarkAfter_Click(object sender, RoutedEventArgs e)
+        => await RunSystemBenchmarkInternalAsync(saveAsBaseline: false);
+
+    private async Task RunSystemBenchmarkInternalAsync(bool saveAsBaseline)
+    {
+        if (_benchCts != null) return;
+        _benchCts = new CancellationTokenSource();
+        SetBenchSysRunningState(true);
+
+        var progress = new Progress<(int Percent, string Status)>(p =>
+        {
+            ProgBenchSys.Value = p.Percent;
+            TxtBenchSysStatus.Text = p.Status;
+        });
+
+        try
+        {
+            var result = await BenchmarkService.RunSystemBenchmarkAsync(
+                _hw,
+                saveAsBaseline ? "Baseline" : "After",
+                progress,
+                _benchCts.Token);
+
+            if (saveAsBaseline)
+            {
+                _benchmarkStore.SystemBaseline = result;
+                _benchmarkStore.SystemLatest = null;
+            }
+            else
+            {
+                if (_benchmarkStore.SystemBaseline == null)
+                    _benchmarkStore.SystemBaseline = result;
+                else
+                    _benchmarkStore.SystemLatest = result;
+            }
+
+            SaveBenchmarkStoreIfAllowed();
+            RefreshSystemBenchmarkUi();
+            RefreshDiagnosisUi();
+            _logger.Log(Localizer.T(
+                $"System-Test ({result.Label}) fertig: Jitter={result.JitterMs:0.00} ms, CPU-Konstanz={result.CpuConsistencyPct:0.0}%, DPC={result.AvgDpcPercent:0.00}%.",
+                $"System test ({result.Label}) complete: Jitter={result.JitterMs:0.00} ms, CPU consistency={result.CpuConsistencyPct:0.0}%, DPC={result.AvgDpcPercent:0.00}%."));
+        }
+        catch (OperationCanceledException)
+        {
+            TxtBenchSysStatus.Text = Localizer.T("System-Test abgebrochen.", "System test canceled.");
+            ProgBenchSys.Value = 0;
+        }
+        catch (Exception ex)
+        {
+            TxtBenchSysStatus.Text = ex.Message;
+            await ShowStealthDialogAsync(
+                Localizer.T("System-Test fehlgeschlagen", "System test failed"),
+                ex.Message,
+                StealthDialogTone.Warning);
+        }
+        finally
+        {
+            _benchCts?.Dispose();
+            _benchCts = null;
+            SetBenchSysRunningState(false);
+        }
+    }
+
+    private void SetBenchSysRunningState(bool running)
+    {
+        BtnBenchSysBaseline.IsEnabled = !running;
+        BtnBenchSysAfter.IsEnabled = !running;
+        BtnBenchSysReset.IsEnabled = !running;
+        BtnBenchSysCancel.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void CancelSystemBenchmark_Click(object sender, RoutedEventArgs e) => _benchCts?.Cancel();
+
+    private async void ExportBenchmarkReport_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new SaveFileDialog
+        {
+            Filter = "JSON Report (*.json)|*.json",
+            FileName = $"MaseUtility_Benchmark_{DateTime.Now:yyyyMMdd_HHmm}.json"
+        };
+        if (dlg.ShowDialog(this) != true) return;
+
+        try
+        {
+            var diag = BenchmarkService.BuildBottleneckDiagnosis(
+                _hw, _tweaks, _benchmarkStore.SystemLatest ?? _benchmarkStore.SystemBaseline,
+                _benchmarkStore.IngameLatest ?? _benchmarkStore.IngameBaseline);
+            BenchmarkService.ExportReportJson(_benchmarkStore, _hw, diag, dlg.FileName);
+            await ShowStealthDialogAsync(
+                Localizer.T("Bericht exportiert", "Report exported"),
+                Localizer.T("Alle Benchmark- & Diagnose-Werte wurden als JSON gespeichert.", "All benchmark & diagnosis results were saved as JSON."),
+                StealthDialogTone.Success,
+                detailsText: dlg.FileName);
+        }
+        catch (Exception ex)
+        {
+            await ShowStealthDialogAsync(
+                Localizer.T("Export fehlgeschlagen", "Export failed"),
+                ex.Message,
+                StealthDialogTone.Warning);
+        }
+    }
+
+    private async void ResetBenchmarks_Click(object sender, RoutedEventArgs e)
+    {
+        _benchmarkStore = new BenchmarkStore { CustomPresentMonPath = _benchmarkStore.CustomPresentMonPath };
+        SaveBenchmarkStoreIfAllowed();
+        ProgBenchSys.Value = 0;
+        ProgBenchIngame.Value = 0;
+        TxtBenchSysStatus.Text = Localizer.T("Alle Messwerte zurückgesetzt.", "All benchmark results cleared.");
+        TxtBenchIngameStatus.Text = "—";
+        RefreshBenchmarkAllUi();
+        await ShowStealthDialogAsync(
+            Localizer.T("Benchmarks zurückgesetzt", "Benchmarks reset"),
+            Localizer.T("Gespeicherte System- und Ingame-Messwerte wurden gelöscht.", "Saved system and in-game benchmark results were cleared."),
+            StealthDialogTone.Info);
+    }
+
+    private void RefreshPresentMonStatusUi()
+    {
+        var exe = PresentMonService.ResolvePresentMonPath(_benchmarkStore.CustomPresentMonPath);
+        if (exe != null)
+        {
+            TxtPresentMonStatus.Text = Localizer.T(
+                $"✓ Intel PresentMon bereit: {exe}",
+                $"✓ Intel PresentMon ready: {exe}");
+            TxtPresentMonStatus.Foreground = (Brush)FindResource("StatusSafeBrush");
+            BtnRecIngameBaseline.IsEnabled = _benchCts == null;
+            BtnRecIngameAfter.IsEnabled = _benchCts == null;
+        }
+        else
+        {
+            TxtPresentMonStatus.Text = Localizer.T(
+                "Intel PresentMon ist noch nicht geladen. Klicke 'PresentMon laden (v2.6.1)' oder wähle eine vorhandene EXE.",
+                "Intel PresentMon is not installed yet. Click 'Download PresentMon (v2.6.1)' or select an existing executable.");
+            TxtPresentMonStatus.Foreground = (Brush)FindResource("TextSecondaryBrush");
+            BtnRecIngameBaseline.IsEnabled = false;
+            BtnRecIngameAfter.IsEnabled = false;
+        }
+    }
+
+    private async void DownloadPresentMon_Click(object sender, RoutedEventArgs e)
+    {
+        BtnDownloadPresentMon.IsEnabled = false;
+        TxtPresentMonStatus.Text = Localizer.T("Lade Intel PresentMon…", "Downloading Intel PresentMon…");
+        var prog = new Progress<int>(p => ProgBenchIngame.Value = p);
+        try
+        {
+            var path = await PresentMonService.DownloadPresentMonAsync(prog, _logger.Log);
+            _benchmarkStore.CustomPresentMonPath = path;
+            SaveBenchmarkStoreIfAllowed();
+            RefreshPresentMonStatusUi();
+            await ShowStealthDialogAsync(
+                Localizer.T("Intel PresentMon bereit", "Intel PresentMon ready"),
+                Localizer.T("Offizielles Intel PresentMon wurde sicher heruntergeladen und verifiziert.", "Official Intel PresentMon was downloaded and verified."),
+                StealthDialogTone.Success,
+                detailsText: path);
+        }
+        catch (Exception ex)
+        {
+            TxtPresentMonStatus.Text = ex.Message;
+            await ShowStealthDialogAsync(
+                Localizer.T("Download fehlgeschlagen", "Download failed"),
+                ex.Message,
+                StealthDialogTone.Warning);
+        }
+        finally
+        {
+            BtnDownloadPresentMon.IsEnabled = true;
+            ProgBenchIngame.Value = 0;
+        }
+    }
+
+    private void BrowsePresentMon_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Filter = "PresentMon EXE (PresentMon*.exe;*.exe)|*.exe",
+            Title = Localizer.T("Intel PresentMon EXE auswählen", "Select Intel PresentMon executable")
+        };
+        if (dlg.ShowDialog(this) != true) return;
+        _benchmarkStore.CustomPresentMonPath = dlg.FileName;
+        SaveBenchmarkStoreIfAllowed();
+        RefreshPresentMonStatusUi();
+    }
+
+    private async void ImportPresentMonCsv_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Filter = "PresentMon CSV (*.csv)|*.csv",
+            Title = Localizer.T("PresentMon CSV importieren", "Import PresentMon CSV")
+        };
+        if (dlg.ShowDialog(this) != true) return;
+
+        try
+        {
+            string? targetProc = GetSelectedBenchProcess();
+            bool saveAsBaseline = _benchmarkStore.IngameBaseline == null;
+            var res = PresentMonService.ParsePresentMonCsv(
+                dlg.FileName, saveAsBaseline ? "Baseline" : "After", targetProc, _hw.MonitorRefreshHz);
+
+            if (saveAsBaseline) _benchmarkStore.IngameBaseline = res;
+            else _benchmarkStore.IngameLatest = res;
+
+            SaveBenchmarkStoreIfAllowed();
+            RefreshIngameBenchmarkUi();
+            RefreshDiagnosisUi();
+            TxtBenchIngameStatus.Text = Localizer.T(
+                $"CSV importiert ({res.ProcessName}, {res.FrameCount} Frames).",
+                $"Imported CSV ({res.ProcessName}, {res.FrameCount} frames).");
+        }
+        catch (Exception ex)
+        {
+            await ShowStealthDialogAsync(
+                Localizer.T("CSV-Import fehlgeschlagen", "CSV import failed"),
+                ex.Message,
+                StealthDialogTone.Warning);
+        }
+    }
+
+    private void PopulateBenchProcessList()
+    {
+        var autoLabel = Localizer.T("Auto (aktivstes Spiel)", "Auto (most active game)");
+        var current = CmbBenchProcess.Text;
+        CmbBenchProcess.Items.Clear();
+        CmbBenchProcess.Items.Add(autoLabel);
+        foreach (var proc in PresentMonService.GetCandidateGameProcesses())
+        {
+            CmbBenchProcess.Items.Add(proc);
+        }
+        CmbBenchProcess.SelectedIndex = 0;
+        if (!string.IsNullOrWhiteSpace(current) && current != autoLabel)
+        {
+            CmbBenchProcess.Text = current;
+        }
+    }
+
+    private void RefreshBenchProcesses_Click(object sender, RoutedEventArgs e) => PopulateBenchProcessList();
+
+    private string? GetSelectedBenchProcess()
+    {
+        var txt = CmbBenchProcess.Text?.Trim();
+        if (string.IsNullOrWhiteSpace(txt) || txt.StartsWith("Auto", StringComparison.OrdinalIgnoreCase))
+            return null;
+        return txt;
+    }
+
+    private int GetComboTagInt(ComboBox cb, int fallback)
+    {
+        if (cb.SelectedItem is ComboBoxItem item && int.TryParse(item.Tag?.ToString(), out int val))
+            return val;
+        return fallback;
+    }
+
+    private async void RecordIngameBaseline_Click(object sender, RoutedEventArgs e)
+        => await RecordIngameInternalAsync(saveAsBaseline: true);
+
+    private async void RecordIngameAfter_Click(object sender, RoutedEventArgs e)
+        => await RecordIngameInternalAsync(saveAsBaseline: false);
+
+    private async Task RecordIngameInternalAsync(bool saveAsBaseline)
+    {
+        if (_benchCts != null) return;
+        var exe = PresentMonService.ResolvePresentMonPath(_benchmarkStore.CustomPresentMonPath);
+        if (exe == null)
+        {
+            await ShowStealthDialogAsync(
+                Localizer.T("PresentMon fehlt", "PresentMon missing"),
+                Localizer.T("Bitte lade zuerst Intel PresentMon (v2.6.1) herunter oder wähle die EXE aus.", "Please download Intel PresentMon (v2.6.1) or select the executable first."),
+                StealthDialogTone.Info);
+            return;
+        }
+
+        int duration = GetComboTagInt(CmbBenchDuration, 60);
+        int delay = GetComboTagInt(CmbBenchDelay, 5);
+        bool beep = ChkBenchBeep.IsChecked == true;
+        string? proc = GetSelectedBenchProcess();
+
+        _benchCts = new CancellationTokenSource();
+        BtnRecIngameBaseline.IsEnabled = false;
+        BtnRecIngameAfter.IsEnabled = false;
+        BtnStopIngameRec.Visibility = Visibility.Visible;
+
+        var prog = new Progress<(int Percent, string Status)>(p =>
+        {
+            ProgBenchIngame.Value = p.Percent;
+            TxtBenchIngameStatus.Text = p.Status;
+        });
+
+        try
+        {
+            var res = await PresentMonService.RunCaptureAsync(
+                exe, proc, duration, delay, beep, _hw.MonitorRefreshHz,
+                saveAsBaseline ? "Baseline" : "After", prog, _logger.Log, _benchCts.Token);
+
+            if (saveAsBaseline)
+            {
+                _benchmarkStore.IngameBaseline = res;
+                _benchmarkStore.IngameLatest = null;
+            }
+            else
+            {
+                if (_benchmarkStore.IngameBaseline == null)
+                    _benchmarkStore.IngameBaseline = res;
+                else
+                    _benchmarkStore.IngameLatest = res;
+            }
+
+            SaveBenchmarkStoreIfAllowed();
+            RefreshIngameBenchmarkUi();
+            RefreshDiagnosisUi();
+        }
+        catch (OperationCanceledException)
+        {
+            TxtBenchIngameStatus.Text = Localizer.T("Aufnahme gestoppt.", "Capture stopped.");
+            ProgBenchIngame.Value = 0;
+        }
+        catch (Exception ex)
+        {
+            TxtBenchIngameStatus.Text = ex.Message;
+            await ShowStealthDialogAsync(
+                Localizer.T("Ingame-Messung fehlgeschlagen", "In-game capture failed"),
+                ex.Message,
+                StealthDialogTone.Warning);
+        }
+        finally
+        {
+            _benchCts?.Dispose();
+            _benchCts = null;
+            BtnStopIngameRec.Visibility = Visibility.Collapsed;
+            RefreshPresentMonStatusUi();
+        }
+    }
+
+    private void StopIngameCapture_Click(object sender, RoutedEventArgs e) => _benchCts?.Cancel();
+
+    private void RefreshIngameBenchmarkUi()
+    {
+        var baseRes = _benchmarkStore.IngameBaseline;
+        var lastRes = _benchmarkStore.IngameLatest ?? baseRes;
+
+        if (lastRes == null)
+        {
+            TxtIngameAvgVal.Text = "—";
+            TxtIngameAvgSub.Text = Localizer.T("Keine Messung", "No capture");
+            TxtIngameAvgDelta.Text = "";
+            TxtIngame1LowVal.Text = "—";
+            TxtIngame1LowSub.Text = "—";
+            TxtIngame1LowDelta.Text = "";
+            TxtIngame01LowVal.Text = "—";
+            TxtIngame01LowSub.Text = "—";
+            TxtIngame01LowDelta.Text = "";
+            TxtIngameLimitVal.Text = "—";
+            TxtIngameLimitSub.Text = "—";
+            TxtIngameLimitDelta.Text = "";
+            TxtBenchIngameVerdictTitle.Text = Localizer.T("Noch keine Ingame-Messung", "No in-game capture yet");
+            TxtBenchIngameVerdictBody.Text = Localizer.T(
+                "Lade Intel PresentMon, starte dein Spiel und zeichne eine 60s-Baseline auf — danach kannst du Vorher vs. Nachher ehrlich vergleichen.",
+                "Download Intel PresentMon, launch your game, and record a 60s baseline to compare before vs. after objectively.");
+            RedrawFrametimeChart();
+            return;
+        }
+
+        TxtIngameAvgVal.Text = $"{lastRes.AvgFps:0.0}";
+        TxtIngameAvgSub.Text = $"{lastRes.AvgFrameTimeMs:0.00} ms · {lastRes.ProcessName}";
+        TxtIngame1LowVal.Text = $"{lastRes.OnePercentLowFps:0.0}";
+        TxtIngame1LowSub.Text = $"P99 {lastRes.P99FrameTimeMs:0.00} ms";
+        TxtIngame01LowVal.Text = $"{lastRes.PointOnePercentLowFps:0.0}";
+        TxtIngame01LowSub.Text = $"P99.9 {lastRes.P999FrameTimeMs:0.00} ms";
+        TxtIngameLimitVal.Text = lastRes.Bottleneck switch
+        {
+            BottleneckKind.GpuBound => Localizer.T("GPU-Limit", "GPU-Bound"),
+            BottleneckKind.CpuBound => Localizer.T("CPU-/RAM-Limit", "CPU/RAM-Bound"),
+            BottleneckKind.CappedOrVSync => Localizer.T("FPS-Cap / Sync", "Capped / Sync"),
+            BottleneckKind.Balanced => Localizer.T("Ausgewogen", "Balanced"),
+            _ => Localizer.T("Unbekannt", "Unknown")
+        };
+        TxtIngameLimitSub.Text = lastRes.GpuBusyRatioPct.HasValue
+            ? $"Stutter {lastRes.StutterPercent:0.0}% · GPU {lastRes.GpuBusyRatioPct:0}%"
+            : $"Stutter {lastRes.StutterPercent:0.0}%";
+
+        if (baseRes != null && _benchmarkStore.IngameLatest != null)
+        {
+            var cmp = BenchmarkService.CompareIngame(baseRes, _benchmarkStore.IngameLatest);
+            SetDeltaText(TxtIngameAvgDelta, cmp.AvgFpsDeltaPct, "%", lowerIsBetter: false);
+            SetDeltaText(TxtIngame1LowDelta, cmp.OnePercentLowDeltaPct, "%", lowerIsBetter: false);
+            SetDeltaText(TxtIngame01LowDelta, cmp.PointOneLowDeltaPct, "%", lowerIsBetter: false);
+            SetDeltaText(TxtIngameLimitDelta, cmp.StutterDeltaPct, "% stutter", lowerIsBetter: true);
+            TxtBenchIngameVerdictTitle.Text = cmp.VerdictTitle;
+            TxtBenchIngameVerdictBody.Text = cmp.VerdictDetail;
+        }
+        else
+        {
+            TxtIngameAvgDelta.Text = Localizer.T("● Baseline aktiv", "● Baseline active");
+            TxtIngameAvgDelta.Foreground = (Brush)FindResource("AccentTextBrush");
+            TxtIngame1LowDelta.Text = $"{lastRes.FrameCount} frames";
+            TxtIngame1LowDelta.Foreground = (Brush)FindResource("TextMutedBrush");
+            TxtIngame01LowDelta.Text = $"{lastRes.DurationSeconds:0} s";
+            TxtIngame01LowDelta.Foreground = (Brush)FindResource("TextMutedBrush");
+            TxtIngameLimitDelta.Text = lastRes.SourceFile;
+            TxtIngameLimitDelta.Foreground = (Brush)FindResource("TextMutedBrush");
+            TxtBenchIngameVerdictTitle.Text = Localizer.T($"Baseline aufgenommen ({lastRes.ProcessName})", $"Baseline captured ({lastRes.ProcessName})");
+            TxtBenchIngameVerdictBody.Text = Localizer.T(
+                "Wende jetzt deine Optimierungen an, starte neu und klicke 'Nachher aufnehmen' in exakt derselben Spielszene.",
+                "Apply your optimizations, reboot, and click 'Record After' in the exact same scene.");
+        }
+
+        RedrawFrametimeChart();
+    }
+
+    private void FrametimeChartCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => RedrawFrametimeChart();
+
+    private void RedrawFrametimeChart()
+    {
+        double w = FrametimeChartCanvas.ActualWidth;
+        double h = FrametimeChartCanvas.ActualHeight;
+        if (w <= 10 || h <= 10) return;
+
+        var baseSeries = _benchmarkStore.IngameBaseline?.ChartFrameTimesMs;
+        var afterSeries = _benchmarkStore.IngameLatest?.ChartFrameTimesMs;
+
+        var allVals = new List<double>();
+        if (baseSeries != null) allVals.AddRange(baseSeries);
+        if (afterSeries != null) allVals.AddRange(afterSeries);
+
+        if (allVals.Count < 2)
+        {
+            FrametimeBaselineLine.Points = new PointCollection();
+            FrametimeAfterLine.Points = new PointCollection();
+            TxtFtAxisMax.Text = "—";
+            TxtFtAxisMid.Text = "—";
+            return;
+        }
+
+        double maxMs = Math.Max(10.0, allVals.Max() * 1.1);
+        TxtFtAxisMax.Text = $"{maxMs:0.0} ms";
+        TxtFtAxisMid.Text = $"{maxMs * 0.5:0.0} ms";
+
+        FrametimeBaselineLine.Points = BuildChartPoints(baseSeries, w, h, maxMs);
+        FrametimeAfterLine.Points = BuildChartPoints(afterSeries, w, h, maxMs);
+    }
+
+    private static PointCollection BuildChartPoints(List<double>? series, double width, double height, double maxMs)
+    {
+        var pts = new PointCollection();
+        if (series == null || series.Count < 2) return pts;
+        double stepX = width / Math.Max(1, series.Count - 1);
+        for (int i = 0; i < series.Count; i++)
+        {
+            double x = i * stepX;
+            double norm = Math.Clamp(series[i] / maxMs, 0, 1);
+            double y = height - norm * (height - 8) - 4;
+            pts.Add(new Point(x, y));
+        }
+        return pts;
+    }
+
+    private void RefreshDiagnosisUi()
+    {
+        var items = BenchmarkService.BuildBottleneckDiagnosis(
+            _hw,
+            _tweaks,
+            _benchmarkStore.SystemLatest ?? _benchmarkStore.SystemBaseline,
+            _benchmarkStore.IngameLatest ?? _benchmarkStore.IngameBaseline);
+        ListBottleneckDiagnosis.ItemsSource = items;
+
+        int crit = items.Count(i => i.Severity == "CRITICAL");
+        int warn = items.Count(i => i.Severity == "WARN");
+        TxtBenchDiagSummary.Text = crit > 0
+            ? Localizer.T($"{crit} kritisch · {warn} zum Prüfen · {items.Count - crit - warn} OK", $"{crit} critical · {warn} to check · {items.Count - crit - warn} OK")
+            : warn > 0
+                ? Localizer.T($"{warn} Punkte prüfen · {items.Count - warn} OK", $"{warn} items to check · {items.Count - warn} OK")
+                : Localizer.T($"Alles sauber ({items.Count} Checks OK)", $"Everything looks clean ({items.Count} checks OK)");
+    }
+
+    private void RefreshDiagnosis_Click(object sender, RoutedEventArgs e) => RefreshDiagnosisUi();
+
+    private void DiagnosisJump_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not string raw || string.IsNullOrWhiteSpace(raw)) return;
+        var parts = raw.Split(':', 2);
+        NavigateToSection(parts[0], parts.Length > 1 ? parts[1] : null);
     }
 
     // ==================== REAL WPF UI SMOKE TEST ====================
@@ -2285,7 +3562,7 @@ public partial class MainWindow : Window
         }
 
         await PumpRenderAsync();
-        Check(_tweaks.Count == 42, "Tweak catalog loaded in MainWindow", $"count={_tweaks.Count}");
+        Check(_tweaks.Count == 44, "Tweak catalog loaded in MainWindow", $"count={_tweaks.Count}");
         Check(ActualWidth > 100 && ActualHeight > 100, "MainWindow rendered with valid bounds", $"{ActualWidth:0}x{ActualHeight:0}");
 
         // 2. Verify all *Brush resources in active ResourceDictionary are actual Brush objects
@@ -2364,20 +3641,50 @@ public partial class MainWindow : Window
         Check(BtnCapMonitorMinus3.Content?.ToString()?.Contains("only for G-Sync monitors", StringComparison.OrdinalIgnoreCase) == true,
             "Open NVIDIA mode selectors & 'only for G-Sync monitors' verified");
 
-        // 6. Cycle all 11 navigation tabs and render each
+        // 6. Cycle all 10 navigation tabs & all 22 sub-sections and verify exclusive expansion + distinct Eco/Gaming styles
         string[] pages =
         [
-            "Dashboard", "GamingCore", "NvidiaGpu", "ToolsDrivers",
-            "CpuPowerStorage", "RamOptimizer", "InputAudio", "Network", "Debloat", "Expert", "Logs"
+            "Dashboard", "Benchmark", "GamingCore", "NvidiaGpu",
+            "CpuPowerStorage", "RamOptimizer", "InputNetwork", "Debloat", "Expert", "Logs"
         ];
-        foreach (var page in pages)
+        (string Page, string Sub)[] subSections =
+        [
+            ("Benchmark", "System"), ("Benchmark", "Ingame"), ("Benchmark", "Diagnosis"),
+            ("GamingCore", "Tweaks"), ("GamingCore", "Defender"),
+            ("NvidiaGpu", "Preset"), ("NvidiaGpu", "Tweaks"), ("NvidiaGpu", "Nvc"), ("NvidiaGpu", "Drivers"),
+            ("CpuPowerStorage", "Plans"), ("CpuPowerStorage", "Tweaks"),
+            ("RamOptimizer", "LiveIslc"), ("RamOptimizer", "SynezTweaks"), ("RamOptimizer", "Processes"), ("RamOptimizer", "Startup"),
+            ("InputNetwork", "Input"), ("InputNetwork", "Network"),
+            ("Debloat", "Tweaks"), ("Debloat", "Apps"), ("Debloat", "Tools"),
+            ("Logs", "Settings"), ("Logs", "BackupLog")
+        ];
+        bool exclusiveSubNavOk = true;
+        foreach (var (pg, sub) in subSections)
         {
-            NavigateToPage(page);
+            NavigateToSection(pg, sub);
             await PumpRenderAsync();
+            int expandedCount = new[]
+            {
+                SubNavBenchmark, SubNavGamingCore, SubNavNvidiaGpu, SubNavCpuPowerStorage,
+                SubNavRamOptimizer, SubNavInputNetwork, SubNavDebloat, SubNavLogs
+            }.Count(b => b.Visibility == Visibility.Visible);
+            if (expandedCount != 1) exclusiveSubNavOk = false;
         }
+        NavigateToPage("Expert");
+        await PumpRenderAsync();
+        bool expertHasZeroSubNavs = new[]
+        {
+            SubNavBenchmark, SubNavGamingCore, SubNavNvidiaGpu, SubNavCpuPowerStorage,
+            SubNavRamOptimizer, SubNavInputNetwork, SubNavDebloat, SubNavLogs
+        }.All(b => b.Visibility == Visibility.Collapsed);
         NavigateToPage("Dashboard");
         await PumpRenderAsync();
-        Check(pages.Length == 11, "All 11 tabs navigated and rendered", string.Join(", ", pages));
+        bool powerModeButtonsDistinct = BtnEcoModeDashboard.Style != null
+                                        && BtnGamingPowerDashboard.Style != null
+                                        && BtnEcoModeDashboard.Style != BtnGamingPowerDashboard.Style;
+        Check(pages.Length == 10 && subSections.Length == 22 && exclusiveSubNavOk && expertHasZeroSubNavs && powerModeButtonsDistinct,
+            "All 10 tabs, 22 collapsible sub-sections & Eco/Gaming button styles verified",
+            $"tabs={pages.Length}, subs={subSections.Length}, exclusiveSubNav={exclusiveSubNavOk}, expertCollapsed={expertHasZeroSubNavs}, distinctPowerStyles={powerModeButtonsDistinct}");
 
         // 7. Cycle Hardware-Profile selector (Desktop/Laptop × Low/Mid/High)
         var origFf = _selectedFormFactor;
@@ -2396,9 +3703,22 @@ public partial class MainWindow : Window
         _selectedTier = origTier;
         RefreshHardwarePresetUi();
         await PumpRenderAsync();
-        Check(true, "All 6 Hardware-Profile presets previewed and rendered cleanly");
 
-        // 8. Verify language switching (DE <-> EN, no persist, no MessageBox) across all 11 tabs
+        bool drawerStartsCollapsed = PresetDetailsDrawer.Visibility == Visibility.Collapsed;
+        TogglePresetDetails_Click(BtnTogglePresetDetails, new RoutedEventArgs());
+        await PumpRenderAsync();
+        bool drawerOpens = PresetDetailsDrawer.Visibility == Visibility.Visible;
+        TogglePresetDetails_Click(BtnTogglePresetDetails, new RoutedEventArgs());
+        await PumpRenderAsync();
+        bool drawerCloses = PresetDetailsDrawer.Visibility == Visibility.Collapsed;
+        bool kpiTextOk = !string.IsNullOrWhiteSpace(TxtPresetEnableCount.Text)
+                         && !string.IsNullOrWhiteSpace(TxtPresetDisableCount.Text)
+                         && !string.IsNullOrWhiteSpace(TxtPresetActiveRatio.Text);
+        Check(drawerStartsCollapsed && drawerOpens && drawerCloses && kpiTextOk,
+            "All 6 Hardware-Profile presets, KPI tiles & collapsible details drawer verified",
+            $"collapsedInit={drawerStartsCollapsed}, opens={drawerOpens}, closes={drawerCloses}, kpiOk={kpiTextOk}");
+
+        // 8. Verify language switching (DE <-> EN, no persist, no MessageBox) across all 9 tabs
         var originalLang = Localizer.Current;
         bool langButtonsPresent = BtnLangDe != null && BtnLangEn != null && BtnLangDeSettings != null && BtnLangEnSettings != null;
         Localizer.Apply(AppLanguage.English);
@@ -2417,9 +3737,42 @@ public partial class MainWindow : Window
         SyncLanguageButtons(originalLang);
         BindAllViews();
         await PumpRenderAsync();
-        Check(langButtonsPresent && gsyncLabelOk,
-            "Language switch (English, all 11 tabs) & language buttons verified",
-            $"buttons={langButtonsPresent}, gsyncLabel={gsyncLabelOk}");
+        // Verify Benchmark frametime chart & diagnosis in memory (no disk write)
+        var origStore = _benchmarkStore;
+        _benchmarkStore = new BenchmarkStore
+        {
+            IngameBaseline = new IngameBenchmarkResult { ProcessName = "DemoGame.exe", AvgFps = 120, OnePercentLowFps = 80, PointOnePercentLowFps = 60, AvgFrameTimeMs = 8.3, P99FrameTimeMs = 12.5, P999FrameTimeMs = 16.6, StutterPercent = 2.0, GpuBusyRatioPct = 94, Bottleneck = BottleneckKind.GpuBound, ChartFrameTimesMs = [8.2, 8.5, 19.0, 8.1, 8.3, 8.4] },
+            IngameLatest = new IngameBenchmarkResult { ProcessName = "DemoGame.exe", AvgFps = 124, OnePercentLowFps = 96, PointOnePercentLowFps = 75, AvgFrameTimeMs = 8.0, P99FrameTimeMs = 10.4, P999FrameTimeMs = 13.3, StutterPercent = 0.5, GpuBusyRatioPct = 91, Bottleneck = BottleneckKind.GpuBound, ChartFrameTimesMs = [8.0, 8.1, 9.2, 7.9, 8.0, 8.1] }
+        };
+        NavigateToSection("Benchmark", "Ingame");
+        RefreshIngameBenchmarkUi();
+        await PumpRenderAsync();
+        bool chartOk = FrametimeBaselineLine.Points.Count == 6 && FrametimeAfterLine.Points.Count == 6;
+        NavigateToSection("Benchmark", "Diagnosis");
+        RefreshDiagnosisUi();
+        await PumpRenderAsync();
+        bool diagOk = ListBottleneckDiagnosis.Items.Count >= 4;
+        _benchmarkStore = origStore;
+        RefreshBenchmarkAllUi();
+        NavigateToPage("Dashboard");
+        await PumpRenderAsync();
+
+        // Verify Win32PrioritySeparation selector UI (read-only: never calls Apply)
+        var origWin32Mode = _selectedWin32Mode;
+        NavigateToSection("GamingCore", "Tweaks");
+        SelectWin32Mode_Click(BtnWin32Mode2A, new RoutedEventArgs());
+        SelectWin32Mode_Click(BtnWin32Mode18, new RoutedEventArgs());
+        SelectWin32Mode_Click(BtnWin32Mode02, new RoutedEventArgs());
+        SelectWin32Mode_Click(BtnWin32Mode26, new RoutedEventArgs());
+        await PumpRenderAsync();
+        bool win32UiOk = !string.IsNullOrWhiteSpace(TxtWin32CurrentBadge.Text) && !string.IsNullOrWhiteSpace(TxtWin32ModeHint.Text);
+        _selectedWin32Mode = origWin32Mode;
+        RefreshWin32PriorityUi();
+        await PumpRenderAsync();
+
+        Check(langButtonsPresent && gsyncLabelOk && chartOk && diagOk && win32UiOk,
+            "Language switch (English, all 10 tabs), frametime chart, Win32 selector & diagnosis verified",
+            $"buttons={langButtonsPresent}, gsyncLabel={gsyncLabelOk}, chartOk={chartOk}, diagOk={diagOk}, win32Ui={win32UiOk}");
 
         // 9. Verify NavButton variants, FastStartCache checkbox, Alpha/Update modals, SplashWindow & Maximized work-area hook
         bool navVariantsOk = TryFindResource("NavButtonNvidia") is Style && TryFindResource("NavButtonRisk") is Style;
@@ -2430,6 +3783,29 @@ public partial class MainWindow : Window
         ShowChangelogPreview_Click(this, new RoutedEventArgs());
         await PumpRenderAsync();
         UpdateModalOverlay.Visibility = Visibility.Collapsed;
+
+        // Verify Stealth Change-Preview & Unified Completion Dialog overlays render cleanly
+        var previewTask = ShowChangePreviewAsync(
+            "SMOKE TEST",
+            "Preview Check",
+            _tweaks.Take(2).ToList(),
+            allowQueueOnly: true);
+        await PumpRenderAsync();
+        bool previewOk = ChangePreviewModalOverlay.Visibility == Visibility.Visible && ListChangePreviewItems.Items.Count == 2;
+        CompleteChangePreview(StealthDialogResult.Cancel);
+        await previewTask;
+
+        var dialogTask = ShowStealthDialogAsync(
+            "Smoke Check",
+            "Completion modal verification",
+            StealthDialogTone.Success,
+            badgeText: "✓ OK",
+            detailsText: "HKLM\\SOFTWARE\\Example → Value = 1",
+            showRebootBadge: true);
+        await PumpRenderAsync();
+        bool dialogOk = AppDialogOverlay.Visibility == Visibility.Visible && DialogRebootBadge.Visibility == Visibility.Visible;
+        CompleteAppDialog(StealthDialogResult.Primary);
+        await dialogTask;
 
         var splash = new SplashWindow
         {
@@ -2446,8 +3822,9 @@ public partial class MainWindow : Window
         await PumpRenderAsync();
         WindowState = WindowState.Normal;
         await PumpRenderAsync();
-        Check(navVariantsOk && cacheControlOk, "NavButton variants, FastStartCache UI, Alpha/Update modals, SplashWindow & Maximized hook verified",
-            $"navVariants={navVariantsOk}, cacheUi={cacheControlOk}");
+        Check(navVariantsOk && cacheControlOk && previewOk && dialogOk,
+            "NavButton variants, FastStartCache UI, Stealth Change-Preview/Dialog, Alpha/Update modals, SplashWindow & Maximized hook verified",
+            $"navVariants={navVariantsOk}, cacheUi={cacheControlOk}, previewOk={previewOk}, dialogOk={dialogOk}");
 
         // 10. Run one live telemetry sample + chart redraw
         await UpdateLiveTelemetryAsync();

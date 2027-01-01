@@ -129,11 +129,11 @@ public partial class SplashWindow : Window
             Localizer.T("CPU, GPU, RAM, Monitor, SSD, BitLocker", "CPU, GPU, RAM, monitor, SSD, BitLocker"));
         var hw = await Task.Run(() => HardwareScannerService.Scan(Log));
 
-        // Step 3: Load all 42 tweaks + check live states
+        // Step 3: Load all 44 tweaks + check live states
         SetProgress(
             68,
             Localizer.T("Lade alle Tweaks…", "Loading all tweaks…"),
-            Localizer.T("Prüfe 42 Windows-11-, NVIDIA-, RAM- & Netzwerk-Schalter", "Checking 42 Windows 11, NVIDIA, RAM, and network tweaks"));
+            Localizer.T("Prüfe 44 Windows-11-, NVIDIA-, RAM- & Netzwerk-Schalter", "Checking 44 Windows 11, NVIDIA, RAM, and network tweaks"));
         var tweaks = await Task.Run(() =>
         {
             var list = TweakCatalogService.BuildCatalog(hw);

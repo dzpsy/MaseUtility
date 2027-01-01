@@ -23,7 +23,7 @@ public sealed class ScanCachePayload
 public static class StartupScanCacheService
 {
     public const int CurrentCacheVersion = 3;
-    public const int ExpectedTweakCount = 42;
+    public const int ExpectedTweakCount = 44;
     public const double MaxCacheAgeHours = 12.0;
     public const double BootTimeToleranceMinutes = 5.0;
 

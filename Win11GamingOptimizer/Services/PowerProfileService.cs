@@ -27,7 +27,11 @@ public static class PowerProfileService
         try
         {
             var res = CommandRunner.Run("powercfg.exe", "/getactivescheme", 10000);
-            return res.Success && res.StdOut.Contains(PowerSaverGuid, StringComparison.OrdinalIgnoreCase);
+            if (!res.Success) return false;
+            var outText = res.StdOut;
+            return outText.Contains(PowerSaverGuid, StringComparison.OrdinalIgnoreCase)
+                || outText.Contains("Energiesparmodus", StringComparison.OrdinalIgnoreCase)
+                || outText.Contains("Power saver", StringComparison.OrdinalIgnoreCase);
         }
         catch
         {
