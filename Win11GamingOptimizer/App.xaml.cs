@@ -1046,6 +1046,48 @@ public partial class App : Application
                 Check(vdfOk && pickedExe == "Shooter-Win64-Shipping.exe" && detectedGames.Count >= 0,
                     "AutoGameModeService Steam/Epic/Riot detector verified (read-only)",
                     $"vdfLibs={parsedLibs.Count}, picked={pickedExe}, detected={detectedGames.Count}");
+
+                // 27. TweakApplyReasonService per-tweak failure & unverified reason checks
+                static TweakItem DummyTweak(string id, string title, string summary) => new()
+                {
+                    Id = id,
+                    Title = title,
+                    Category = TweakCategory.Network,
+                    ShortDescription = title,
+                    Recommendation = RecommendationLevel.Optional,
+                    Safety = SafetyLevel.Safe,
+                    WhyOn = "",
+                    WhyOff = "",
+                    TechnicalSummary = summary,
+                    CheckState = () => false,
+                    Apply = _ => true,
+                    Revert = _ => true
+                };
+                var sampleNic = DummyTweak("nic_power_msi", "NIC Power", "Set-NetAdapterAdvancedProperty *EEE");
+                var sampleBcd = DummyTweak("bcd_timer", "BCD Timer", "bcdedit /deletevalue useplatformclock");
+                var sampleDef = DummyTweak("hvci_vbs_off", "HVCI", "HKLM\\SYSTEM\\CurrentControlSet\\Control\\DeviceGuard");
+                var rAccess = TweakApplyReasonService.DiagnoseNotAppliedReason(sampleNic, true, false, null, new UnauthorizedAccessException("denied"));
+                var rCaptured = TweakApplyReasonService.DiagnoseNotAppliedReason(sampleNic, true, false, ["[APPLY] NIC", "powercfg.exe exit 1: Access is denied"]);
+                bool enReasonsClean;
+                try
+                {
+                    Localizer.SetCurrent(AppLanguage.English);
+                    var e1 = TweakApplyReasonService.DiagnoseNotAppliedReason(sampleNic, true, true, []);
+                    var e2 = TweakApplyReasonService.DiagnoseNotAppliedReason(sampleBcd, true, true, []);
+                    var e3 = TweakApplyReasonService.DiagnoseNotAppliedReason(sampleDef, true, true, []);
+                    var e4 = TweakApplyReasonService.DiagnoseNotAppliedReason(sampleNic, true, false, null, new UnauthorizedAccessException());
+                    enReasonsClean = (e1 + e2 + e3 + e4).IndexOfAny(umlautsCheck) < 0
+                                     && e1.Contains("driver", StringComparison.OrdinalIgnoreCase)
+                                     && e2.Contains("Secure Boot", StringComparison.OrdinalIgnoreCase)
+                                     && e3.Contains("Windows Security", StringComparison.OrdinalIgnoreCase);
+                }
+                finally
+                {
+                    Localizer.SetCurrent(origLangDiag);
+                }
+                Check(!string.IsNullOrWhiteSpace(rAccess) && rCaptured.Contains("Access is denied", StringComparison.OrdinalIgnoreCase) && enReasonsClean,
+                    "TweakApplyReasonService failure & unverified diagnostics verified",
+                    $"capturedOk={rCaptured.Contains("Access is denied", StringComparison.OrdinalIgnoreCase)}, enClean={enReasonsClean}");
             }
             finally
             {

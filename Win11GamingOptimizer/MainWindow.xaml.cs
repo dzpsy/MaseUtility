@@ -1625,7 +1625,9 @@ public partial class MainWindow : Window
         int succeeded = 0, unverified = 0, failed = 0;
         bool rebootNeeded = false;
         string backupPath = string.Empty;
-        var appliedLines = new List<string>();
+        var okLines = new List<string>();
+        var issueLines = new List<string>();
+        var issueBullets = new List<string>();
 
         SystemSnapshot? preChangeSnap = !SuppressThemePersistence
             ? PrepareAutoSnapshotOnUiThread(Localizer.T(
@@ -1643,10 +1645,17 @@ public partial class MainWindow : Window
             foreach (var t in pending)
             {
                 bool enable = t.IsEnabled;
+                var tweakLogs = new List<string>();
+                void TweakLog(string msg)
+                {
+                    tweakLogs.Add(msg);
+                    _logger.Log(msg);
+                }
+
                 try
                 {
                     _logger.Log($"[{(enable ? "APPLY" : "REVERT")}] {t.Title} → {t.TechnicalSummary}");
-                    bool ok = enable ? t.Apply(_logger.Log) : t.Revert(_logger.Log);
+                    bool ok = enable ? t.Apply(TweakLog) : t.Revert(TweakLog);
                     t.RefreshStatusAndSyncToggle(syncToggle: true);
                     if (ok)
                     {
@@ -1654,35 +1663,56 @@ public partial class MainWindow : Window
                         {
                             succeeded++;
                             if (t.RequiresReboot) rebootNeeded = true;
-                            appliedLines.Add($"[✓ {(enable ? Localizer.T("EIN", "ON") : Localizer.T("AUS", "OFF"))}] {t.Title}\n    → {t.TechnicalSummary}");
+                            okLines.Add($"[✓ {(enable ? Localizer.T("EIN", "ON") : Localizer.T("AUS", "OFF"))}] {t.Title}\n    → {t.TechnicalSummary}");
                         }
                         else if (t.RequiresReboot)
                         {
                             succeeded++;
                             rebootNeeded = true;
-                            appliedLines.Add($"[✓ {(enable ? Localizer.T("EIN · Neustart", "ON · Reboot") : Localizer.T("AUS · Neustart", "OFF · Reboot"))}] {t.Title}\n    → {t.TechnicalSummary}");
+                            okLines.Add($"[✓ {(enable ? Localizer.T("EIN · Neustart", "ON · Reboot") : Localizer.T("AUS · Neustart", "OFF · Reboot"))}] {t.Title}\n    → {t.TechnicalSummary}");
                         }
                         else
                         {
                             unverified++;
+                            var reason = TweakApplyReasonService.DiagnoseNotAppliedReason(t, enable, true, tweakLogs);
+                            var expectedTxt = TweakApplyReasonService.FormatState(enable);
+                            var readTxt = TweakApplyReasonService.FormatState(t.SystemState);
                             _logger.Log(Localizer.T(
-                                $"[VERIFY-WARN] {t.Title}: Status konnte direkt nach dem Schreiben nicht bestätigt werden.",
-                                $"[VERIFY-WARN] {t.Title}: state could not be confirmed right after writing."));
-                            appliedLines.Add($"[⚠ {Localizer.T("NICHT BESTÄTIGT", "UNVERIFIED")}] {t.Title}\n    → {t.TechnicalSummary}\n    → {Localizer.T("Möglicherweise durch Windows-Richtlinie/Defender überschrieben oder ignoriert.", "May have been ignored or reverted by Windows policy/Defender.")}");
+                                $"[VERIFY-WARN] {t.Title}: Erwartet {expectedTxt}, gelesen {readTxt}. Grund: {reason}",
+                                $"[VERIFY-WARN] {t.Title}: expected {expectedTxt}, read {readTxt}. Reason: {reason}"));
+                            issueBullets.Add($"• {t.Title}: {reason}");
+                            issueLines.Add(Localizer.T(
+                                $"[⚠ NICHT ANGEWENDET] {t.Title}\n    Grund: {reason}\n    Status: Erwartet {expectedTxt} · Gelesen {readTxt}\n    Ziel: {t.TechnicalSummary}",
+                                $"[⚠ NOT APPLIED] {t.Title}\n    Reason: {reason}\n    State: Expected {expectedTxt} · Read {readTxt}\n    Target: {t.TechnicalSummary}"));
                         }
                     }
                     else
                     {
                         failed++;
-                        appliedLines.Add($"[✗] {t.Title}\n    → {t.TechnicalSummary}");
+                        var reason = TweakApplyReasonService.DiagnoseNotAppliedReason(t, enable, false, tweakLogs);
+                        var expectedTxt = TweakApplyReasonService.FormatState(enable);
+                        var readTxt = TweakApplyReasonService.FormatState(t.SystemState);
+                        _logger.Log(Localizer.T(
+                            $"[FEHLER] {t.Title}: {reason}",
+                            $"[ERROR] {t.Title}: {reason}"));
+                        issueBullets.Add($"• {t.Title}: {reason}");
+                        issueLines.Add(Localizer.T(
+                            $"[✗ FEHLGESCHLAGEN] {t.Title}\n    Grund: {reason}\n    Status: Erwartet {expectedTxt} · Gelesen {readTxt}\n    Ziel: {t.TechnicalSummary}",
+                            $"[✗ FAILED] {t.Title}\n    Reason: {reason}\n    State: Expected {expectedTxt} · Read {readTxt}\n    Target: {t.TechnicalSummary}"));
                     }
                 }
                 catch (Exception ex)
                 {
                     failed++;
-                    _logger.Log(Localizer.T($"[FEHLER] {t.Title}: {ex.Message}", $"[ERROR] {t.Title}: {ex.Message}"));
-                    appliedLines.Add($"[✗] {t.Title}: {ex.Message}");
                     t.RefreshStatusAndSyncToggle(syncToggle: true);
+                    var reason = TweakApplyReasonService.DiagnoseNotAppliedReason(t, enable, false, tweakLogs, ex);
+                    var expectedTxt = TweakApplyReasonService.FormatState(enable);
+                    var readTxt = TweakApplyReasonService.FormatState(t.SystemState);
+                    _logger.Log(Localizer.T($"[FEHLER] {t.Title}: {ex.Message}", $"[ERROR] {t.Title}: {ex.Message}"));
+                    issueBullets.Add($"• {t.Title}: {reason}");
+                    issueLines.Add(Localizer.T(
+                        $"[✗ FEHLGESCHLAGEN] {t.Title}\n    Grund: {reason}\n    Status: Erwartet {expectedTxt} · Gelesen {readTxt}\n    Ziel: {t.TechnicalSummary}",
+                        $"[✗ FAILED] {t.Title}\n    Reason: {reason}\n    State: Expected {expectedTxt} · Read {readTxt}\n    Target: {t.TechnicalSummary}"));
                 }
             }
         });
@@ -1692,29 +1722,54 @@ public partial class MainWindow : Window
         await RefreshAndSaveScanCacheAsync();
         SetBusy(false, unverified > 0
             ? Localizer.T(
-                $"Fertig: {succeeded} verifiziert, {unverified} ungeprüft, {failed} Fehler.",
-                $"Done: {succeeded} verified, {unverified} unverified, {failed} failed.")
+                $"Fertig: {succeeded} verifiziert, {unverified} nicht angewendet, {failed} Fehler.",
+                $"Done: {succeeded} verified, {unverified} not applied, {failed} failed.")
             : Localizer.T(
                 $"Fertig: {succeeded} OK, {failed} Fehler.",
                 $"Done: {succeeded} OK, {failed} failed."));
 
         var summary = Localizer.T(
             $"{succeeded} Änderung(en) verifiziert" +
-            (unverified > 0 ? $", {unverified} nicht bestätigt" : "") +
-            (failed > 0 ? $", {failed} fehlgeschlagen (siehe Details)." : "."),
+            (unverified > 0 ? $", {unverified} nicht angewendet" : "") +
+            (failed > 0 ? $", {failed} fehlgeschlagen." : "."),
             $"{succeeded} change(s) verified" +
-            (unverified > 0 ? $", {unverified} unverified" : "") +
-            (failed > 0 ? $", {failed} failed (see details)." : "."));
+            (unverified > 0 ? $", {unverified} not applied" : "") +
+            (failed > 0 ? $", {failed} failed." : "."));
 
-        var details =
-            $"Backup: {backupPath}\n\n" +
-            string.Join("\n", appliedLines);
+        if (issueBullets.Count > 0)
+        {
+            var shown = issueBullets.Take(4).ToList();
+            int extra = issueBullets.Count - shown.Count;
+            summary += "\n\n" + Localizer.T("Nicht angewendet / Grund:", "Not applied / reason:") + "\n"
+                       + string.Join("\n", shown);
+            if (extra > 0)
+            {
+                summary += "\n" + Localizer.T(
+                    $"… und {extra} weitere (siehe Details unten).",
+                    $"... and {extra} more (see details below).");
+            }
+        }
+
+        var detailSections = new List<string> { $"Backup: {backupPath}" };
+        if (issueLines.Count > 0)
+        {
+            detailSections.Add(
+                Localizer.T("=== NICHT ANGEWENDET / FEHLGESCHLAGEN ===", "=== NOT APPLIED / FAILED ===")
+                + "\n" + string.Join("\n\n", issueLines));
+        }
+        if (okLines.Count > 0)
+        {
+            detailSections.Add(
+                Localizer.T("=== ERFOLGREICH ANGEWENDET ===", "=== APPLIED SUCCESSFULLY ===")
+                + "\n" + string.Join("\n", okLines));
+        }
+        var details = string.Join("\n\n", detailSections);
 
         var tone = (failed > 0 || unverified > 0) ? StealthDialogTone.Warning : StealthDialogTone.Success;
         var badge = failed > 0
             ? Localizer.T("⚠ MIT FEHLERN", "⚠ WITH ERRORS")
             : unverified > 0
-                ? Localizer.T("⚠ TEILWEISE BESTÄTIGT", "⚠ PARTIALLY VERIFIED")
+                ? Localizer.T("⚠ NICHT ALLES ANGEWENDET", "⚠ NOT ALL APPLIED")
                 : Localizer.T("✓ VERIFIZIERT", "✓ VERIFIED");
 
         await ShowStealthDialogAsync(
