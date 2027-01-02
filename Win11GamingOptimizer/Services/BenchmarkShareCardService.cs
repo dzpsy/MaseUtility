@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.IO;
 using System.Windows;
@@ -21,23 +22,28 @@ public static class BenchmarkShareCardService
     private static readonly Typeface UiRegular = new(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
     private static readonly Typeface MonoSemi = new(new FontFamily("Cascadia Mono, Consolas"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
 
-    private static Brush Freeze(string hex)
-    {
-        var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
-        b.Freeze();
-        return b;
-    }
+    private static readonly ConcurrentDictionary<string, Brush> BrushCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<(string Hex, double Thickness, bool Dashed), Pen> PenCache = new();
 
-    private static Pen FreezePen(string hex, double thickness, bool dashed = false)
-    {
-        var p = new Pen(Freeze(hex), thickness);
-        if (dashed)
+    private static Brush Freeze(string hex) =>
+        BrushCache.GetOrAdd(hex, h =>
         {
-            p.DashStyle = new DashStyle([6, 4], 0);
-        }
-        p.Freeze();
-        return p;
-    }
+            var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(h));
+            b.Freeze();
+            return b;
+        });
+
+    private static Pen FreezePen(string hex, double thickness, bool dashed = false) =>
+        PenCache.GetOrAdd((hex.ToUpperInvariant(), thickness, dashed), k =>
+        {
+            var p = new Pen(Freeze(k.Hex), k.Thickness);
+            if (k.Dashed)
+            {
+                p.DashStyle = new DashStyle([6, 4], 0);
+            }
+            p.Freeze();
+            return p;
+        });
 
     public static void ExportShareCardPng(
         BenchmarkStore store,

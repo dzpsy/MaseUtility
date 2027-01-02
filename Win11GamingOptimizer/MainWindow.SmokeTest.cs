@@ -127,7 +127,7 @@ public partial class MainWindow
         // 6. Cycle all 10 navigation tabs & all 22 sub-sections and verify exclusive expansion + distinct Eco/Gaming styles
         string[] pages =
         [
-            "Dashboard", "Benchmark", "GamingCore", "NvidiaGpu",
+            "Dashboard", "Guide", "Benchmark", "GamingCore", "NvidiaGpu",
             "CpuPowerStorage", "RamOptimizer", "InputNetwork", "Debloat", "Expert", "Logs"
         ];
         (string Page, string Sub)[] subSections =
@@ -139,7 +139,7 @@ public partial class MainWindow
             ("RamOptimizer", "LiveIslc"), ("RamOptimizer", "SynezTweaks"), ("RamOptimizer", "Processes"), ("RamOptimizer", "Startup"),
             ("InputNetwork", "Input"), ("InputNetwork", "Network"),
             ("Debloat", "Tweaks"), ("Debloat", "Apps"), ("Debloat", "Tools"),
-            ("Logs", "Settings"), ("Logs", "Snapshots"), ("Logs", "BackupLog"), ("Logs", "Guide")
+            ("Logs", "Settings"), ("Logs", "Snapshots"), ("Logs", "BackupLog")
         ];
         bool exclusiveSubNavOk = true;
         foreach (var (pg, sub) in subSections)
@@ -165,8 +165,8 @@ public partial class MainWindow
         bool powerModeButtonsDistinct = BtnEcoModeDashboard.Style != null
                                         && BtnGamingPowerDashboard.Style != null
                                         && BtnEcoModeDashboard.Style != BtnGamingPowerDashboard.Style;
-        Check(pages.Length == 10 && subSections.Length == 26 && exclusiveSubNavOk && expertHasZeroSubNavs && powerModeButtonsDistinct,
-            "All 10 tabs, 26 collapsible sub-sections & Eco/Gaming button styles verified",
+        Check(pages.Length == 11 && subSections.Length == 25 && exclusiveSubNavOk && expertHasZeroSubNavs && powerModeButtonsDistinct,
+            "All 11 tabs, 25 collapsible sub-sections & Eco/Gaming button styles verified",
             $"tabs={pages.Length}, subs={subSections.Length}, exclusiveSubNav={exclusiveSubNavOk}, expertCollapsed={expertHasZeroSubNavs}, distinctPowerStyles={powerModeButtonsDistinct}");
 
         // Verify Simple Mode layout & switch cleanly into Pro Mode (no persist)
@@ -358,8 +358,11 @@ public partial class MainWindow
                               && TxtVibranceLiveBadge != null && BtnTestGamingVibrance != null
                               && BtnTestDesktopVibrance != null && BtnResetVibrance50 != null
                               && islcAutoUiOk
+                              && NavGuide != null && PageGuide != null
                               && ListCompleteGuide != null && ListCompleteGuide.Items.Count == 9
                               && TxtSidebarCopyright != null
+                              && TxtWizardStoragePaths != null && TxtSimpleStoragePaths != null && TxtGuideStoragePaths != null
+                              && BtnWizRestorePoint != null && BtnWizRegBackup != null && BtnWizOpenBackup != null
                               && ClosePromptOverlay != null && ChkHideClosePrompt != null
                               && BtnClosePromptMinimize != null && BtnClosePromptSettings != null && BtnClosePromptExit != null
                               && OnboardingOverlay != null && BtnOpenOnboardingWizard != null;
@@ -436,6 +439,21 @@ public partial class MainWindow
         await UpdateLiveTelemetryAsync();
         await PumpRenderAsync();
         Check(true, "LiveTelemetry sample & chart redraw succeeded");
+
+        // 10b. Verify Global Quick Search (Ctrl+K), Beta Diagnosis buttons & Game Scanner button
+        OpenQuickSearch();
+        await PumpRenderAsync();
+        int hagsHits = UpdateQuickSearchResults("HAGS");
+        int nvcHits = UpdateQuickSearchResults("NVCleanstall");
+        int guideHits = UpdateQuickSearchResults("Backup");
+        CloseQuickSearch();
+        await PumpRenderAsync();
+        bool newControlsOk = BtnQuickSearch != null && BtnExportBetaDiagnosis != null
+                             && BtnReportGitHubIssue != null && BtnScanInstalledGames != null
+                             && hagsHits >= 1 && nvcHits >= 1 && guideHits >= 1;
+        Check(newControlsOk,
+            "Quick Search (Ctrl+K), Beta Diagnosis & Game Scanner controls verified",
+            $"hags={hagsHits}, nvc={nvcHits}, backup={guideHits}, controls={newControlsOk}");
 
         // 11. Check no unhandled WPF exceptions occurred
         Check(dispatcherErrors.Count == 0, "Zero WPF Dispatcher/AppDomain exceptions",

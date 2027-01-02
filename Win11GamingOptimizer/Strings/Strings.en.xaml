@@ -1,13 +1,13 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+90ß<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <!-- English. Every key here must also exist in Strings.de.xaml. -->
-    <sys:String x:Key="S.App.Version">v0.12.0-beta</sys:String>
+    <sys:String x:Key="S.App.Version">v1.0.0-beta.1</sys:String>
     <sys:String x:Key="S.Lang.Label">Language</sys:String>
     <sys:String x:Key="S.Lang.Desc">Choose the display language for Mase Utility. Changes apply immediately.</sys:String>
     <sys:String x:Key="S.Card.WhyOn">Why ON?</sys:String>
     <sys:String x:Key="S.Card.WhyOff">Why OFF / Default?</sys:String>
-    <sys:String x:Key="S.Sidebar.Subtitle">Gaming &amp; Stability · v0.12.0-beta</sys:String>
+    <sys:String x:Key="S.Sidebar.Subtitle">Gaming &amp; Stability · v1.0.0-beta.1</sys:String>
     <sys:String x:Key="S.Sidebar.Appearance">APPEARANCE (STEALTH)</sys:String>
     <sys:String x:Key="S.Sidebar.AdminActive">Administrator active</sys:String>
     <sys:String x:Key="S.Sidebar.SectionGeneral">OVERVIEW</sys:String>
@@ -24,7 +24,7 @@
     <sys:String x:Key="S.Win.Minimize">Minimize</sys:String>
     <sys:String x:Key="S.Win.Maximize">Maximize</sys:String>
     <sys:String x:Key="S.Win.Close">Close</sys:String>
-    <sys:String x:Key="S.Splash.Subtitle">Stealth Gaming &amp; Stability · v0.12.0-beta</sys:String>
+    <sys:String x:Key="S.Splash.Subtitle">Stealth Gaming &amp; Stability · v1.0.0-beta.1</sys:String>
     <sys:String x:Key="S.Splash.Status">Looking for updates…</sys:String>
     <sys:String x:Key="S.Splash.Detail">Checking GitHub releases &amp; preparing modules</sys:String>
     <sys:String x:Key="S.Dash.Welcome">Welcome to Mase Utility</sys:String>
@@ -206,7 +206,7 @@
     <sys:String x:Key="S.Update.SaveRepo">Save Repo</sys:String>
     <sys:String x:Key="S.Update.Check">Check for Updates</sys:String>
     <sys:String x:Key="S.Update.ShowChangelog">Show Changelog</sys:String>
-    <sys:String x:Key="S.Update.ResetAlpha">Reset Alpha Notice</sys:String>
+    <sys:String x:Key="S.Update.ResetAlpha">Reset Beta Notice</sys:String>
     <sys:String x:Key="S.Update.NoRepo">No repository configured yet.</sys:String>
     <sys:String x:Key="S.Cache.Title">Fast-Start Cache</sys:String>
     <sys:String x:Key="S.Cache.Desc">Caches the system scan locally for your current Windows session so Mase Utility opens instantly. Auto-refreshes after a reboot, after changes, or via 'Rescan status'.</sys:String>
@@ -220,9 +220,9 @@
     <sys:String x:Key="S.Footer.NoPending">No pending changes</sys:String>
     <sys:String x:Key="S.Footer.Rescan">Rescan status</sys:String>
     <sys:String x:Key="S.Footer.Apply">Apply changes</sys:String>
-    <sys:String x:Key="S.Alpha.Badge">⚠ BETA BUILD · TEST PHASE (v0.12.0-beta)</sys:String>
+    <sys:String x:Key="S.Alpha.Badge">⚠ BETA BUILD (v1.0.0-beta.1)</sys:String>
     <sys:String x:Key="S.Alpha.Title">Mase Utility — Before You Start</sys:String>
-    <sys:String x:Key="S.Alpha.Body">This app is currently in alpha testing. Create a Windows restore point or registry backup from the dashboard before making major changes.&#x0a;&#x0a;All recommended tweaks can be toggled individually and reverted to Windows defaults at any time.</sys:String>
+    <sys:String x:Key="S.Alpha.Body">This app is in beta. Create a Windows restore point or registry backup before making major system changes.&#x0a;&#x0a;All recommended tweaks can be toggled individually and reverted to Windows defaults at any time.</sys:String>
     <sys:String x:Key="S.Alpha.DontShow">Do not show this message again</sys:String>
     <sys:String x:Key="S.Alpha.Accept">Got it — Start</sys:String>
     <sys:String x:Key="S.UpdateModal.Title">Changelog &amp; Updates</sys:String>
@@ -414,4 +414,20 @@
     <sys:String x:Key="S.Simple.SwitchProBtn">All 10 Tabs (Pro Mode) -></sys:String>
     <sys:String x:Key="S.Wizard.ModeSimple">Simple &amp; Safe (Recommended)</sys:String>
     <sys:String x:Key="S.Wizard.ModePro">Pro Mode (All 10 Tabs)</sys:String>
+    <sys:String x:Key="S.Wizard.StartOrderTitle">Recommended Start Order (4 Steps)</sys:String>
+    <sys:String x:Key="S.Wizard.StartOrderBody">1. Create backup: Windows restore point + automatic snapshot&#10;2. Optional baseline: run the 10-second benchmark before changing anything&#10;3. Optimize safely: one-click in Simple Mode or profile preset in Pro Mode&#10;4. Undo anytime: via Time Travel (Snapshots), .reg backup, or rstrui.exe</sys:String>
+    <sys:String x:Key="S.Wizard.StorageTitle">Where is everything saved? &amp; Backups</sys:String>
+    <sys:String x:Key="S.Simple.BackupCardTitle">Backups &amp; Save Locations (Where are my files?)</sys:String>
+    <sys:String x:Key="S.Simple.BackupCardBody">Every change automatically saves a registry backup (.reg) and a Time Travel snapshot. Create an extra backup or open your backup folder anytime below.</sys:String>
+    <sys:String x:Key="S.Guide.StorageTitle">Start Order &amp; Save Locations</sys:String>
+    <sys:String x:Key="S.Guide.StorageDesc">Recommended order: 1. Restore point / registry backup -> 2. Benchmark baseline -> 3. Optimize safely -> 4. Restore anytime via Snapshots or rstrui.exe.</sys:String>
+    <sys:String x:Key="S.Search.Trigger">Search</sys:String>
+    <sys:String x:Key="S.Search.Badge">QUICK SEARCH · CTRL+K</sys:String>
+    <sys:String x:Key="S.Search.Placeholder">Search tweaks, tools, HAGS, ISLC, NVCleanstall, Guide...</sys:String>
+    <sys:String x:Key="S.Search.Empty">No matching entries found.</sys:String>
+    <sys:String x:Key="S.Search.Hint">Up/Down Navigate · Enter Open · Esc Close</sys:String>
+    <sys:String x:Key="S.Logs.ExportDiag">Export Beta Diagnosis</sys:String>
+    <sys:String x:Key="S.Logs.ReportIssue">Report Issue on GitHub</sys:String>
+    <sys:String x:Key="S.AutoGame.ScanInstalled">Find Installed Games</sys:String>
+    <sys:String x:Key="S.AutoGame.ScanHint">Reads local Steam, Epic, and Riot manifests (read-only).</sys:String>
 </ResourceDictionary>

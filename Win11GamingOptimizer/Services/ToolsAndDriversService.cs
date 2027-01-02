@@ -211,10 +211,10 @@ public static class ToolsAndDriversService
         new()
         {
             StepBadge = Localizer.T("SCHRITT 1", "STEP 1"),
-            Title = Localizer.T("Treiberversion auswählen", "Choose driver version"),
+            Title = Localizer.T("Treiberversion wählen (Select Driver Version)", "Select Driver Version"),
             Description = Localizer.T(
-                "Empfohlene stabile NVIDIA Game-Ready-Version wählen (oder manuell eine heruntergeladene .exe/.iso auswählen). Vor größeren Treiberwechseln zuerst einen Wiederherstellungspunkt erstellen.",
-                "Pick a recommended stable NVIDIA Game Ready version (or load a downloaded .exe/.iso). Create a restore point before major driver changes."),
+                "Wähle 'Manually select a driver version': empfohlen 621.47 (RTX 40/50 Best Overall) oder 617.42 (RTX 30/20/16 Stabilitäts-Fallback) — oder lade eine heruntergeladene .exe. Vorher zuerst einen Windows-Wiederherstellungspunkt erstellen.",
+                "Select 'Manually select a driver version': recommended 621.47 (RTX 40/50 Best Overall) or 617.42 (RTX 30/20/16 stability fallback) -- or load a downloaded .exe. Create a Windows restore point first."),
             ColorHex = "#4ADE80",
             BgHex = "#052E16"
         },
@@ -223,30 +223,40 @@ public static class ToolsAndDriversService
             StepBadge = Localizer.T("SCHRITT 2", "STEP 2"),
             Title = Localizer.T("Komponenten (Clean Minimal)", "Components (Clean Minimal)"),
             Description = Localizer.T(
-                "AN: Display Driver, PhysX, optional HD Audio (nur wenn Ton über HDMI/DisplayPort vom Monitor läuft). AUS: Telemetry, GeForce Experience / NVIDIA App (wenn nicht genutzt), Broadcast, USB-C-Treiber (wenn ungenutzt).",
-                "ON: Display Driver, PhysX, optional HD Audio (only if audio runs over HDMI/DisplayPort). OFF: Telemetry, GeForce Experience / NVIDIA App (if unused), Broadcast, USB-C driver (if unused)."),
+                "AN: Display Driver (Pflicht), PhysX, HDMI Audio NUR wenn Ton über HDMI/DisplayPort vom Monitor/TV kommt (bei USB-/Headset-/Mainboard-Audio AUS). AUS: NVIDIA App / GeForce Experience (spart ~700 MB RAM, wenn ShadowPlay/Freestyle nicht genutzt), USB-C, Broadcast, Telemetry, FrameView.",
+                "ON: Display Driver (required), PhysX, HDMI Audio ONLY if audio runs through HDMI/DisplayPort to your monitor/TV (OFF for USB/headset/motherboard audio). OFF: NVIDIA App / GeForce Experience (saves ~700 MB RAM if unused), USB-C, Broadcast, Telemetry, FrameView."),
             ColorHex = "#4ADE80",
             BgHex = "#052E16"
         },
         new()
         {
             StepBadge = Localizer.T("SCHRITT 3", "STEP 3"),
-            Title = Localizer.T("Installation Tweaks (SICHER)", "Installation tweaks (SAFE)"),
+            Title = Localizer.T("Installation Tweaks (Standard — SICHER)", "Installation Tweaks (Standard -- SAFE)"),
             Description = Localizer.T(
-                "AN: 'Disable Installer Telemetry & Advertising', 'Unattended Express Installation' und bei einem Versionswechsel 'Perform a Clean Installation'. Diese Optionen sind sauber und ohne Nebenwirkungen.",
-                "ON: 'Disable Installer Telemetry & Advertising', 'Unattended Express Installation', and 'Perform a Clean Installation' when changing versions. These options are safe."),
+                "AN: 'Disable Installer Telemetry & Advertising', 'Unattended Express Installation', 'Perform a Clean Installation' (bei Versionswechsel) und 'Use method compatible with Easy-Anti-Cheat'. AUS: 'Disable Multiplane Overlay (MPO)' (unter Win 11 24H2/25H2 für VRR/Windowed Gaming auf Standard lassen).",
+                "ON: 'Disable Installer Telemetry & Advertising', 'Unattended Express Installation', 'Perform a Clean Installation' (when changing versions), and 'Use method compatible with Easy-Anti-Cheat'. OFF: 'Disable Multiplane Overlay (MPO)' (keep default on Win 11 24H2/25H2 for VRR and Windowed Gaming)."),
             ColorHex = "#4ADE80",
             BgHex = "#052E16"
         },
         new()
         {
             StepBadge = Localizer.T("SCHRITT 4", "STEP 4"),
-            Title = Localizer.T("Expert Tweaks (VORSICHT / ANTI-CHEAT)", "Expert tweaks (CAUTION / ANTI-CHEAT)"),
+            Title = Localizer.T("Expert Tweaks (Show Expert Tweaks)", "Expert Tweaks (Show Expert Tweaks)"),
             Description = Localizer.T(
-                "AUS lassen: keine Treiber-Signatur-Hacks oder unsignierten Modifikationen aktivieren (Anti-Cheat-Gefahr bei Vanguard / FACEIT!). MSI-Mode und Power-Settings steuerst du sauber und reversibel hier im Optimizer.",
-                "Leave OFF: do not enable driver-signature hacks or unsigned mods (anti-cheat risk with Vanguard / FACEIT). Set MSI mode and power options reversibly inside this optimizer instead."),
+                "AN (sicher): 'Disable Driver Telemetry', 'Enable Message Signaled Interrupts (MSI)' mit Interrupt Policy 'Default' & Interrupt Priority 'Undefined' (Normal), 'Disable Ansel'. AUS (wichtig): 'Disable HDCP' (sonst kein 4K Netflix/Prime) und NIEMALS 'Rebuild Digital Signature' / unsignierte Treiber-Mods (Anti-Cheat-Gefahr bei Vanguard / FACEIT / EAC).",
+                "ON (safe): 'Disable Driver Telemetry', 'Enable Message Signaled Interrupts (MSI)' with Interrupt Policy 'Default' and Interrupt Priority 'Undefined' (Normal), 'Disable Ansel'. OFF (important): 'Disable HDCP' (breaks 4K Netflix/Prime DRM) and NEVER enable 'Rebuild Digital Signature' or unsigned mods (anti-cheat risk in Vanguard / FACEIT / EAC)."),
             ColorHex = "#FACC15",
             BgHex = "#422006"
+        },
+        new()
+        {
+            StepBadge = Localizer.T("SCHRITT 5", "STEP 5"),
+            Title = Localizer.T("Nach der Installation (Pflicht-Check)", "After Installation (Required Check)"),
+            Description = Localizer.T(
+                "PC einmal neu starten. Danach hier in Mase Utility → 'NVIDIA GPU & .nip' dein Mase Preset wieder auf 'Anwenden' klicken (Clean Install setzt Treiberprofile zurück). Im NVIDIA Control Panel 'Ausgabedynamikbereich: Voll (0–255)' prüfen.",
+                "Reboot once. Then open Mase Utility -> 'NVIDIA GPU & .nip' and click 'Apply' on your Mase Preset (Clean Install resets driver profiles). In NVIDIA Control Panel verify 'Output dynamic range: Full (0-255)'."),
+            ColorHex = "#60A5FA",
+            BgHex = "#172554"
         }
     ];
 

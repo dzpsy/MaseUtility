@@ -2,12 +2,12 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <!-- Deutsch. Every key here must also exist in Strings.en.xaml. -->
-    <sys:String x:Key="S.App.Version">v0.12.0-beta</sys:String>
+    <sys:String x:Key="S.App.Version">v1.0.0-beta.1</sys:String>
     <sys:String x:Key="S.Lang.Label">Sprache</sys:String>
     <sys:String x:Key="S.Lang.Desc">Wähle die Anzeigesprache für Mase Utility. Änderungen werden sofort übernommen.</sys:String>
     <sys:String x:Key="S.Card.WhyOn">Warum EIN?</sys:String>
     <sys:String x:Key="S.Card.WhyOff">Warum AUS / Standard?</sys:String>
-    <sys:String x:Key="S.Sidebar.Subtitle">Gaming &amp; Stability · v0.12.0-beta</sys:String>
+    <sys:String x:Key="S.Sidebar.Subtitle">Gaming &amp; Stability · v1.0.0-beta.1</sys:String>
     <sys:String x:Key="S.Sidebar.Appearance">DARSTELLUNG (STEALTH)</sys:String>
     <sys:String x:Key="S.Sidebar.AdminActive">Administrator aktiv</sys:String>
     <sys:String x:Key="S.Sidebar.SectionGeneral">ÜBERSICHT</sys:String>
@@ -24,7 +24,7 @@
     <sys:String x:Key="S.Win.Minimize">Minimieren</sys:String>
     <sys:String x:Key="S.Win.Maximize">Maximieren</sys:String>
     <sys:String x:Key="S.Win.Close">Schließen</sys:String>
-    <sys:String x:Key="S.Splash.Subtitle">Stealth Gaming &amp; Stability · v0.12.0-beta</sys:String>
+    <sys:String x:Key="S.Splash.Subtitle">Stealth Gaming &amp; Stability · v1.0.0-beta.1</sys:String>
     <sys:String x:Key="S.Splash.Status">Looking for updates…</sys:String>
     <sys:String x:Key="S.Splash.Detail">Prüfe GitHub-Releases &amp; bereite Module vor</sys:String>
     <sys:String x:Key="S.Dash.Welcome">Willkommen bei Mase Utility</sys:String>
@@ -206,7 +206,7 @@
     <sys:String x:Key="S.Update.SaveRepo">Repo speichern</sys:String>
     <sys:String x:Key="S.Update.Check">Nach Updates suchen</sys:String>
     <sys:String x:Key="S.Update.ShowChangelog">Changelog anzeigen</sys:String>
-    <sys:String x:Key="S.Update.ResetAlpha">Alpha-Hinweis zurücksetzen</sys:String>
+    <sys:String x:Key="S.Update.ResetAlpha">Beta-Hinweis zurücksetzen</sys:String>
     <sys:String x:Key="S.Update.NoRepo">Noch kein Repository hinterlegt.</sys:String>
     <sys:String x:Key="S.Cache.Title">Schnellstart-Cache</sys:String>
     <sys:String x:Key="S.Cache.Desc">Speichert den System-Scan lokal für deine aktuelle Windows-Sitzung, damit Mase Utility beim erneuten Öffnen sofort startet. Wird nach einem Neustart, nach Änderungen oder per 'Status neu scannen' automatisch aktualisiert.</sys:String>
@@ -220,9 +220,9 @@
     <sys:String x:Key="S.Footer.NoPending">Keine ausstehenden Änderungen</sys:String>
     <sys:String x:Key="S.Footer.Rescan">Status neu scannen</sys:String>
     <sys:String x:Key="S.Footer.Apply">Änderungen anwenden</sys:String>
-    <sys:String x:Key="S.Alpha.Badge">⚠ BETA-VERSION · TESTPHASE (v0.12.0-beta)</sys:String>
+    <sys:String x:Key="S.Alpha.Badge">⚠ BETA-VERSION (v1.0.0-beta.1)</sys:String>
     <sys:String x:Key="S.Alpha.Title">Mase Utility — Hinweis vor dem Start</sys:String>
-    <sys:String x:Key="S.Alpha.Body">Diese App befindet sich aktuell in der Alpha-Testphase. Bitte erstelle vor größeren Systemänderungen einen Windows-Wiederherstellungspunkt oder ein Registry-Backup im Dashboard.&#x0a;&#x0a;Alle empfohlenen Tweaks lassen sich einzeln umschalten und jederzeit wieder auf den Windows-Standard zurücksetzen.</sys:String>
+    <sys:String x:Key="S.Alpha.Body">Diese App befindet sich in der Beta-Phase. Bitte erstelle vor größeren Systemänderungen einen Windows-Wiederherstellungspunkt oder ein Registry-Backup.&#x0a;&#x0a;Alle empfohlenen Tweaks lassen sich einzeln umschalten und jederzeit wieder auf den Windows-Standard zurücksetzen.</sys:String>
     <sys:String x:Key="S.Alpha.DontShow">Diese Nachricht nicht mehr anzeigen</sys:String>
     <sys:String x:Key="S.Alpha.Accept">Verstanden — Starten</sys:String>
     <sys:String x:Key="S.UpdateModal.Title">Changelog &amp; Updates</sys:String>
@@ -414,4 +414,20 @@
     <sys:String x:Key="S.Simple.SwitchProBtn">Alle 10 Tabs (Profi-Modus) →</sys:String>
     <sys:String x:Key="S.Wizard.ModeSimple">Einfach &amp; Sicher (Empfohlen)</sys:String>
     <sys:String x:Key="S.Wizard.ModePro">Profi-Modus (Alle 10 Tabs)</sys:String>
+    <sys:String x:Key="S.Wizard.StartOrderTitle">Empfohlene Reihenfolge am Anfang (4 Schritte)</sys:String>
+    <sys:String x:Key="S.Wizard.StartOrderBody">1. Backup sichern: Windows-Wiederherstellungspunkt + automatischer Snapshot&#10;2. Optional testen: 10-Sek.-Benchmark als Vorher-Wert aufnehmen&#10;3. Sicher optimieren: 1-Klick im Einfach-Modus oder Profil im Profi-Modus&#10;4. Jederzeit rückgängig: per Zeitreise (Snapshots), .reg-Backup oder rstrui.exe</sys:String>
+    <sys:String x:Key="S.Wizard.StorageTitle">Wo wird alles gespeichert? &amp; Backup holen</sys:String>
+    <sys:String x:Key="S.Simple.BackupCardTitle">Sicherung &amp; Speicherorte (Wo finde ich meine Backups?)</sys:String>
+    <sys:String x:Key="S.Simple.BackupCardBody">Vor jeder Änderung wird automatisch ein Registry-Backup (.reg) und ein Zeitreise-Snapshot angelegt. Wenn etwas nicht passt, kannst du hier jederzeit zurücksetzen oder den Ordner öffnen.</sys:String>
+    <sys:String x:Key="S.Guide.StorageTitle">Start-Reihenfolge &amp; Wo wird alles gespeichert?</sys:String>
+    <sys:String x:Key="S.Guide.StorageDesc">Empfohlener Ablauf: 1. Wiederherstellungspunkt / Registry-Backup → 2. Benchmark-Baseline → 3. Sicher optimieren → 4. Bei Bedarf per Snapshot oder rstrui.exe wiederherstellen.</sys:String>
+    <sys:String x:Key="S.Search.Trigger">Suche</sys:String>
+    <sys:String x:Key="S.Search.Badge">SCHNELLSUCHE · CTRL+K</sys:String>
+    <sys:String x:Key="S.Search.Placeholder">Suche nach Tweaks, Tools, HAGS, ISLC, NVCleanstall, Guide…</sys:String>
+    <sys:String x:Key="S.Search.Empty">Keine passenden Einträge gefunden.</sys:String>
+    <sys:String x:Key="S.Search.Hint">↑↓ Navigieren · Enter Öffnen · Esc Schließen</sys:String>
+    <sys:String x:Key="S.Logs.ExportDiag">Beta-Diagnose exportieren</sys:String>
+    <sys:String x:Key="S.Logs.ReportIssue">Problem auf GitHub melden</sys:String>
+    <sys:String x:Key="S.AutoGame.ScanInstalled">Installierte Spiele finden</sys:String>
+    <sys:String x:Key="S.AutoGame.ScanHint">Liest lokal Steam-, Epic- und Riot-Manifeste (schreibgeschützt).</sys:String>
 </ResourceDictionary>

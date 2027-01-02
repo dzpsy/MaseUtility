@@ -22,8 +22,8 @@ public partial class MainWindow
         {
             ThemeManagerService.SaveHideAlphaNotice(true);
             _logger.Log(Localizer.T(
-                "Alpha-Start-Hinweis dauerhaft ausgeblendet.",
-                "Alpha notice hidden permanently."));
+                "Beta-Hinweis dauerhaft ausgeblendet.",
+                "Beta notice hidden permanently."));
         }
         AlphaNoticeOverlay.Visibility = Visibility.Collapsed;
         if (!SuppressThemePersistence && !ThemeManagerService.LoadOnboardingCompleted())
@@ -42,6 +42,11 @@ public partial class MainWindow
         TxtWizardHwSummary.Text = Localizer.T(
             $"CPU: {_hw.CpuName}\nGPU: {_hw.GpuName}\nRAM: {_hw.RamTotalGb:0.#} GB {_hw.RamTypeHint}{(_hw.RamSpeedMt > 0 ? $" @ {_hw.RamSpeedMt} MT/s" : "")}\nMonitor: {_hw.MonitorWidth}×{_hw.MonitorHeight} @ {_hw.MonitorRefreshHz} Hz\nOS: {_hw.OsCaption} (Build {_hw.OsBuild})",
             $"CPU: {_hw.CpuName}\nGPU: {_hw.GpuName}\nRAM: {_hw.RamTotalGb:0.#} GB {_hw.RamTypeHint}{(_hw.RamSpeedMt > 0 ? $" @ {_hw.RamSpeedMt} MT/s" : "")}\nDisplay: {_hw.MonitorWidth}x{_hw.MonitorHeight} @ {_hw.MonitorRefreshHz} Hz\nOS: {_hw.OsCaption} (Build {_hw.OsBuild})");
+
+        if (TxtWizardStoragePaths != null)
+        {
+            TxtWizardStoragePaths.Text = BuildStoragePathsSummary();
+        }
 
         var detectedProfile = HardwarePresetService.BuildPreset(_hw.DetectedFormFactor, _hw.DetectedTier, _hw, _tweaks);
         TxtWizardProfileNote.Text = Localizer.T(
@@ -166,6 +171,7 @@ public partial class MainWindow
         if (!SuppressThemePersistence)
         {
             ThemeManagerService.SaveOnboardingCompleted(true);
+            ThemeManagerService.SaveHideAlphaNotice(true);
         }
         if (_pendingUpdate != null)
         {
@@ -176,14 +182,22 @@ public partial class MainWindow
     private void WizardLoadSafe_Click(object sender, RoutedEventArgs e)
     {
         OnboardingOverlay.Visibility = Visibility.Collapsed;
-        if (!SuppressThemePersistence) ThemeManagerService.SaveOnboardingCompleted(true);
+        if (!SuppressThemePersistence)
+        {
+            ThemeManagerService.SaveOnboardingCompleted(true);
+            ThemeManagerService.SaveHideAlphaNotice(true);
+        }
         LoadSafeOnlyPreset_Click(this, new RoutedEventArgs());
     }
 
     private void WizardLoadProfile_Click(object sender, RoutedEventArgs e)
     {
         OnboardingOverlay.Visibility = Visibility.Collapsed;
-        if (!SuppressThemePersistence) ThemeManagerService.SaveOnboardingCompleted(true);
+        if (!SuppressThemePersistence)
+        {
+            ThemeManagerService.SaveOnboardingCompleted(true);
+            ThemeManagerService.SaveHideAlphaNotice(true);
+        }
         LoadRecommendedPreset_Click(this, new RoutedEventArgs());
     }
 
@@ -205,8 +219,8 @@ public partial class MainWindow
         ChkHideAlphaNotice.IsChecked = false;
         AlphaNoticeOverlay.Visibility = Visibility.Visible;
         FooterStatusText.Text = Localizer.T(
-            "Alpha-Start-Hinweis wird beim nächsten Start wieder angezeigt.",
-            "Alpha notice will show again on the next launch.");
+            "Beta-Hinweis wird beim nächsten Start wieder angezeigt.",
+            "Beta notice will show again on the next launch.");
     }
 
     private async void SaveUpdateRepo_Click(object sender, RoutedEventArgs e)
@@ -307,6 +321,7 @@ public partial class MainWindow
         if (ok)
         {
             await Task.Delay(600);
+            _isExplicitExit = true;
             Application.Current.Shutdown();
         }
         else
@@ -322,9 +337,25 @@ public partial class MainWindow
     // ==================== STEALTH MODALS (CHANGE PREVIEW & UNIFIED DIALOG) ====================
     private void MainWindow_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
+        if (e.Key == System.Windows.Input.Key.K &&
+            (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) == System.Windows.Input.ModifierKeys.Control)
+        {
+            if (QuickSearchOverlay.Visibility == Visibility.Visible)
+                CloseQuickSearch();
+            else
+                OpenQuickSearch();
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key != System.Windows.Input.Key.Escape) return;
 
-        if (AppDialogOverlay.Visibility == Visibility.Visible)
+        if (QuickSearchOverlay.Visibility == Visibility.Visible)
+        {
+            CloseQuickSearch();
+            e.Handled = true;
+        }
+        else if (AppDialogOverlay.Visibility == Visibility.Visible)
         {
             CompleteAppDialog(StealthDialogResult.Cancel);
             e.Handled = true;

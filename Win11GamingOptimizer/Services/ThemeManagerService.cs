@@ -67,6 +67,10 @@ public static class ThemeManagerService
         public SavedIslcSettings? Islc { get; set; }
     }
 
+    private static readonly object SettingsLock = new();
+    private static readonly JsonSerializerOptions WriteJsonOptions = new() { WriteIndented = true };
+    private static UiSettings? _cachedSettings;
+
     private static string SettingsPath
     {
         get
@@ -81,33 +85,45 @@ public static class ThemeManagerService
 
     private static UiSettings LoadSettings()
     {
-        try
+        lock (SettingsLock)
         {
-            if (File.Exists(SettingsPath))
+            if (_cachedSettings != null)
+                return _cachedSettings;
+
+            try
             {
-                var json = File.ReadAllText(SettingsPath);
-                return JsonSerializer.Deserialize<UiSettings>(json) ?? new UiSettings();
+                if (File.Exists(SettingsPath))
+                {
+                    var json = File.ReadAllText(SettingsPath);
+                    _cachedSettings = JsonSerializer.Deserialize<UiSettings>(json) ?? new UiSettings();
+                    return _cachedSettings;
+                }
             }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[ThemeManagerService] LoadSettings failed: {ex.Message}");
+            }
+
+            _cachedSettings = new UiSettings();
+            return _cachedSettings;
         }
-        catch (Exception ex)
-        {
-            Debug.WriteLine($"[ThemeManagerService] LoadSettings failed: {ex.Message}");
-        }
-        return new UiSettings();
     }
 
     private static void SaveSettings(Action<UiSettings> mutator)
     {
-        try
+        lock (SettingsLock)
         {
-            var settings = LoadSettings();
-            mutator(settings);
-            var json = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
-            AtomicFileHelper.WriteAllText(SettingsPath, json);
-        }
-        catch (Exception ex)
-        {
-            Debug.WriteLine($"[ThemeManagerService] SaveSettings failed: {ex.Message}");
+            try
+            {
+                var settings = LoadSettings();
+                mutator(settings);
+                var json = JsonSerializer.Serialize(settings, WriteJsonOptions);
+                AtomicFileHelper.WriteAllText(SettingsPath, json);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[ThemeManagerService] SaveSettings failed: {ex.Message}");
+            }
         }
     }
 

@@ -16,6 +16,10 @@ public partial class MainWindow : Window
     private readonly LoggerService _logger = new();
     private readonly LiveTelemetryService _telemetry = new();
     private readonly DispatcherTimer _telemetryTimer;
+    private bool _telemetryTickRunning;
+    private readonly DispatcherTimer _islcTimer;
+    private bool _islcTickRunning;
+    private bool _isEcoModeCached;
     private HardwareInfo _hw = new();
     private List<TweakItem> _tweaks = [];
     private List<BloatAppItem> _bloatApps = [];
@@ -101,6 +105,12 @@ public partial class MainWindow : Window
             Interval = TimeSpan.FromMilliseconds(1500)
         };
         _telemetryTimer.Tick += async (_, _) => await UpdateLiveTelemetryAsync();
+
+        _islcTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(10)
+        };
+        _islcTimer.Tick += async (_, _) => await IslcBackgroundWatcher_TickAsync();
 
         _autoGameTimer = new DispatcherTimer
         {
@@ -218,6 +228,7 @@ public partial class MainWindow : Window
             _ingameStopEarlyCts?.Dispose();
             _ingameStopEarlyCts = null;
             _telemetryTimer.Stop();
+            _islcTimer.Stop();
             _autoGameTimer.Stop();
             if (_autoGameVibranceApplied && !SuppressThemePersistence)
             {
@@ -416,14 +427,14 @@ public partial class MainWindow : Window
             _hasPlayedInitialEntrance = true;
             MotionHelper.AnimateStaggeredDashboardEntrance(DashHeader, DashHeroScore, DashTelemetryRow, DashBottomBento);
 
-            if (!ThemeManagerService.LoadHideAlphaNotice())
+            if (!_startMinimized && !SuppressThemePersistence && !ThemeManagerService.LoadOnboardingCompleted())
+            {
+                ShowOnboardingWizard();
+            }
+            else if (!ThemeManagerService.LoadHideAlphaNotice() && ThemeManagerService.LoadOnboardingCompleted())
             {
                 AlphaNoticeOverlay.Visibility = Visibility.Visible;
                 MotionHelper.AnimatePageEntrance(AlphaNoticeOverlay);
-            }
-            else if (!_startMinimized && !SuppressThemePersistence && !ThemeManagerService.LoadOnboardingCompleted())
-            {
-                ShowOnboardingWizard();
             }
             else if (_pendingUpdate != null)
             {
@@ -499,6 +510,7 @@ public partial class MainWindow : Window
         // Defender & Bloat
         ListDefenderFolders.ItemsSource = _hw.DetectedGameFolders;
         ListBloatApps.ItemsSource = _bloatApps;
+        RebuildQuickSearchIndex();
 
         // Tools & Drivers
         ToolsGpuDriverSummary.Text = _hw.IsNvidia
@@ -731,66 +743,98 @@ public partial class MainWindow : Window
     // ==================== LIVE TELEMETRY & ARCS ====================
     private async Task UpdateLiveTelemetryAsync()
     {
+        if (_telemetryTickRunning) return;
         if (WindowState == WindowState.Minimized && !SuppressThemePersistence)
             return;
 
-        bool dashVisible = PageDashboard.Visibility == Visibility.Visible;
-        bool ramVisible = PageRamOptimizer.Visibility == Visibility.Visible;
-        bool autoIslc = ChkAutoStandbyCleaner.IsChecked == true;
+        _telemetryTickRunning = true;
+        try
+        {
+            bool dashVisible = PageDashboard.Visibility == Visibility.Visible;
+            bool ramVisible = PageRamOptimizer.Visibility == Visibility.Visible;
 
-        var ramFast = LiveTelemetryService.GetRamSnapshot();
-        BadgeRamUsage.Text = $"{ramFast.UsagePercent:0}%";
+            var ramFast = LiveTelemetryService.GetRamSnapshot();
+            BadgeRamUsage.Text = $"{ramFast.UsagePercent:0}%";
 
-        if (ramVisible || autoIslc)
+            if (ramVisible)
+            {
+                var detail = await Task.Run(RamOptimizerService.GetDetailedSnapshot);
+                ApplyRamBreakdownToUi(detail);
+            }
+
+            if (!dashVisible) return;
+
+            var (cpuPct, gpuPct, ram) = await Task.Run(() => _telemetry.Sample(sampleGpu: dashVisible));
+            BadgeRamUsage.Text = $"{ram.UsagePercent:0}%";
+
+            GaugeCpuValue.Text = $"{cpuPct:0}%";
+            UpdateArc(CpuGaugeArc, cpuPct);
+
+            if (gpuPct.HasValue)
+            {
+                GaugeGpuValue.Text = $"{gpuPct.Value:0}%";
+                GaugeGpuSub.Text = Localizer.T("● GPU-Auslastung (3D)", "● GPU usage (3D)");
+                UpdateArc(GpuGaugeArc, gpuPct.Value);
+            }
+            else
+            {
+                GaugeGpuValue.Text = $"{_hw.MonitorRefreshHz} Hz";
+                GaugeGpuSub.Text = _hw.HagsEnabled
+                    ? Localizer.T("● HAGS Aktiv", "● HAGS active")
+                    : Localizer.T("○ Display-Modus", "○ Display mode");
+                UpdateArc(GpuGaugeArc, Math.Clamp(_hw.MonitorRefreshHz / 3.6, 10, 100));
+            }
+
+            GaugeRamValue.Text = $"{ram.UsedGb:0.0} GB";
+            UpdateArc(RamGaugeArc, ram.UsagePercent);
+
+            RedrawTelemetryChart(cpuPct, ram.UsagePercent);
+        }
+        finally
+        {
+            _telemetryTickRunning = false;
+        }
+    }
+
+    private async Task IslcBackgroundWatcher_TickAsync()
+    {
+        if (_islcTickRunning || SuppressThemePersistence || ChkAutoStandbyCleaner?.IsChecked != true)
+            return;
+
+        if ((DateTime.UtcNow - _lastAutoStandbyPurgeUtc).TotalSeconds < 30)
+            return;
+
+        if (!int.TryParse(TxtStandbyThresholdMb?.Text.Trim(), out var sbLimit) ||
+            !int.TryParse(TxtFreeThresholdMb?.Text.Trim(), out var freeLimit) ||
+            sbLimit < 256 || freeLimit < 64)
+            return;
+
+        _islcTickRunning = true;
+        try
         {
             var detail = await Task.Run(RamOptimizerService.GetDetailedSnapshot);
-            if (ramVisible) ApplyRamBreakdownToUi(detail);
-
-            if (autoIslc && (DateTime.UtcNow - _lastAutoStandbyPurgeUtc).TotalSeconds >= 30)
+            if (detail.StandbyMb >= sbLimit && detail.FreeMb <= freeLimit)
             {
-                if (int.TryParse(TxtStandbyThresholdMb.Text.Trim(), out var sbLimit) &&
-                    int.TryParse(TxtFreeThresholdMb.Text.Trim(), out var freeLimit) &&
-                    sbLimit >= 256 && freeLimit >= 64 &&
-                    detail.StandbyMb >= sbLimit && detail.FreeMb <= freeLimit)
+                _lastAutoStandbyPurgeUtc = DateTime.UtcNow;
+                var (_, _, msg) = await Task.Run(() => RamOptimizerService.PurgeStandbyList(_logger.Log));
+                TxtStandbyResult.Text = msg;
+                TxtAutoCleanerStatus.Text = Localizer.T(
+                    $"Aktiv — zuletzt automatisch geleert ({DateTime.Now:HH:mm:ss}): {msg}",
+                    $"Active — last auto-purge ({DateTime.Now:HH:mm:ss}): {msg}");
+                if (PageRamOptimizer.Visibility == Visibility.Visible)
                 {
-                    _lastAutoStandbyPurgeUtc = DateTime.UtcNow;
-                    var (_, _, msg) = await Task.Run(() => RamOptimizerService.PurgeStandbyList(_logger.Log));
-                    TxtStandbyResult.Text = msg;
-                    TxtAutoCleanerStatus.Text = Localizer.T(
-                        $"Aktiv — zuletzt automatisch geleert ({DateTime.Now:HH:mm:ss}): {msg}",
-                        $"Active — last auto-purge ({DateTime.Now:HH:mm:ss}): {msg}");
                     ApplyRamBreakdownToUi(await Task.Run(RamOptimizerService.GetDetailedSnapshot));
                 }
             }
         }
-
-        if (!dashVisible) return;
-
-        var (cpuPct, gpuPct, ram) = await Task.Run(() => _telemetry.Sample(sampleGpu: dashVisible));
-        BadgeRamUsage.Text = $"{ram.UsagePercent:0}%";
-
-        GaugeCpuValue.Text = $"{cpuPct:0}%";
-        UpdateArc(CpuGaugeArc, cpuPct);
-
-        if (gpuPct.HasValue)
+        catch (Exception ex)
         {
-            GaugeGpuValue.Text = $"{gpuPct.Value:0}%";
-            GaugeGpuSub.Text = Localizer.T("● GPU-Auslastung (3D)", "● GPU usage (3D)");
-            UpdateArc(GpuGaugeArc, gpuPct.Value);
+            Debug.WriteLine($"[ISLC Background Watcher] {ex.Message}");
         }
-        else
+        finally
         {
-            GaugeGpuValue.Text = $"{_hw.MonitorRefreshHz} Hz";
-            GaugeGpuSub.Text = _hw.HagsEnabled
-                ? Localizer.T("● HAGS Aktiv", "● HAGS active")
-                : Localizer.T("○ Display-Modus", "○ Display mode");
-            UpdateArc(GpuGaugeArc, Math.Clamp(_hw.MonitorRefreshHz / 3.6, 10, 100));
+            _islcTickRunning = false;
         }
-
-        GaugeRamValue.Text = $"{ram.UsedGb:0.0} GB";
-        UpdateArc(RamGaugeArc, ram.UsagePercent);
-
-        RedrawTelemetryChart(cpuPct, ram.UsagePercent);
     }
 
     private static void UpdateArc(System.Windows.Shapes.Path path, double percent)
@@ -923,6 +967,7 @@ public partial class MainWindow : Window
         {
             "SimpleHome" => NavSimpleHome,
             "Dashboard" => NavDashboard,
+            "Guide" => NavGuide,
             "Benchmark" => NavBenchmark,
             "GamingCore" => NavGamingCore,
             "NvidiaGpu" => NavNvidiaGpu,
@@ -941,6 +986,7 @@ public partial class MainWindow : Window
 
         PageSimple.Visibility = pageTag == "SimpleHome" ? Visibility.Visible : Visibility.Collapsed;
         PageDashboard.Visibility = pageTag == "Dashboard" ? Visibility.Visible : Visibility.Collapsed;
+        PageGuide.Visibility = pageTag == "Guide" ? Visibility.Visible : Visibility.Collapsed;
         PageBenchmark.Visibility = pageTag == "Benchmark" ? Visibility.Visible : Visibility.Collapsed;
         PageGamingCore.Visibility = pageTag == "GamingCore" ? Visibility.Visible : Visibility.Collapsed;
         PageNvidiaGpu.Visibility = pageTag == "NvidiaGpu" ? Visibility.Visible : Visibility.Collapsed;
@@ -977,6 +1023,7 @@ public partial class MainWindow : Window
         {
             "SimpleHome" => Localizer.T("Schnellstart (Einfach)", "Quick Start (Simple)"),
             "Dashboard" => Localizer.T("Dashboard", "Dashboard"),
+            "Guide" => Localizer.S("S.Sub.LogsGuide"),
             "Benchmark" => $"{Localizer.T("Benchmark & Diagnose", "Benchmark & Diagnosis")} › {subLabel}",
             "GamingCore" => $"{Localizer.T("Optimierung › Gaming & Display", "Optimization › Gaming & Display")} › {subLabel}",
             "NvidiaGpu" => $"{Localizer.T("Optimierung › NVIDIA & Treiber", "Optimization › NVIDIA & Drivers")} › {subLabel}",
@@ -1027,6 +1074,7 @@ public partial class MainWindow : Window
                 {
                     "SimpleHome" => PageSimple,
                     "Dashboard" => PageDashboard,
+                    "Guide" => PageGuide,
                     "Expert" => PageExpert,
                     _ => null
                 });
@@ -1117,12 +1165,10 @@ public partial class MainWindow : Window
                 SecLogsSettings.Visibility = subKey == "Settings" ? Visibility.Visible : Visibility.Collapsed;
                 SecLogsSnapshots.Visibility = subKey == "Snapshots" ? Visibility.Visible : Visibility.Collapsed;
                 SecLogsBackupLog.Visibility = subKey == "BackupLog" ? Visibility.Visible : Visibility.Collapsed;
-                SecLogsGuide.Visibility = subKey == "Guide" ? Visibility.Visible : Visibility.Collapsed;
                 return subKey switch
                 {
                     "Snapshots" => SecLogsSnapshots,
                     "BackupLog" => SecLogsBackupLog,
-                    "Guide" => SecLogsGuide,
                     _ => SecLogsSettings
                 };
 
@@ -1177,7 +1223,6 @@ public partial class MainWindow : Window
         Sync(SideSubLogsSettings, PillLogsSettings, "Logs", "Settings");
         Sync(SideSubLogsSnapshots, PillLogsSnapshots, "Logs", "Snapshots");
         Sync(SideSubLogsBackupLog, PillLogsBackupLog, "Logs", "BackupLog");
-        Sync(SideSubLogsGuide, PillLogsGuide, "Logs", "Guide");
     }
 
     private static string GetSubSectionLabel(string pageTag, string subKey) => (pageTag, subKey) switch
@@ -1207,7 +1252,6 @@ public partial class MainWindow : Window
         ("Logs", "Settings") => Localizer.S("S.Sub.LogsSettings"),
         ("Logs", "Snapshots") => Localizer.S("S.Sub.LogsSnapshots"),
         ("Logs", "BackupLog") => Localizer.S("S.Sub.LogsBackupLog"),
-        ("Logs", "Guide") => Localizer.S("S.Sub.LogsGuide"),
         _ => string.Empty
     };
 
@@ -1317,9 +1361,15 @@ public partial class MainWindow : Window
         BtnGamingPowerDashboard.IsEnabled = !busy;
     }
 
+    private static bool IsEcoPlanName(string? name) =>
+        !string.IsNullOrWhiteSpace(name) &&
+        (name.Contains("Energiesparmodus", StringComparison.OrdinalIgnoreCase)
+         || name.Contains("Power saver", StringComparison.OrdinalIgnoreCase));
+
     private void UpdateEcoModeBadge()
     {
-        bool eco = PowerProfileService.IsEcoModeActive();
+        bool eco = IsEcoPlanName(_hw.ActivePowerPlanName);
+        _isEcoModeCached = eco;
         var planName = string.IsNullOrWhiteSpace(_hw.ActivePowerPlanName)
             ? Localizer.T("Unbekannt", "Unknown")
             : _hw.ActivePowerPlanName;
@@ -1572,7 +1622,7 @@ public partial class MainWindow : Window
     private async Task ApplyPendingTweaksInternalAsync(List<TweakItem> pending)
     {
         SetBusy(true, Localizer.T($"Wende {pending.Count} Änderungen an…", $"Applying {pending.Count} changes…"));
-        int succeeded = 0, failed = 0;
+        int succeeded = 0, unverified = 0, failed = 0;
         bool rebootNeeded = false;
         string backupPath = string.Empty;
         var appliedLines = new List<string>();
@@ -1597,11 +1647,29 @@ public partial class MainWindow : Window
                 {
                     _logger.Log($"[{(enable ? "APPLY" : "REVERT")}] {t.Title} → {t.TechnicalSummary}");
                     bool ok = enable ? t.Apply(_logger.Log) : t.Revert(_logger.Log);
+                    t.RefreshStatusAndSyncToggle(syncToggle: true);
                     if (ok)
                     {
-                        succeeded++;
-                        if (t.RequiresReboot) rebootNeeded = true;
-                        appliedLines.Add($"[✓ {(enable ? Localizer.T("EIN", "ON") : Localizer.T("AUS", "OFF"))}] {t.Title}\n    → {t.TechnicalSummary}");
+                        if (t.SystemState == enable)
+                        {
+                            succeeded++;
+                            if (t.RequiresReboot) rebootNeeded = true;
+                            appliedLines.Add($"[✓ {(enable ? Localizer.T("EIN", "ON") : Localizer.T("AUS", "OFF"))}] {t.Title}\n    → {t.TechnicalSummary}");
+                        }
+                        else if (t.RequiresReboot)
+                        {
+                            succeeded++;
+                            rebootNeeded = true;
+                            appliedLines.Add($"[✓ {(enable ? Localizer.T("EIN · Neustart", "ON · Reboot") : Localizer.T("AUS · Neustart", "OFF · Reboot"))}] {t.Title}\n    → {t.TechnicalSummary}");
+                        }
+                        else
+                        {
+                            unverified++;
+                            _logger.Log(Localizer.T(
+                                $"[VERIFY-WARN] {t.Title}: Status konnte direkt nach dem Schreiben nicht bestätigt werden.",
+                                $"[VERIFY-WARN] {t.Title}: state could not be confirmed right after writing."));
+                            appliedLines.Add($"[⚠ {Localizer.T("NICHT BESTÄTIGT", "UNVERIFIED")}] {t.Title}\n    → {t.TechnicalSummary}\n    → {Localizer.T("Möglicherweise durch Windows-Richtlinie/Defender überschrieben oder ignoriert.", "May have been ignored or reverted by Windows policy/Defender.")}");
+                        }
                     }
                     else
                     {
@@ -1614,33 +1682,46 @@ public partial class MainWindow : Window
                     failed++;
                     _logger.Log(Localizer.T($"[FEHLER] {t.Title}: {ex.Message}", $"[ERROR] {t.Title}: {ex.Message}"));
                     appliedLines.Add($"[✗] {t.Title}: {ex.Message}");
+                    t.RefreshStatusAndSyncToggle(syncToggle: true);
                 }
-                t.RefreshStatusAndSyncToggle(syncToggle: true);
             }
         });
 
         BindAllViews();
         UpdatePendingCounter();
         await RefreshAndSaveScanCacheAsync();
-        SetBusy(false, Localizer.T($"Fertig: {succeeded} OK, {failed} Fehler.", $"Done: {succeeded} OK, {failed} failed."));
+        SetBusy(false, unverified > 0
+            ? Localizer.T(
+                $"Fertig: {succeeded} verifiziert, {unverified} ungeprüft, {failed} Fehler.",
+                $"Done: {succeeded} verified, {unverified} unverified, {failed} failed.")
+            : Localizer.T(
+                $"Fertig: {succeeded} OK, {failed} Fehler.",
+                $"Done: {succeeded} OK, {failed} failed."));
 
         var summary = Localizer.T(
-            $"{succeeded} Änderung(en) erfolgreich übernommen" +
+            $"{succeeded} Änderung(en) verifiziert" +
+            (unverified > 0 ? $", {unverified} nicht bestätigt" : "") +
             (failed > 0 ? $", {failed} fehlgeschlagen (siehe Details)." : "."),
-            $"{succeeded} change(s) applied" +
+            $"{succeeded} change(s) verified" +
+            (unverified > 0 ? $", {unverified} unverified" : "") +
             (failed > 0 ? $", {failed} failed (see details)." : "."));
 
         var details =
             $"Backup: {backupPath}\n\n" +
             string.Join("\n", appliedLines);
 
+        var tone = (failed > 0 || unverified > 0) ? StealthDialogTone.Warning : StealthDialogTone.Success;
+        var badge = failed > 0
+            ? Localizer.T("⚠ MIT FEHLERN", "⚠ WITH ERRORS")
+            : unverified > 0
+                ? Localizer.T("⚠ TEILWEISE BESTÄTIGT", "⚠ PARTIALLY VERIFIED")
+                : Localizer.T("✓ VERIFIZIERT", "✓ VERIFIED");
+
         await ShowStealthDialogAsync(
             Localizer.T("Änderungen abgeschlossen", "Changes completed"),
             summary,
-            failed > 0 ? StealthDialogTone.Warning : StealthDialogTone.Success,
-            badgeText: failed > 0
-                ? Localizer.T("⚠ MIT FEHLERN", "⚠ WITH ERRORS")
-                : Localizer.T("✓ ABGESCHLOSSEN", "✓ COMPLETED"),
+            tone,
+            badgeText: badge,
             detailsText: details,
             showRebootBadge: rebootNeeded);
     }

@@ -335,6 +335,39 @@ public partial class MainWindow
         await AddAutoGameProcessAsync(parts[0], parts.Length > 1 ? parts[1] : null);
     }
 
+    private async void ScanInstalledGames_Click(object sender, RoutedEventArgs e)
+    {
+        if (BtnScanInstalledGames == null || ListDetectedGames == null || TxtDetectedGamesStatus == null) return;
+        BtnScanInstalledGames.IsEnabled = false;
+        TxtDetectedGamesStatus.Text = Localizer.T("Scanne Steam, Epic & Riot…", "Scanning Steam, Epic & Riot…");
+        try
+        {
+            var detected = await Task.Run(() => AutoGameModeService.DetectInstalledGames());
+            ListDetectedGames.ItemsSource = detected;
+            TxtDetectedGamesStatus.Text = detected.Count > 0
+                ? Localizer.T(
+                    $"{detected.Count} installierte(s) Spiel(e) gefunden — anklicken zum Hinzufügen.",
+                    $"Found {detected.Count} installed game(s) — click one to add it.")
+                : Localizer.T(
+                    "Keine Steam-, Epic- oder Riot-Spiele gefunden.",
+                    "No Steam, Epic, or Riot games found.");
+        }
+        catch (Exception ex)
+        {
+            TxtDetectedGamesStatus.Text = ex.Message;
+        }
+        finally
+        {
+            BtnScanInstalledGames.IsEnabled = true;
+        }
+    }
+
+    private async void AddDetectedGame_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not DetectedInstalledGame game) return;
+        await AddAutoGameProcessAsync(game.ProcessName, game.DisplayName);
+    }
+
     private async Task AddAutoGameProcessAsync(string? rawProcess, string? displayName)
     {
         var normalized = AutoGameModeService.NormalizeProcessName(rawProcess);

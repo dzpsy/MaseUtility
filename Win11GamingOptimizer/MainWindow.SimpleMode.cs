@@ -37,7 +37,7 @@ public partial class MainWindow
 
         if (mode == UiExperienceMode.Simple)
         {
-            if (_currentPageTag is not ("SimpleHome" or "Benchmark" or "Logs" or "GamingCore"))
+            if (_currentPageTag is not ("SimpleHome" or "Guide" or "Benchmark" or "Logs" or "GamingCore"))
             {
                 NavigateToPage("SimpleHome");
             }
@@ -89,7 +89,7 @@ public partial class MainWindow
 
         if (TxtSimplePowerBadge != null && BtnSimpleEco != null && BtnSimpleGaming != null)
         {
-            bool isEco = PowerProfileService.IsEcoModeActive();
+            bool isEco = _isEcoModeCached;
             TxtSimplePowerBadge.Text = isEco
                 ? Localizer.T("● Aktiv: Alltag (Energiesparen)", "● Active: Everyday (Power Saver)")
                 : Localizer.T("● Aktiv: Gaming-Leistung", "● Active: Gaming Performance");
@@ -131,6 +131,28 @@ public partial class MainWindow
                 BtnSimpleAmdHelper.Visibility = Visibility.Visible;
             }
         }
+
+        string pathsText = BuildStoragePathsSummary();
+        if (TxtSimpleStoragePaths != null) TxtSimpleStoragePaths.Text = pathsText;
+        if (TxtGuideStoragePaths != null) TxtGuideStoragePaths.Text = pathsText;
+    }
+
+    private string BuildStoragePathsSummary()
+    {
+        var dataRoot = System.IO.Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Win11GamingOptimizer");
+        var backupsDir = BackupService.BackupsRootDirectory;
+        var logsDir = _logger.LogsDirectory;
+        return Localizer.T(
+            $"• Daten, Snapshots & Benchmarks: {dataRoot}\n" +
+            $"• Automatische Registry-Backups (.reg): {backupsDir}\n" +
+            $"• Protokolle (Logs): {logsDir}\n" +
+            $"• Windows-Systemwiederherstellung: rstrui.exe",
+            $"• Data, Snapshots & Benchmarks: {dataRoot}\n" +
+            $"• Automatic registry backups (.reg): {backupsDir}\n" +
+            $"• Logs: {logsDir}\n" +
+            $"• Windows System Restore: rstrui.exe");
     }
 
     private void SelectUiMode_Click(object sender, RoutedEventArgs e)
@@ -154,7 +176,7 @@ public partial class MainWindow
         NavigateToSection("Benchmark", "System");
 
     private void SimpleGoGuide_Click(object sender, RoutedEventArgs e) =>
-        NavigateToSection("Logs", "Guide");
+        NavigateToPage("Guide");
 
     private void SimpleOpenAutoGame_Click(object sender, RoutedEventArgs e) =>
         NavigateToSection("GamingCore", "AutoGame");

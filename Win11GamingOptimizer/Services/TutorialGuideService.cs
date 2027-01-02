@@ -94,11 +94,11 @@ public static class TutorialGuideService
                     "• Wähle Sync-Modus und FPS-Limit (Monitor FPS - 3 nur für G-SYNC-Monitore!). Jede Auswahl speichert automatisch; 'Anwenden' schreibt sie in den Treiber.\n" +
                     "• Die 'NVIDIA App Gaming-Pause' stoppt NvContainerLocalSystem & Overlay (~700 MB RAM) — NVDisplay.ContainerLocalSystem (Treiber, G-SYNC, Digital Vibrance) bleibt immer aktiv.\n" +
                     "• Über 'Profile Inspector öffnen' startest du die eingebettete SHA-256-geprüfte Version v3.0.2.1 mit aktuellen DLSS- & Driver-Definitionen.\n" +
-                    "• Für saubere Treiber-Neuinstallationen findest du im Unterpunkt 'NVCleanstall' das eingebettete Tool inkl. Schritt-für-Schritt-Guide.",
+                    "• Für saubere Treiber-Neuinstallationen findest du im Unterpunkt 'NVCleanstall' den kompletten 5-Schritte-Guide mit allen empfohlenen Haken.",
                     "• Choose Sync mode and FPS cap (Monitor FPS - 3 is only for G-Sync monitors). Choices auto-save; click 'Apply' to import into the driver.\n" +
                     "• 'NVIDIA App Gaming Pause' stops NvContainerLocalSystem & overlay (~700 MB RAM) while NVDisplay.ContainerLocalSystem (driver, G-SYNC, Digital Vibrance) stays active.\n" +
                     "• 'Open Profile Inspector' launches the embedded SHA-256-verified v3.0.2.1 release with updated DLSS and driver metadata.\n" +
-                    "• Open the 'NVCleanstall' sub-tab for clean driver installs with a built-in step-by-step guide."),
+                    "• Open the 'NVCleanstall' sub-tab for clean driver installs with the complete 5-step recommended checkbox guide."),
                 TargetNavTag = "NvidiaGpu:Preset",
                 ActionLabel = openLbl
             },
@@ -188,12 +188,12 @@ public static class TutorialGuideService
                     "Jede Änderung ist über automatische Vorher-Snapshots, Registry-Backups und portable .maseprofile-Dateien absicherbar.",
                     "Every change can be rolled back through automatic pre-change snapshots, registry backups, and portable .maseprofile exports."),
                 Steps = Localizer.T(
-                    "• Vor größeren Änderungen wird automatisch ein Snapshot in 'Zeitreise (Snapshots)' angelegt — Wiederherstellen zeigt vorab eine exakte Diff-Vorschau.\n" +
-                    "• Über 'Einstellungen -> System-Tray & Autostart' läuft Mase Utility unauffällig neben der Uhr (ideal für Auto-Game-Mode & F10-Hotkey).\n" +
-                    "• Updates aus GitHub Releases werden vor der Installation per SHA-256 und PE-Header geprüft.",
-                    "• Automatic snapshots are saved under 'Time Travel (Snapshots)' before changes -- restoring shows a full diff preview first.\n" +
-                    "• Enable 'System Tray & Startup' in Settings so Mase Utility runs quietly by the clock (ideal for Auto Game Mode and the F10 hotkey).\n" +
-                    "• GitHub release updates are verified via SHA-256 and PE header checks before running."),
+                    "• Alle Daten, Snapshots & Benchmarks liegen in %LOCALAPPDATA%\\Win11GamingOptimizer\\; .reg-Backups in ...\\Backups\\; Logs in ...\\logs\\.\n" +
+                    "• Vor größeren Änderungen wird automatisch ein Snapshot in 'Zeitreise (Snapshots)' angelegt — Wiederherstellen zeigt vorab eine exakte Diff-Vorschau. Für Windows-Systempunkte starte rstrui.exe.\n" +
+                    "• Über 'Einstellungen -> System-Tray & Autostart' läuft Mase Utility unauffällig neben der Uhr (ideal für Auto-Game-Mode & F10-Hotkey).",
+                    "• All data, snapshots, and benchmarks live in %LOCALAPPDATA%\\Win11GamingOptimizer\\; .reg backups in ...\\Backups\\; logs in ...\\logs\\.\n" +
+                    "• Automatic snapshots are saved under 'Time Travel (Snapshots)' before changes -- restoring shows a full diff preview first. Use rstrui.exe for Windows restore points.\n" +
+                    "• Enable 'System Tray & Startup' in Settings so Mase Utility runs quietly by the clock (ideal for Auto Game Mode and the F10 hotkey)."),
                 TargetNavTag = "Logs:Snapshots",
                 ActionLabel = openLbl
             }

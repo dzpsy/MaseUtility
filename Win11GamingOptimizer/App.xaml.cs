@@ -82,8 +82,10 @@ public partial class App : Application
             {
                 WriteCrashLog("StartupPreload", ex);
                 MessageBox.Show(
-                    $"Fehler beim Laden von Mase Utility:\n\n{ex.Message}",
-                    "Mase Utility — Startfehler",
+                    Localizer.T(
+                        $"Fehler beim Laden von Mase Utility:\n\n{ex.Message}",
+                        $"Failed to start Mase Utility:\n\n{ex.Message}"),
+                    Localizer.T("Mase Utility — Startfehler", "Mase Utility — Startup Error"),
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
                 Shutdown(1);
@@ -104,8 +106,10 @@ public partial class App : Application
 
         var logPath = GetCrashLogPath();
         MessageBox.Show(
-            $"Ein unerwarteter Fehler ist aufgetreten:\n\n{e.Exception.Message}\n\nDetails wurden gespeichert in:\n{logPath}",
-            "Mase Utility — Fehler",
+            Localizer.T(
+                $"Ein unerwarteter Fehler ist aufgetreten:\n\n{e.Exception.Message}\n\nDetails wurden gespeichert in:\n{logPath}",
+                $"An unexpected error occurred:\n\n{e.Exception.Message}\n\nDetails were saved to:\n{logPath}"),
+            Localizer.T("Mase Utility — Fehler", "Mase Utility — Error"),
             MessageBoxButton.OK,
             MessageBoxImage.Error);
         e.Handled = true;
@@ -376,9 +380,22 @@ public partial class App : Application
             var nvcPath = ToolsAndDriversService.EnsureNVCleanstallExtracted(tempTools);
             var nvcIntegrity = ToolsAndDriversService.VerifyNVCleanstallIntegrity(nvcPath);
             var nvcSize = File.Exists(nvcPath) ? new FileInfo(nvcPath).Length : 0;
-            Check(nvcIntegrity && nvcSize > 3_000_000,
-                "Embedded NVCleanstall_1.19.0.exe extracted & SHA-256 verified",
-                $"size={nvcSize}, driver={hw.GpuDriverVersion} ({hw.GpuDriverDate}), board={hw.MotherboardInfo}, bios={hw.BiosVersion}");
+            var nvcGuide = ToolsAndDriversService.GetNVCleanstallGuideSteps();
+            var savedLangNvc = Localizer.Current;
+            bool nvcGuideEnClean;
+            try
+            {
+                Localizer.SetCurrent(AppLanguage.English);
+                nvcGuideEnClean = ToolsAndDriversService.GetNVCleanstallGuideSteps()
+                    .All(s => (s.StepBadge + s.Title + s.Description).IndexOfAny(['ä', 'ö', 'ü', 'Ä', 'Ö', 'Ü', 'ß']) < 0);
+            }
+            finally
+            {
+                Localizer.SetCurrent(savedLangNvc);
+            }
+            Check(nvcIntegrity && nvcSize > 3_000_000 && nvcGuide.Count == 5 && nvcGuideEnClean,
+                "Embedded NVCleanstall_1.19.0.exe extracted, SHA-256 verified & 5-step guide checked",
+                $"size={nvcSize}, guideSteps={nvcGuide.Count}, enClean={nvcGuideEnClean}, driver={hw.GpuDriverVersion} ({hw.GpuDriverDate}), board={hw.MotherboardInfo}, bios={hw.BiosVersion}");
             try { Directory.Delete(tempTools, true); } catch { }
 
             var driverRecs = ToolsAndDriversService.GetDriverRecommendations(hw);
@@ -642,20 +659,21 @@ public partial class App : Application
             // 16. Installer-aware UpdateService asset selection & SHA-256 matching (offline)
             var releaseAssets = new List<(string Name, string Url)>
             {
-                ("MaseUtility.exe", "https://github.com/dzpsy/MaseUtility/releases/download/v0.12.0-beta/MaseUtility.exe"),
-                ("MaseUtility-Setup-0.12.0-beta.exe", "https://github.com/dzpsy/MaseUtility/releases/download/v0.12.0-beta/MaseUtility-Setup-0.12.0-beta.exe")
+                ("MaseUtility.exe", "https://github.com/dzpsy/MaseUtility/releases/download/v1.0.0-beta.1/MaseUtility.exe"),
+                ("MaseUtility-Setup-1.0.0-beta.1.exe", "https://github.com/dzpsy/MaseUtility/releases/download/v1.0.0-beta.1/MaseUtility-Setup-1.0.0-beta.1.exe")
             };
             var pickSetup = UpdateService.SelectReleaseAsset(releaseAssets, isInstalledBuild: true);
             var pickPortable = UpdateService.SelectReleaseAsset(releaseAssets, isInstalledBuild: false);
             var sampleSums =
                 "1111111111111111111111111111111111111111111111111111111111111111  MaseUtility.exe\n" +
-                "2222222222222222222222222222222222222222222222222222222222222222  MaseUtility-Setup-0.12.0-beta.exe\n";
-            bool shaSetupOk = UpdateService.ExtractSha256ForAsset(sampleSums, "MaseUtility-Setup-0.12.0-beta.exe")
+                "2222222222222222222222222222222222222222222222222222222222222222  MaseUtility-Setup-1.0.0-beta.1.exe\n";
+            bool shaSetupOk = UpdateService.ExtractSha256ForAsset(sampleSums, "MaseUtility-Setup-1.0.0-beta.1.exe")
                               == "2222222222222222222222222222222222222222222222222222222222222222";
             bool shaPortableOk = UpdateService.ExtractSha256ForAsset(sampleSums, "MaseUtility.exe")
                                  == "1111111111111111111111111111111111111111111111111111111111111111";
-            bool bumpCheck = UpdateService.IsNewerVersion("0.11.1-beta", "0.12.0-beta");
-            Check(pickSetup.IsSetupAsset && pickSetup.AssetName == "MaseUtility-Setup-0.12.0-beta.exe"
+            bool bumpCheck = UpdateService.IsNewerVersion("0.12.0-beta", "1.0.0-beta.1")
+                             && UpdateService.IsNewerVersion("1.0.0-beta.1", "1.0.0");
+            Check(pickSetup.IsSetupAsset && pickSetup.AssetName == "MaseUtility-Setup-1.0.0-beta.1.exe"
                   && !pickPortable.IsSetupAsset && pickPortable.AssetName == "MaseUtility.exe"
                   && shaSetupOk && shaPortableOk && bumpCheck,
                 "Installer-aware UpdateService asset & SHA-256 selection verified (offline)",
@@ -1002,6 +1020,32 @@ public partial class App : Application
                 Check(guideCountDe == 9 && guideEnClean,
                     "TutorialGuideService complete guide verified (9 chapters, EN umlaut-free)",
                     $"count={guideCountDe}, enClean={guideEnClean}");
+
+                // 25. BetaDiagnosisService anonymization & report check (offline)
+                var rawDiagSample = $"User={Environment.UserName} Machine={Environment.MachineName} Profile={Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)}\\Logs DNS=1.1.1.1";
+                var sanitized = BetaDiagnosisService.SanitizeText(rawDiagSample);
+                bool redactUserOk = Environment.UserName.Length < 2 || !sanitized.Contains(Environment.UserName, StringComparison.OrdinalIgnoreCase);
+                bool redactHostOk = Environment.MachineName.Length < 3 || !sanitized.Contains(Environment.MachineName, StringComparison.OrdinalIgnoreCase);
+                bool preserveDnsOk = sanitized.Contains("1.1.1.1", StringComparison.Ordinal);
+                var diagReport = BetaDiagnosisService.BuildDiagnosisReport(hw, tweaks, null, "Sample log line DNS=1.1.1.1");
+                Check(redactUserOk && redactHostOk && preserveDnsOk && diagReport.Contains("Mase Utility Beta Diagnosis Report", StringComparison.Ordinal),
+                    "BetaDiagnosisService redaction & report generation verified",
+                    $"userRedacted={redactUserOk}, hostRedacted={redactHostOk}, dnsKept={preserveDnsOk}, len={diagReport.Length}");
+
+                // 26. AutoGameModeService installed game parser & executable selector (read-only)
+                var sampleVdf = "\"libraryfolders\"\n{\n  \"0\"\n  {\n    \"path\" \"C:\\\\Program Files (x86)\\\\Steam\"\n  }\n  \"1\"\n  {\n    \"path\" \"D:\\\\SteamLibrary\"\n  }\n}";
+                var parsedLibs = AutoGameModeService.ParseSteamLibraryPaths(sampleVdf);
+                bool vdfOk = parsedLibs.Count == 2 && parsedLibs[1] == @"D:\SteamLibrary";
+                var pickedExe = AutoGameModeService.PickBestGameExecutable(
+                [
+                    (@"D:\Games\Shooter\CrashReportClient.exe", 5_000_000),
+                    (@"D:\Games\Shooter\Shooter\Binaries\Win64\Shooter-Win64-Shipping.exe", 90_000_000),
+                    (@"D:\Games\Shooter\EasyAntiCheat_Setup.exe", 3_000_000)
+                ], "Shooter");
+                var detectedGames = AutoGameModeService.DetectInstalledGames(16);
+                Check(vdfOk && pickedExe == "Shooter-Win64-Shipping.exe" && detectedGames.Count >= 0,
+                    "AutoGameModeService Steam/Epic/Riot detector verified (read-only)",
+                    $"vdfLibs={parsedLibs.Count}, picked={pickedExe}, detected={detectedGames.Count}");
             }
             finally
             {

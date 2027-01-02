@@ -21,7 +21,7 @@ public sealed record UpdateCheckResult(
 
 public static partial class UpdateService
 {
-    public const string CurrentVersion = "0.12.0-beta";
+    public const string CurrentVersion = "1.0.0-beta.1";
     public const string DefaultUpdateRepo = "dzpsy/MaseUtility";
 
     private static readonly HttpClient SharedHttp = CreateSharedHttpClient();
@@ -41,9 +41,22 @@ public static partial class UpdateService
     }
 
     public static string CurrentChangelog => Localizer.T(
-        "Mase Utility v0.12.0-beta (Testphase)\n" +
+        "Mase Utility v1.0.0-beta.1 (Erste stabile Beta)\n" +
         "──────────────────────────────────────────────\n" +
-        "• Neu in v0.12.0-beta:\n" +
+        "• Neu in v1.0.0-beta.1:\n" +
+        "  - Auto-Update Exit-Fix: Updates schließen sauber auch bei aktivem System-Tray oder Schließen-Dialog\n" +
+        "  - Hintergrund-ISLC: Auto-Standby-Cleaner läuft jetzt über eigenen 10s-Timer auch im System-Tray weiter\n" +
+        "  - Verify-after-Apply: prüft jeden Tweak sofort nach dem Schreiben und warnt bei nicht bestätigten Werten\n" +
+        "  - Guide-Tab direkt unter Dashboard / Schnellstart + verbesserte 5-Schritte-NVCleanstall-1.19.0-Anleitung\n" +
+        "  - Start-Reihenfolge, genaue Speicherorte & 1-Klick-Backup-Buttons im Schnellstart & Onboarding-Wizard\n" +
+        "  - Kein Doppel-Modal mehr beim Erststart (Beta-Badge direkt im 3-Schritte-Wizard)\n" +
+        "  - Performance- & Stabilitäts-Härtung: gecachtes & thread-sicheres ThemeManagerService, kein UI-Block durch\n" +
+        "    powercfg, Reentrancy-Guard für Live-Telemetrie, atomare Exporte & gecachte Share-Card-Brushes\n" +
+        "  - GitHub Actions CI + wöchentlicher Upstream-Watchdog für Profile Inspector & PresentMon\n" +
+        "  - Globale Schnellsuche (Ctrl+K) über alle Tweaks, Tools & Guide-Kapitel\n" +
+        "  - 1-Klick Beta-Diagnosebericht (anonymisiert) & GitHub-Issue-Link unter Backup & Log\n" +
+        "  - Auto-Game-Mode: lokale Erkennung installierter Steam-, Epic- & Riot-Spiele\n" +
+        "• Vorher in v0.12.0-beta:\n" +
         "  - Neuer Einfach- vs. Profi-Modus mit 1-Klick-Umschalter oben links in der Sidebar (Standard: Einfach)\n" +
         "  - Ruhige Schnellstart-Seite (nur 3 Menüpunkte statt 10): 1-Klick 'Meinen PC sicher optimieren'\n" +
         "    (ausschließlich 100 % sichere Tweaks mit Vorschau & Auto-Snapshot), 'Alles wieder zurücksetzen'\n" +
@@ -95,9 +108,22 @@ public static partial class UpdateService
         "• Schnellstart-Cache (kein wiederholter Vollscan bis zum nächsten Windows-Neustart)\n" +
         "• Stealth Dark & White Mode mit benutzerdefiniertem M-Logo\n" +
         "• GitHub-Releases Auto-Update (Standard-Repo: dzpsy/MaseUtility) mit SHA-256-Prüfung",
-        "Mase Utility v0.12.0-beta\n" +
+        "Mase Utility v1.0.0-beta.1 (First Stable Beta)\n" +
         "──────────────────────────────────────────────\n" +
-        "New in v0.12.0-beta:\n" +
+        "New in v1.0.0-beta.1:\n" +
+        "- Auto-update exit fix: updates now close cleanly even with System Tray or Close Prompt active\n" +
+        "- Background ISLC: auto standby cleaner now runs on its own 10s timer while minimized to System Tray\n" +
+        "- Verify-after-Apply: re-checks each tweak right after writing and flags unverified changes\n" +
+        "- Guide moved to top-level sidebar tab below Dashboard / Quick Start + 5-step NVCleanstall 1.19.0 checklist\n" +
+        "- Getting started order, exact save locations, and one-click backup buttons in Quick Start & Wizard\n" +
+        "- Single first-run modal: beta badge integrated into the 3-step onboarding wizard (no double popup)\n" +
+        "- Stability hardening: cached thread-safe ThemeManagerService, zero sync powercfg calls on UI thread,\n" +
+        "  telemetry reentrancy guard, atomic JSON exports, cached share-card brushes, localized crash dialogs\n" +
+        "- GitHub Actions CI build/audit workflow and weekly upstream release watch\n" +
+        "- Global Quick Search (Ctrl+K) across all tweaks, tools, tabs, and guide chapters\n" +
+        "- One-click anonymized Beta Diagnosis export and GitHub issue button in Backup & Logs\n" +
+        "- Auto Game Mode: read-only local scan for installed Steam, Epic, and Riot games\n\n" +
+        "Previously in v0.12.0-beta:\n" +
         "- New Simple Mode vs. Pro Mode toggle in the top-left sidebar (defaults to Simple Mode for new users)\n" +
         "- Guided Quick Start page (3 menu items instead of 10): one-click safe-only optimization with preview\n" +
         "  and automatic backup, Undo/Restore button, and 3 everyday cards (Power Mode, NVIDIA App Pause / AMD Guide,\n" +

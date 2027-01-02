@@ -1,0 +1,84 @@
+name: Upstream Tool Watch
+
+on:
+  schedule:
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  check-upstream:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check pinned upstream releases
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const tools = [
+              {
+                name: 'NVIDIA Profile Inspector',
+                owner: 'Orbmu2k',
+                repo: 'nvidiaProfileInspector',
+                pinned: '3.0.2.1'
+              },
+              {
+                name: 'Intel PresentMon',
+                owner: 'GameTechDev',
+                repo: 'PresentMon',
+                pinned: 'v2.6.1'
+              }
+            ];
+
+            function norm(v) {
+              return (v || '').trim().replace(/^v/i, '');
+            }
+
+            const existing = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 100
+            });
+
+            for (const tool of tools) {
+              try {
+                const rel = await github.rest.repos.getLatestRelease({
+                  owner: tool.owner,
+                  repo: tool.repo
+                });
+                const latestTag = rel.data.tag_name || '';
+                if (!latestTag || norm(latestTag) === norm(tool.pinned)) {
+                  console.log(`${tool.name}: up to date (${tool.pinned})`);
+                  continue;
+                }
+
+                const title = `[Upstream] ${tool.name} ${latestTag} available (pinned: ${tool.pinned})`;
+                const alreadyOpen = existing.data.some(i => i.title === title);
+                if (alreadyOpen) {
+                  console.log(`${tool.name}: issue already open for ${latestTag}`);
+                  continue;
+                }
+
+                await github.rest.issues.create({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  title,
+                  body: [
+                    `A newer release of **${tool.name}** was detected upstream.`,
+                    '',
+                    `- Pinned in Mase Utility: \`${tool.pinned}\``,
+                    `- Latest upstream tag: \`${latestTag}\``,
+                    `- Release URL: ${rel.data.html_url}`,
+                    '',
+                    'Please verify compatibility before updating the embedded/downloaded version.'
+                  ].join('\n')
+                });
+                console.log(`${tool.name}: opened issue for ${latestTag}`);
+              } catch (err) {
+                console.log(`${tool.name}: check failed: ${err.message}`);
+              }
+            }
+

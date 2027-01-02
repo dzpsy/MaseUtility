@@ -149,8 +149,8 @@ public partial class MainWindow
             ChkAutoStandbyCleaner.IsChecked = autoClean;
             TxtAutoCleanerStatus.Text = autoClean
                 ? Localizer.T(
-                    "Aktiv — überwacht alle 1,5s Standby- & freien RAM (30s Cooldown).",
-                    "Active — checks standby and free RAM every 1.5s (30s cooldown).")
+                    "Aktiv — überwacht alle 10s Standby- & freien RAM, auch im System-Tray (30s Cooldown).",
+                    "Active — checks standby and free RAM every 10s, including in System Tray (30s cooldown).")
                 : Localizer.T(
                     "Aus — kein automatischer Eingriff.",
                     "Off — no automatic purging.");
@@ -176,6 +176,20 @@ public partial class MainWindow
         finally
         {
             _islcUiReady = true;
+        }
+        UpdateIslcTimerState();
+    }
+
+    private void UpdateIslcTimerState()
+    {
+        if (!SuppressThemePersistence && ChkAutoStandbyCleaner?.IsChecked == true)
+        {
+            if (!_islcTimer.IsEnabled)
+                _islcTimer.Start();
+        }
+        else
+        {
+            _islcTimer.Stop();
         }
     }
 
@@ -311,11 +325,12 @@ public partial class MainWindow
         bool active = ChkAutoStandbyCleaner.IsChecked == true;
         TxtAutoCleanerStatus.Text = active
             ? Localizer.T(
-                "Aktiv — überwacht alle 1,5s Standby- & freien RAM (30s Cooldown).",
-                "Active — checks standby and free RAM every 1.5s (30s cooldown).")
+                "Aktiv — überwacht alle 10s Standby- & freien RAM, auch im System-Tray (30s Cooldown).",
+                "Active — checks standby and free RAM every 10s, including in System Tray (30s cooldown).")
             : Localizer.T(
                 "Aus — kein automatischer Eingriff.",
                 "Off — no automatic purging.");
+        UpdateIslcTimerState();
         PersistIslcSettings(setCustomized: null);
         _logger.Log(Localizer.T(
             $"ISLC Auto-Cleaner {(active ? "aktiviert" : "deaktiviert")}.",

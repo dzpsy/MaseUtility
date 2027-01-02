@@ -133,7 +133,7 @@ public static class BenchmarkService
         var dir = Path.GetDirectoryName(outputPath);
         if (!string.IsNullOrWhiteSpace(dir))
             Directory.CreateDirectory(dir);
-        File.WriteAllText(outputPath, JsonSerializer.Serialize(report, JsonOptions));
+        AtomicFileHelper.WriteAllText(outputPath, JsonSerializer.Serialize(report, JsonOptions));
     }
 
     public static (double MinMs, double MaxMs, double CurrentMs) QueryTimerResolution()

@@ -134,7 +134,7 @@ public static class ProfileExportService
         }
 
         var json = JsonSerializer.Serialize(profile, JsonOptions);
-        File.WriteAllText(filePath, json, Encoding.UTF8);
+        AtomicFileHelper.WriteAllText(filePath, json);
     }
 
     public static ProfileImportResult ImportFromFile(
